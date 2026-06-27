@@ -56,7 +56,7 @@ completa, que é o principal portão de qualidade aqui.
   (não `text-text`). Radius: `badge`/`input` (4px), `card` (8px), `modal` (16px).
 - **Design system anti-IA** (regras duras): botões com **cor sólida** (sem gradiente),
   sombra só em hover/modal, sem animação de entrada por elemento, mobile-first. Títulos em
-  `font-display` (Cormorant Garamond), corpo em `font-sans` (Inter).
+  `font-display` (**Outfit** — casual/moderna), corpo em `font-sans` (Inter).
 - **Imagens**: use `<Img>` (`components/ui/Img.tsx`), que tem fallback para picsum quando a
   URL do Unsplash falha. Evita imagem quebrada em demo.
 - **Alias `@/`** → `client/src/`.

@@ -38,7 +38,8 @@ const config: Config = {
         line: '#E5DFD7',
       },
       fontFamily: {
-        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        // Display casual-moderno (Outfit) + corpo neutro (Inter) — sem ar de convite social/casamento
+        display: ['Outfit', 'system-ui', 'sans-serif'],
         sans: ['Inter', 'system-ui', 'sans-serif'],
       },
       fontSize: {

@@ -20,6 +20,7 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   BABY_SHOWER: 'Chá de Bebê',
   QUINCEANERA: '15 Anos',
   PARTY: 'Confraternização',
+  SHOW: 'Shows',
 }
 
 export const PERIOD_LABELS: Record<SpacePeriod, string> = {
@@ -75,6 +76,7 @@ export const EVENT_TYPE_ICONS: Record<EventType, string> = {
   BABY_SHOWER: 'Baby',
   QUINCEANERA: 'Crown',
   PARTY: 'PartyPopper',
+  SHOW: 'Music',
 }
 
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
@@ -112,12 +114,12 @@ export const CANCELLATION_POLICY_DAYS: Record<CancellationPolicy, number> = {
 
 /** Categorias exibidas na home (subset de eventos com destaque visual). */
 export const HOME_CATEGORIES: EventType[] = [
-  'WEDDING',
   'CORPORATE',
-  'BIRTHDAY',
+  'SHOW',
+  'WEDDING',
   'GRADUATION',
   'WORKSHOP',
+  'BIRTHDAY',
   'PHOTOSHOOT',
-  'BABY_SHOWER',
   'PARTY',
 ]

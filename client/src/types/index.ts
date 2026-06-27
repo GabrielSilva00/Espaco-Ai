@@ -19,6 +19,7 @@ export type EventType =
   | 'BABY_SHOWER'
   | 'QUINCEANERA'
   | 'PARTY'
+  | 'SHOW'
 
 export type SpacePeriod = 'MORNING' | 'AFTERNOON' | 'EVENING' | 'FULL_DAY' | 'HOURLY'
 

@@ -29,11 +29,11 @@ export default function Home() {
         <div className="container-page relative z-10 py-20">
           <div className="max-w-2xl">
             <h1 className="font-display text-4xl font-semibold leading-[1.05] text-white sm:text-[3.5rem]">
-              O cenário ideal para o seu momento
+              O espaço ideal para o seu evento
             </h1>
             <p className="mt-4 max-w-lg text-lg text-white/85">
-              Encontre e reserve espaços para eventos em todo o Brasil — do casamento no campo ao
-              coquetel no rooftop.
+              Encontre e reserve espaços para eventos, shows e produções em todo o Brasil — do
+              show no rooftop à convenção corporativa.
             </p>
           </div>
           <div className="mt-8 max-w-3xl">
@@ -44,7 +44,7 @@ export default function Home() {
 
       {/* CATEGORIAS */}
       <section className="container-page py-14">
-        <h2 className="text-2xl">Para cada tipo de celebração</h2>
+        <h2 className="text-2xl">Para cada tipo de evento</h2>
         <div className="mt-6 flex gap-3 overflow-x-auto pb-2 no-scrollbar md:grid md:grid-cols-8 md:gap-4 md:overflow-visible">
           {HOME_CATEGORIES.map((type) => (
             <Link
@@ -99,7 +99,7 @@ export default function Home() {
             {[
               { icon: SearchIcon, title: 'Busque o espaço ideal', text: 'Filtre por tipo de evento, data, número de convidados e infraestrutura.' },
               { icon: CalendarCheck, title: 'Reserve com contrato digital', text: 'Pague online com segurança e assine o contrato gerado automaticamente.' },
-              { icon: PartyPopper, title: 'Celebre seu evento', text: 'Curta o seu momento. Cuidamos de toda a parte burocrática para você.' },
+              { icon: PartyPopper, title: 'Realize seu evento', text: 'Do show à confraternização: cuidamos da burocracia para você focar no que importa.' },
             ].map((step, i) => (
               <div key={step.title} className="flex flex-col items-start">
                 <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white">

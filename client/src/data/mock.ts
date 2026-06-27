@@ -128,7 +128,7 @@ export const spaces: Space[] = [
     pricing: fullPricing(3200, 4500, 6800, 12000),
     rules: commonRules(),
     infra: ['POOL', 'BBQ', 'KITCHEN', 'STAGE', 'PARKING', 'WIFI', 'ACCESSIBILITY', 'AIR_CONDITIONING'],
-    eventTypes: ['WEDDING', 'CORPORATE', 'GRADUATION', 'BIRTHDAY', 'QUINCEANERA'],
+    eventTypes: ['WEDDING', 'CORPORATE', 'GRADUATION', 'BIRTHDAY', 'QUINCEANERA', 'SHOW'],
     addons: [
       { id: 'a1', name: 'Equipe de limpeza pós-evento', pricingType: 'FLAT', price: 600, isMandatory: false, stock: null },
       { id: 'a2', name: 'DJ e som profissional', pricingType: 'FLAT', price: 1800, isMandatory: false, stock: null },
@@ -219,7 +219,7 @@ export const spaces: Space[] = [
     pricing: fullPricing(900, 1300, 1800, 3200),
     rules: commonRules([{ description: 'Capacidade máxima rigorosa', isAllowed: true }]),
     infra: ['KITCHEN', 'WIFI', 'ACOUSTIC', 'AIR_CONDITIONING'],
-    eventTypes: ['PHOTOSHOOT', 'WORKSHOP', 'CORPORATE', 'BIRTHDAY'],
+    eventTypes: ['PHOTOSHOOT', 'WORKSHOP', 'CORPORATE', 'BIRTHDAY', 'SHOW'],
     addons: [
       { id: 'a1', name: 'Kit iluminação fotográfica', pricingType: 'FLAT', price: 400, isMandatory: false, stock: null },
       { id: 'a2', name: 'Coffee break (por pessoa)', pricingType: 'PER_GUEST', price: 35, isMandatory: false, stock: null },
@@ -278,7 +278,7 @@ export const spaces: Space[] = [
     pricing: fullPricing(2800, 3800, 5800, 9800),
     rules: commonRules([{ description: 'Acesso por elevador exclusivo', isAllowed: true }]),
     infra: ['KITCHEN', 'WIFI', 'PARKING', 'AIR_CONDITIONING', 'ACOUSTIC', 'STAGE'],
-    eventTypes: ['CORPORATE', 'BIRTHDAY', 'PARTY', 'GRADUATION'],
+    eventTypes: ['CORPORATE', 'BIRTHDAY', 'PARTY', 'GRADUATION', 'SHOW'],
     addons: [
       { id: 'a1', name: 'Bartender e open bar (por pessoa)', pricingType: 'PER_GUEST', price: 75, isMandatory: false, stock: null },
       { id: 'a2', name: 'DJ residente', pricingType: 'FLAT', price: 1500, isMandatory: false, stock: null },

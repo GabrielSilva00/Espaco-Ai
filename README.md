@@ -13,7 +13,7 @@ serviços agnóstica, pronto para ser conectado ao Supabase (Fase 2).
 ## Stack
 
 - **React 18 + TypeScript** (Vite)
-- **TailwindCSS 3** — design system customizado (paleta quente/terrosa, anti-genérico)
+- **TailwindCSS 3** — design system customizado (paleta quente/terrosa, fontes Outfit + Inter, anti-genérico)
 - **React Router v6** — roteamento SPA com lazy loading
 - **Zustand** — estado global (auth, rascunho de reserva)
 - **React Hook Form + Zod** — formulários e validação
