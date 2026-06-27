@@ -1,0 +1,106 @@
+@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&family=Inter:wght@400;500;600&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --color-primary: #2c1810;
+    --color-primary-light: #5c3d2e;
+    --color-accent: #c4956a;
+    --color-accent-hover: #d4a574;
+    --color-surface: #faf8f5;
+    --color-surface-alt: #f0ebe3;
+    --color-text: #1a1814;
+    --color-text-muted: #8c8279;
+    --color-success: #4a7c59;
+    --color-error: #b54b4b;
+    --color-border: #e5dfd7;
+  }
+
+  html {
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-surface text-content font-sans;
+    margin: 0;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-display text-content;
+    font-weight: 600;
+  }
+
+  /* Foco visível e acessível em toda a interface */
+  :focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  /* Micro-label: uso seletivo (ex.: "ANFITRIÃO VERIFICADO") */
+  .micro-label {
+    @apply text-xs font-medium uppercase tracking-[0.08em] text-content-muted;
+  }
+
+  /* Container central com respiro generoso */
+  .container-page {
+    @apply mx-auto w-full max-w-content px-5 sm:px-6 lg:px-8;
+  }
+
+  /* Card padrão: borda fina, sombra só no hover */
+  .card-base {
+    @apply rounded-card border border-line bg-white transition-[transform,box-shadow] duration-150 ease-soft;
+  }
+
+  .card-lift:hover {
+    @apply -translate-y-0.5 shadow-lift;
+  }
+}
+
+/* Esconde scrollbar mantendo o scroll (carrosséis horizontais) */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Impressão: mostra apenas o documento do contrato */
+@media print {
+  header,
+  footer,
+  nav {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .contract-doc {
+    box-shadow: none !important;
+    border: 0 !important;
+  }
+  main {
+    padding: 0 !important;
+  }
+}
+
+/* Respeita preferências de movimento reduzido */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}

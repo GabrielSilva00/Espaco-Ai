@@ -1,0 +1,341 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Check, ImagePlus, Plus, Trash2 } from 'lucide-react'
+import type { EventType, InfraType, SpacePeriod, SpaceRule } from '@/types'
+import { Button, Checkbox, Input, Textarea } from '@/components/ui'
+import { LucideIcon } from '@/components/shared/LucideIcon'
+import { useAsync } from '@/hooks/useAsync'
+import { api } from '@/services'
+import {
+  EVENT_TYPE_LABELS,
+  INFRA_ICONS,
+  INFRA_LABELS,
+  PERIOD_LABELS,
+} from '@/utils/constants'
+import { cn } from '@/utils/cn'
+
+const STEPS = ['Dados básicos', 'Fotos', 'Precificação', 'Regras', 'Add-ons']
+const PERIODS: SpacePeriod[] = ['MORNING', 'AFTERNOON', 'EVENING', 'FULL_DAY']
+const ALL_INFRA = Object.keys(INFRA_LABELS) as InfraType[]
+const ALL_EVENTS = Object.keys(EVENT_TYPE_LABELS) as EventType[]
+
+interface EditorState {
+  name: string
+  description: string
+  address: string
+  city: string
+  state: string
+  capacityStanding: number
+  photos: string[]
+  prices: Record<SpacePeriod, number>
+  weekendMultiplier: number
+  cleaningFee: number
+  depositAmount: number
+  infra: InfraType[]
+  eventTypes: EventType[]
+  rules: SpaceRule[]
+  addons: { id: string; name: string; price: number }[]
+}
+
+const emptyState: EditorState = {
+  name: '',
+  description: '',
+  address: '',
+  city: '',
+  state: 'SP',
+  capacityStanding: 100,
+  photos: [],
+  prices: { MORNING: 0, AFTERNOON: 0, EVENING: 0, FULL_DAY: 0, HOURLY: 0 },
+  weekendMultiplier: 1.2,
+  cleaningFee: 300,
+  depositAmount: 500,
+  infra: [],
+  eventTypes: [],
+  rules: [
+    { id: 'r1', description: 'Som permitido até 02h', isAllowed: true },
+    { id: 'r2', description: 'Animais de estimação', isAllowed: false },
+  ],
+  addons: [],
+}
+
+export default function SpaceEditor() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const isEdit = !!id
+  const [step, setStep] = useState(0)
+  const [s, setS] = useState<EditorState>(emptyState)
+
+  const { data: existing } = useAsync(() => (id ? api.spaces.getById(id) : Promise.resolve(null)), [id])
+  useEffect(() => {
+    if (!existing) return
+    setS({
+      name: existing.name,
+      description: existing.description,
+      address: existing.address,
+      city: existing.city,
+      state: existing.state,
+      capacityStanding: existing.capacityStanding,
+      photos: existing.photos.map((p) => p.url),
+      prices: {
+        MORNING: existing.pricing.find((p) => p.period === 'MORNING')?.price ?? 0,
+        AFTERNOON: existing.pricing.find((p) => p.period === 'AFTERNOON')?.price ?? 0,
+        EVENING: existing.pricing.find((p) => p.period === 'EVENING')?.price ?? 0,
+        FULL_DAY: existing.pricing.find((p) => p.period === 'FULL_DAY')?.price ?? 0,
+        HOURLY: 0,
+      },
+      weekendMultiplier: existing.pricing[0]?.weekendMultiplier ?? 1.2,
+      cleaningFee: existing.cleaningFee,
+      depositAmount: existing.depositAmount,
+      infra: existing.infra,
+      eventTypes: existing.eventTypes,
+      rules: existing.rules,
+      addons: existing.addons.map((a) => ({ id: a.id, name: a.name, price: a.price })),
+    })
+  }, [existing])
+
+  const update = (patch: Partial<EditorState>) => setS((prev) => ({ ...prev, ...patch }))
+  const last = step === STEPS.length - 1
+
+  const finish = () => {
+    // Demo: persistência real entra na Fase Supabase. Aqui apenas voltamos à lista.
+    navigate('/anfitriao/espacos')
+  }
+
+  return (
+    <div className="mx-auto max-w-2xl">
+      <h1 className="text-2xl">{isEdit ? 'Editar espaço' : 'Cadastrar espaço'}</h1>
+
+      {/* Stepper */}
+      <ol className="mt-5 flex items-center gap-1">
+        {STEPS.map((label, i) => (
+          <li key={label} className="flex flex-1 items-center gap-1">
+            <button
+              onClick={() => setStep(i)}
+              className={cn(
+                'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-medium',
+                i < step ? 'bg-success text-white' : i === step ? 'bg-primary text-white' : 'bg-surface-alt text-content-muted',
+              )}
+            >
+              {i < step ? <Check className="h-3.5 w-3.5" /> : i + 1}
+            </button>
+            {i < STEPS.length - 1 && <span className={cn('h-px flex-1', i < step ? 'bg-success' : 'bg-line')} />}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-sm font-medium text-content-muted">
+        Etapa {step + 1} de {STEPS.length} — {STEPS[step]}
+      </p>
+
+      <div className="mt-6 rounded-card border border-line bg-white p-6">
+        {step === 0 && (
+          <div className="space-y-4">
+            <Input label="Nome do espaço" value={s.name} onChange={(e) => update({ name: e.target.value })} placeholder="Ex.: Villa Jardim Imperial" />
+            <Textarea label="Descrição" value={s.description} onChange={(e) => update({ description: e.target.value })} rows={4} />
+            <Input label="Endereço" value={s.address} onChange={(e) => update({ address: e.target.value })} />
+            <div className="grid grid-cols-[1fr_120px] gap-3">
+              <Input label="Cidade" value={s.city} onChange={(e) => update({ city: e.target.value })} />
+              <Input label="Estado" maxLength={2} value={s.state} onChange={(e) => update({ state: e.target.value })} />
+            </div>
+            <Input
+              label="Capacidade (em pé)"
+              type="number"
+              value={s.capacityStanding}
+              onChange={(e) => update({ capacityStanding: Number(e.target.value) })}
+            />
+            <div>
+              <p className="mb-2 text-sm font-medium">Eventos aceitos</p>
+              <div className="flex flex-wrap gap-2">
+                {ALL_EVENTS.map((t) => {
+                  const on = s.eventTypes.includes(t)
+                  return (
+                    <button
+                      key={t}
+                      type="button"
+                      onClick={() => update({ eventTypes: on ? s.eventTypes.filter((x) => x !== t) : [...s.eventTypes, t] })}
+                      className={cn('rounded-badge border px-3 py-1.5 text-sm', on ? 'border-primary bg-primary text-white' : 'border-line')}
+                    >
+                      {EVENT_TYPE_LABELS[t]}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 1 && (
+          <div>
+            <p className="mb-3 text-sm text-content-muted">
+              Adicione fotos de alta qualidade. (Demo — upload real via Supabase Storage na próxima fase.)
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {s.photos.map((url, i) => (
+                <div key={i} className="relative aspect-square overflow-hidden rounded-input border border-line">
+                  <img src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
+                  <button
+                    onClick={() => update({ photos: s.photos.filter((_, j) => j !== i) })}
+                    className="absolute right-1 top-1 rounded-full bg-primary/80 p-1 text-white"
+                    aria-label="Remover foto"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              ))}
+              <button
+                onClick={() =>
+                  update({
+                    photos: [...s.photos, `https://picsum.photos/seed/${Date.now()}/600/600`],
+                  })
+                }
+                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-input border-2 border-dashed border-line text-content-muted hover:border-accent"
+              >
+                <ImagePlus className="h-6 w-6" />
+                <span className="text-xs">Adicionar</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {step === 2 && (
+          <div className="space-y-4">
+            <p className="text-sm text-content-muted">Defina o valor por período.</p>
+            <div className="grid grid-cols-2 gap-3">
+              {PERIODS.map((p) => (
+                <Input
+                  key={p}
+                  label={PERIOD_LABELS[p]}
+                  type="number"
+                  value={s.prices[p]}
+                  onChange={(e) => update({ prices: { ...s.prices, [p]: Number(e.target.value) } })}
+                />
+              ))}
+            </div>
+            <Input
+              label="Multiplicador de fim de semana (ex.: 1.2 = +20%)"
+              type="number"
+              step="0.1"
+              value={s.weekendMultiplier}
+              onChange={(e) => update({ weekendMultiplier: Number(e.target.value) })}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="Taxa de limpeza" type="number" value={s.cleaningFee} onChange={(e) => update({ cleaningFee: Number(e.target.value) })} />
+              <Input label="Caução" type="number" value={s.depositAmount} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
+            </div>
+          </div>
+        )}
+
+        {step === 3 && (
+          <div className="space-y-5">
+            <div>
+              <p className="mb-2 text-sm font-medium">Infraestrutura disponível</p>
+              <div className="grid grid-cols-2 gap-2">
+                {ALL_INFRA.map((t) => (
+                  <Checkbox
+                    key={t}
+                    checked={s.infra.includes(t)}
+                    onChange={() => update({ infra: s.infra.includes(t) ? s.infra.filter((x) => x !== t) : [...s.infra, t] })}
+                    label={
+                      <span className="inline-flex items-center gap-2">
+                        <LucideIcon name={INFRA_ICONS[t]} className="h-4 w-4 text-content-muted" />
+                        {INFRA_LABELS[t]}
+                      </span>
+                    }
+                  />
+                ))}
+              </div>
+            </div>
+            <div>
+              <p className="mb-2 text-sm font-medium">Regras da casa</p>
+              <div className="space-y-2">
+                {s.rules.map((rule, i) => (
+                  <div key={rule.id} className="flex items-center gap-2">
+                    <input
+                      value={rule.description}
+                      onChange={(e) => {
+                        const rules = [...s.rules]
+                        rules[i] = { ...rule, description: e.target.value }
+                        update({ rules })
+                      }}
+                      className="h-10 flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
+                    />
+                    <button
+                      onClick={() => {
+                        const rules = [...s.rules]
+                        rules[i] = { ...rule, isAllowed: !rule.isAllowed }
+                        update({ rules })
+                      }}
+                      className={cn('rounded-input px-3 py-2 text-xs font-medium', rule.isAllowed ? 'bg-success/10 text-success' : 'bg-error/10 text-error')}
+                    >
+                      {rule.isAllowed ? 'Permitido' : 'Proibido'}
+                    </button>
+                    <button onClick={() => update({ rules: s.rules.filter((_, j) => j !== i) })} aria-label="Remover regra" className="text-content-muted hover:text-error">
+                      <Trash2 className="h-4 w-4" />
+                    </button>
+                  </div>
+                ))}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => update({ rules: [...s.rules, { id: `r${Date.now()}`, description: '', isAllowed: true }] })}
+                >
+                  <Plus className="h-4 w-4" /> Adicionar regra
+                </Button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {step === 4 && (
+          <div className="space-y-3">
+            <p className="text-sm text-content-muted">Serviços adicionais opcionais.</p>
+            {s.addons.map((a, i) => (
+              <div key={a.id} className="flex items-center gap-2">
+                <input
+                  placeholder="Nome do serviço"
+                  value={a.name}
+                  onChange={(e) => {
+                    const addons = [...s.addons]
+                    addons[i] = { ...a, name: e.target.value }
+                    update({ addons })
+                  }}
+                  className="h-10 flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
+                />
+                <input
+                  type="number"
+                  placeholder="R$"
+                  value={a.price}
+                  onChange={(e) => {
+                    const addons = [...s.addons]
+                    addons[i] = { ...a, price: Number(e.target.value) }
+                    update({ addons })
+                  }}
+                  className="h-10 w-24 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
+                />
+                <button onClick={() => update({ addons: s.addons.filter((_, j) => j !== i) })} aria-label="Remover" className="text-content-muted hover:text-error">
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            ))}
+            <Button variant="ghost" size="sm" onClick={() => update({ addons: [...s.addons, { id: `a${Date.now()}`, name: '', price: 0 }] })}>
+              <Plus className="h-4 w-4" /> Adicionar serviço
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {/* Navegação */}
+      <div className="mt-5 flex justify-between">
+        <Button variant="secondary" onClick={() => (step === 0 ? navigate(-1) : setStep((p) => p - 1))}>
+          {step === 0 ? 'Cancelar' : 'Voltar'}
+        </Button>
+        {last ? (
+          <Button onClick={finish}>
+            <Check className="h-4 w-4" /> {isEdit ? 'Salvar alterações' : 'Publicar espaço'}
+          </Button>
+        ) : (
+          <Button onClick={() => setStep((p) => p + 1)}>Continuar</Button>
+        )}
+      </div>
+    </div>
+  )
+}

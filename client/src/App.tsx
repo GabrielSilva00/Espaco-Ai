@@ -1,0 +1,93 @@
+import { lazy, Suspense, useEffect } from 'react'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import { RootLayout } from '@/components/layout/RootLayout'
+import { HostLayout } from '@/components/layout/HostLayout'
+import { GuestRoute, ProtectedRoute } from '@/routes/guards'
+import { useAuthStore } from '@/stores/authStore'
+
+const Home = lazy(() => import('@/pages/Home'))
+const Search = lazy(() => import('@/pages/Search'))
+const SpaceDetail = lazy(() => import('@/pages/SpaceDetail'))
+const Login = lazy(() => import('@/pages/Login'))
+const Register = lazy(() => import('@/pages/Register'))
+const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
+const Checkout = lazy(() => import('@/pages/Checkout'))
+const Confirmation = lazy(() => import('@/pages/Confirmation'))
+const ContractView = lazy(() => import('@/pages/ContractView'))
+const Profile = lazy(() => import('@/pages/Profile'))
+const Messages = lazy(() => import('@/pages/Messages'))
+const HostPublicProfile = lazy(() => import('@/pages/HostPublicProfile'))
+const HostOnboarding = lazy(() => import('@/pages/HostOnboarding'))
+const HostDashboard = lazy(() => import('@/pages/host/Dashboard'))
+const HostCalendar = lazy(() => import('@/pages/host/CalendarManager'))
+const HostFinances = lazy(() => import('@/pages/host/Finances'))
+const HostSpaces = lazy(() => import('@/pages/host/SpaceManager'))
+const HostSpaceEditor = lazy(() => import('@/pages/host/SpaceEditor'))
+const HostContracts = lazy(() => import('@/pages/host/Contracts'))
+const HostContractConfig = lazy(() => import('@/pages/host/ContractConfig'))
+const HostSettings = lazy(() => import('@/pages/host/Settings'))
+const NotFound = lazy(() => import('@/pages/NotFound'))
+
+function PageFallback() {
+  return (
+    <div className="flex flex-1 items-center justify-center py-32">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-primary" />
+    </div>
+  )
+}
+
+export default function App() {
+  const init = useAuthStore((s) => s.init)
+  useEffect(() => {
+    void init()
+  }, [init])
+
+  return (
+    <Suspense fallback={<PageFallback />}>
+      <Routes>
+        {/* Autenticação (sem layout, bloqueadas para logados) */}
+        <Route element={<GuestRoute />}>
+          <Route path="/entrar" element={<Login />} />
+          <Route path="/cadastrar" element={<Register />} />
+          <Route path="/esqueci-senha" element={<ForgotPassword />} />
+        </Route>
+
+        {/* Públicas com layout */}
+        <Route element={<RootLayout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/buscar" element={<Search />} />
+          <Route path="/espaco/:id" element={<SpaceDetail />} />
+          <Route path="/seja-anfitriao" element={<HostOnboarding />} />
+          <Route path="/anfitriao/:id" element={<HostPublicProfile />} />
+
+          {/* Protegidas */}
+          <Route element={<ProtectedRoute />}>
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/confirmacao/:bookingId" element={<Confirmation />} />
+            <Route path="/contrato/:id" element={<ContractView />} />
+            <Route path="/perfil" element={<Profile />} />
+            <Route path="/mensagens" element={<Messages />} />
+          </Route>
+
+          <Route path="*" element={<NotFound />} />
+        </Route>
+
+        {/* Painel do anfitrião (layout próprio, exige papel de anfitrião) */}
+        <Route element={<ProtectedRoute requireHost />}>
+          <Route element={<HostLayout />}>
+            <Route path="/anfitriao" element={<Navigate to="/anfitriao/painel" replace />} />
+            <Route path="/anfitriao/painel" element={<HostDashboard />} />
+            <Route path="/anfitriao/calendario" element={<HostCalendar />} />
+            <Route path="/anfitriao/financeiro" element={<HostFinances />} />
+            <Route path="/anfitriao/espacos" element={<HostSpaces />} />
+            <Route path="/anfitriao/espacos/novo" element={<HostSpaceEditor />} />
+            <Route path="/anfitriao/espacos/:id/editar" element={<HostSpaceEditor />} />
+            <Route path="/anfitriao/contratos" element={<HostContracts />} />
+            <Route path="/anfitriao/contrato-modelo" element={<HostContractConfig />} />
+            <Route path="/anfitriao/configuracoes" element={<HostSettings />} />
+          </Route>
+        </Route>
+      </Routes>
+    </Suspense>
+  )
+}

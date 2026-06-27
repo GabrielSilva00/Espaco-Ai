@@ -1,0 +1,1243 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+
+<helmet>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Playfair+Display:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet">
+  <style>
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes slideIn { from { opacity: 0; transform: translateX(-20px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
+    @keyframes shimmer { 0% { background-position: -200% 0; } 100% { background-position: 200% 0; } }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'DM Sans', sans-serif; background: #FAFAFA; color: #1a1a2e; -webkit-font-smoothing: antialiased; }
+    ::selection { background: #7C3AED33; }
+    input, select, button, textarea { font-family: inherit; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-thumb { background: #7C3AED44; border-radius: 3px; }
+  </style>
+</helmet>
+
+<!-- App Root -->
+<div style="min-height: 100vh; display: flex; flex-direction: column">
+  
+  <!-- ===== NAVBAR ===== -->
+  <nav style="position: sticky; top: 0; z-index: 100; background: white; border-bottom: 1px solid #f0eef5; padding: 0 32px; height: 64px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 1px 3px rgba(124,58,237,0.04)">
+    <div style="display: flex; align-items: center; gap: 8px; cursor: pointer" onClick="{{ goHome }}">
+      <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #7C3AED, #A78BFA); border-radius: 10px; display: flex; align-items: center; justify-content: center">
+        <span class="material-icons-outlined" style="color: white; font-size: 20px">apartment</span>
+      </div>
+      <span style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 20px; color: #1a1a2e; letter-spacing: -0.5px">Espaço<span style="color: #7C3AED">já</span></span>
+    </div>
+
+    <sc-if value="{{ showSearchBar }}">
+      <div style="display: flex; align-items: center; gap: 2px; background: #f8f6fc; border: 1px solid #e9e5f5; border-radius: 40px; padding: 6px 6px 6px 20px; min-width: 420px; cursor: pointer" onClick="{{ goSearch }}">
+        <span style="font-size: 14px; color: #555; flex: 1">Buscar espaços para eventos...</span>
+        <div style="width: 36px; height: 36px; background: #7C3AED; border-radius: 50%; display: flex; align-items: center; justify-content: center">
+          <span class="material-icons-outlined" style="color: white; font-size: 18px">search</span>
+        </div>
+      </div>
+    </sc-if>
+
+    <div style="display: flex; align-items: center; gap: 16px">
+      <span style="font-size: 14px; font-weight: 500; color: #555; cursor: pointer" style-hover="color: #7C3AED" onClick="{{ goHostDashboard }}">Seja anfitrião</span>
+      <div style="display: flex; align-items: center; gap: 8px; border: 1px solid #e5e5e5; border-radius: 24px; padding: 5px 5px 5px 12px; cursor: pointer" style-hover="box-shadow: 0 2px 8px rgba(0,0,0,0.08)" onClick="{{ toggleUserMenu }}">
+        <span class="material-icons-outlined" style="font-size: 18px; color: #666">menu</span>
+        <div style="width: 30px; height: 30px; background: linear-gradient(135deg, #7C3AED, #A78BFA); border-radius: 50%; display: flex; align-items: center; justify-content: center">
+          <span style="color: white; font-size: 13px; font-weight: 600">M</span>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- ===== HOME PAGE ===== -->
+  <sc-if value="{{ isHome }}" hint-placeholder-val="{{ true }}">
+    <div style="flex: 1">
+      <!-- Hero Section -->
+      <div style="position: relative; background: linear-gradient(135deg, #1a1a2e 0%, #2d1b69 50%, #44337a 100%); padding: 80px 32px 100px; overflow: hidden">
+        <div style="position: absolute; top: -100px; right: -100px; width: 400px; height: 400px; background: radial-gradient(circle, rgba(124,58,237,0.3), transparent 70%); border-radius: 50%"></div>
+        <div style="position: absolute; bottom: -50px; left: 20%; width: 300px; height: 300px; background: radial-gradient(circle, rgba(167,139,250,0.2), transparent 70%); border-radius: 50%"></div>
+        
+        <div style="max-width: 1200px; margin: 0 auto; position: relative; z-index: 1">
+          <h1 style="font-family: 'Playfair Display', serif; font-size: 56px; font-weight: 700; color: white; line-height: 1.15; max-width: 650px; letter-spacing: -1px; animation: fadeIn 0.8s ease-out">
+            O espaço perfeito para o seu evento
+          </h1>
+          <p style="font-size: 18px; color: rgba(255,255,255,0.75); margin-top: 16px; max-width: 500px; line-height: 1.6; animation: fadeIn 0.8s ease-out 0.2s both">
+            Encontre e reserve espaços incríveis com preço transparente — sem surpresas, sem consultas.
+          </p>
+
+          <!-- Search Box -->
+          <div style="margin-top: 40px; background: white; border-radius: 16px; padding: 24px; box-shadow: 0 20px 60px rgba(0,0,0,0.25); max-width: 800px; animation: fadeIn 0.8s ease-out 0.4s both">
+            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 16px; align-items: end">
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.5px">Tipo de Evento</label>
+                <select style="width: 100%; margin-top: 6px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; color: #333; background: #faf9fc; cursor: pointer; outline: none" onChange="{{ onEventTypeChange }}">
+                  <option value="">Todos os tipos</option>
+                  <option value="casamento">Casamento</option>
+                  <option value="corporativo">Evento Corporativo</option>
+                  <option value="aniversario">Aniversário</option>
+                  <option value="formatura">Formatura</option>
+                  <option value="workshop">Workshop</option>
+                  <option value="ensaio">Ensaio Fotográfico</option>
+                  <option value="cha">Chá de Bebê</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.5px">Data</label>
+                <input type="date" style="width: 100%; margin-top: 6px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; color: #333; background: #faf9fc; outline: none" />
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.5px">Convidados</label>
+                <input type="number" placeholder="Nº de pessoas" style="width: 100%; margin-top: 6px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; color: #333; background: #faf9fc; outline: none" />
+              </div>
+              <button style="padding: 12px 32px; background: #7C3AED; color: white; border: none; border-radius: 10px; font-size: 15px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; white-space: nowrap" style-hover="background: #6D28D9" onClick="{{ goSearch }}">
+                <span class="material-icons-outlined" style="font-size: 20px">search</span>
+                Buscar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div style="max-width: 1200px; margin: -40px auto 0; padding: 0 32px; position: relative; z-index: 2">
+        <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px">
+          <div style="background: white; border-radius: 14px; padding: 24px 20px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.2s" style-hover="transform: translateY(-4px); box-shadow: 0 8px 24px rgba(124,58,237,0.12)" onClick="{{ goSearch }}">
+            <span class="material-icons-outlined" style="font-size: 32px; color: #7C3AED">favorite</span>
+            <p style="font-size: 14px; font-weight: 600; margin-top: 8px; color: #1a1a2e">Casamentos</p>
+            <p style="font-size: 12px; color: #888; margin-top: 2px">128 espaços</p>
+          </div>
+          <div style="background: white; border-radius: 14px; padding: 24px 20px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.2s" style-hover="transform: translateY(-4px); box-shadow: 0 8px 24px rgba(124,58,237,0.12)" onClick="{{ goSearch }}">
+            <span class="material-icons-outlined" style="font-size: 32px; color: #7C3AED">business_center</span>
+            <p style="font-size: 14px; font-weight: 600; margin-top: 8px; color: #1a1a2e">Corporativo</p>
+            <p style="font-size: 12px; color: #888; margin-top: 2px">85 espaços</p>
+          </div>
+          <div style="background: white; border-radius: 14px; padding: 24px 20px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.2s" style-hover="transform: translateY(-4px); box-shadow: 0 8px 24px rgba(124,58,237,0.12)" onClick="{{ goSearch }}">
+            <span class="material-icons-outlined" style="font-size: 32px; color: #7C3AED">cake</span>
+            <p style="font-size: 14px; font-weight: 600; margin-top: 8px; color: #1a1a2e">Aniversários</p>
+            <p style="font-size: 12px; color: #888; margin-top: 2px">210 espaços</p>
+          </div>
+          <div style="background: white; border-radius: 14px; padding: 24px 20px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.2s" style-hover="transform: translateY(-4px); box-shadow: 0 8px 24px rgba(124,58,237,0.12)" onClick="{{ goSearch }}">
+            <span class="material-icons-outlined" style="font-size: 32px; color: #7C3AED">camera_alt</span>
+            <p style="font-size: 14px; font-weight: 600; margin-top: 8px; color: #1a1a2e">Ensaios</p>
+            <p style="font-size: 12px; color: #888; margin-top: 2px">64 espaços</p>
+          </div>
+          <div style="background: white; border-radius: 14px; padding: 24px 20px; text-align: center; box-shadow: 0 2px 12px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.2s" style-hover="transform: translateY(-4px); box-shadow: 0 8px 24px rgba(124,58,237,0.12)" onClick="{{ goSearch }}">
+            <span class="material-icons-outlined" style="font-size: 32px; color: #7C3AED">school</span>
+            <p style="font-size: 14px; font-weight: 600; margin-top: 8px; color: #1a1a2e">Formaturas</p>
+            <p style="font-size: 12px; color: #888; margin-top: 2px">42 espaços</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Featured Spaces -->
+      <div style="max-width: 1200px; margin: 48px auto; padding: 0 32px">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px">
+          <div>
+            <h2 style="font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 600; color: #1a1a2e">Espaços em destaque</h2>
+            <p style="font-size: 14px; color: #888; margin-top: 4px">Os mais reservados este mês</p>
+          </div>
+          <span style="font-size: 14px; font-weight: 500; color: #7C3AED; cursor: pointer" style-hover="text-decoration: underline" onClick="{{ goSearch }}">Ver todos →</span>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px">
+          <sc-for list="{{ featuredSpaces }}" as="space" hint-placeholder-count="3">
+            <div style="background: white; border-radius: 16px; overflow: hidden; box-shadow: 0 2px 12px rgba(0,0,0,0.06); cursor: pointer; transition: all 0.25s" style-hover="transform: translateY(-4px); box-shadow: 0 12px 32px rgba(124,58,237,0.12)" onClick="{{ goSpaceDetail }}">
+              <div style="position: relative; height: 220px; overflow: hidden">
+                <div style="width: 100%; height: 100%; background: {{ space.gradient }}; display: flex; align-items: center; justify-content: center">
+                  <span class="material-icons-outlined" style="font-size: 48px; color: rgba(255,255,255,0.5)">{{ space.icon }}</span>
+                </div>
+                <div style="position: absolute; top: 12px; left: 12px; background: white; border-radius: 20px; padding: 4px 12px; font-size: 12px; font-weight: 600; color: #7C3AED">{{ space.tag }}</div>
+                <div style="position: absolute; top: 12px; right: 12px; width: 32px; height: 32px; background: rgba(255,255,255,0.9); border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer">
+                  <span class="material-icons-outlined" style="font-size: 18px; color: #333">favorite_border</span>
+                </div>
+              </div>
+              <div style="padding: 16px 20px 20px">
+                <div style="display: flex; justify-content: space-between; align-items: start">
+                  <div>
+                    <h3 style="font-size: 17px; font-weight: 600; color: #1a1a2e">{{ space.name }}</h3>
+                    <p style="font-size: 13px; color: #888; margin-top: 2px; display: flex; align-items: center; gap: 4px">
+                      <span class="material-icons-outlined" style="font-size: 14px">location_on</span>
+                      {{ space.location }}
+                    </p>
+                  </div>
+                  <div style="display: flex; align-items: center; gap: 4px; background: #faf9fc; padding: 4px 8px; border-radius: 6px">
+                    <span class="material-icons-outlined" style="font-size: 14px; color: #7C3AED">star</span>
+                    <span style="font-size: 13px; font-weight: 600; color: #1a1a2e">{{ space.rating }}</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap">
+                  <span style="font-size: 11px; background: #f3f0ff; color: #7C3AED; padding: 3px 8px; border-radius: 6px">{{ space.capacity }}</span>
+                  <span style="font-size: 11px; background: #f3f0ff; color: #7C3AED; padding: 3px 8px; border-radius: 6px">{{ space.type }}</span>
+                </div>
+                <div style="margin-top: 14px; padding-top: 14px; border-top: 1px solid #f0eef5; display: flex; justify-content: space-between; align-items: center">
+                  <div>
+                    <span style="font-size: 20px; font-weight: 700; color: #1a1a2e">{{ space.price }}</span>
+                    <span style="font-size: 13px; color: #888"> /{{ space.unit }}</span>
+                  </div>
+                  <span style="font-size: 12px; color: #16a34a; font-weight: 500; display: flex; align-items: center; gap: 4px">
+                    <span class="material-icons-outlined" style="font-size: 14px">bolt</span>
+                    Reserva rápida
+                  </span>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div style="background: #f8f6fc; padding: 64px 32px">
+        <div style="max-width: 1200px; margin: 0 auto; text-align: center">
+          <h2 style="font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 600; color: #1a1a2e">Como funciona</h2>
+          <p style="font-size: 15px; color: #888; margin-top: 8px">Tudo simples e transparente, do jeito que deveria ser</p>
+          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 32px; margin-top: 48px">
+            <div>
+              <div style="width: 56px; height: 56px; background: white; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto; box-shadow: 0 2px 8px rgba(124,58,237,0.1)">
+                <span class="material-icons-outlined" style="font-size: 28px; color: #7C3AED">search</span>
+              </div>
+              <h3 style="font-size: 16px; font-weight: 600; margin-top: 16px">Busque</h3>
+              <p style="font-size: 13px; color: #888; margin-top: 6px; line-height: 1.5">Filtre por tipo de evento, capacidade e infraestrutura</p>
+            </div>
+            <div>
+              <div style="width: 56px; height: 56px; background: white; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto; box-shadow: 0 2px 8px rgba(124,58,237,0.1)">
+                <span class="material-icons-outlined" style="font-size: 28px; color: #7C3AED">calculate</span>
+              </div>
+              <h3 style="font-size: 16px; font-weight: 600; margin-top: 16px">Simule o preço</h3>
+              <p style="font-size: 13px; color: #888; margin-top: 6px; line-height: 1.5">Calculadora instantânea — sem consultas, sem espera</p>
+            </div>
+            <div>
+              <div style="width: 56px; height: 56px; background: white; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto; box-shadow: 0 2px 8px rgba(124,58,237,0.1)">
+                <span class="material-icons-outlined" style="font-size: 28px; color: #7C3AED">verified</span>
+              </div>
+              <h3 style="font-size: 16px; font-weight: 600; margin-top: 16px">Reserve</h3>
+              <p style="font-size: 13px; color: #888; margin-top: 6px; line-height: 1.5">Pagamento seguro com contrato gerado automaticamente</p>
+            </div>
+            <div>
+              <div style="width: 56px; height: 56px; background: white; border-radius: 14px; display: flex; align-items: center; justify-content: center; margin: 0 auto; box-shadow: 0 2px 8px rgba(124,58,237,0.1)">
+                <span class="material-icons-outlined" style="font-size: 28px; color: #7C3AED">celebration</span>
+              </div>
+              <h3 style="font-size: 16px; font-weight: 600; margin-top: 16px">Celebre</h3>
+              <p style="font-size: 13px; color: #888; margin-top: 6px; line-height: 1.5">Aproveite seu evento com caução protegida e suporte</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== SEARCH RESULTS ===== -->
+  <sc-if value="{{ isSearch }}">
+    <div style="flex: 1; display: flex">
+      <!-- Filters Sidebar -->
+      <aside style="width: 300px; background: white; border-right: 1px solid #f0eef5; padding: 24px; overflow-y: auto; flex-shrink: 0">
+        <h3 style="font-size: 18px; font-weight: 600; color: #1a1a2e; margin-bottom: 20px">Filtros</h3>
+
+        <!-- Price Range -->
+        <div style="margin-bottom: 24px">
+          <label style="font-size: 13px; font-weight: 600; color: #555; display: block; margin-bottom: 10px">Faixa de Preço</label>
+          <div style="display: flex; gap: 8px; align-items: center">
+            <input type="text" placeholder="R$ Min" style="flex: 1; padding: 10px; border: 1.5px solid #e9e5f5; border-radius: 8px; font-size: 13px; outline: none; background: #faf9fc" />
+            <span style="color: #ccc">—</span>
+            <input type="text" placeholder="R$ Max" style="flex: 1; padding: 10px; border: 1.5px solid #e9e5f5; border-radius: 8px; font-size: 13px; outline: none; background: #faf9fc" />
+          </div>
+        </div>
+
+        <!-- Capacity -->
+        <div style="margin-bottom: 24px">
+          <label style="font-size: 13px; font-weight: 600; color: #555; display: block; margin-bottom: 10px">Capacidade</label>
+          <select style="width: 100%; padding: 10px; border: 1.5px solid #e9e5f5; border-radius: 8px; font-size: 13px; background: #faf9fc; outline: none">
+            <option>Qualquer capacidade</option>
+            <option>Até 50 pessoas</option>
+            <option>50 - 100 pessoas</option>
+            <option>100 - 200 pessoas</option>
+            <option>200 - 500 pessoas</option>
+            <option>500+ pessoas</option>
+          </select>
+        </div>
+
+        <!-- Event Type -->
+        <div style="margin-bottom: 24px">
+          <label style="font-size: 13px; font-weight: 600; color: #555; display: block; margin-bottom: 10px">Tipo de Evento</label>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Casamento
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Evento Corporativo
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Aniversário
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Formatura
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Workshop
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Ensaio Fotográfico
+            </label>
+          </div>
+        </div>
+
+        <!-- Infrastructure -->
+        <div style="margin-bottom: 24px">
+          <label style="font-size: 13px; font-weight: 600; color: #555; display: block; margin-bottom: 10px">Infraestrutura</label>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Piscina
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Churrasqueira
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Cozinha Industrial
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Palco
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Isolamento Acústico
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Acessibilidade
+            </label>
+            <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555; cursor: pointer">
+              <input type="checkbox" style="accent-color: #7C3AED; width: 16px; height: 16px" /> Estacionamento
+            </label>
+          </div>
+        </div>
+
+        <button style="width: 100%; padding: 12px; background: #7C3AED; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer" style-hover="background: #6D28D9">Aplicar Filtros</button>
+      </aside>
+
+      <!-- Results Grid -->
+      <main style="flex: 1; padding: 24px 32px; overflow-y: auto">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px">
+          <div>
+            <h2 style="font-size: 22px; font-weight: 600; color: #1a1a2e">Espaços disponíveis</h2>
+            <p style="font-size: 13px; color: #888; margin-top: 2px">6 espaços encontrados</p>
+          </div>
+          <select style="padding: 8px 16px; border: 1.5px solid #e9e5f5; border-radius: 8px; font-size: 13px; background: white; outline: none; cursor: pointer">
+            <option>Mais relevantes</option>
+            <option>Menor preço</option>
+            <option>Maior preço</option>
+            <option>Melhor avaliação</option>
+          </select>
+        </div>
+        
+        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px">
+          <sc-for list="{{ allSpaces }}" as="sp" hint-placeholder-count="4">
+            <div style="background: white; border-radius: 14px; overflow: hidden; box-shadow: 0 1px 6px rgba(0,0,0,0.05); cursor: pointer; transition: all 0.2s" style-hover="box-shadow: 0 8px 24px rgba(124,58,237,0.1); transform: translateY(-2px)" onClick="{{ goSpaceDetail }}">
+              <div style="height: 180px; background: {{ sp.gradient }}; position: relative; display: flex; align-items: center; justify-content: center">
+                <span class="material-icons-outlined" style="font-size: 40px; color: rgba(255,255,255,0.4)">{{ sp.icon }}</span>
+                <div style="position: absolute; top: 10px; left: 10px; background: white; border-radius: 16px; padding: 3px 10px; font-size: 11px; font-weight: 600; color: #7C3AED">{{ sp.tag }}</div>
+              </div>
+              <div style="padding: 14px 16px 16px">
+                <h3 style="font-size: 16px; font-weight: 600; color: #1a1a2e">{{ sp.name }}</h3>
+                <p style="font-size: 12px; color: #888; margin-top: 3px; display: flex; align-items: center; gap: 3px">
+                  <span class="material-icons-outlined" style="font-size: 13px">location_on</span>{{ sp.location }}
+                </p>
+                <div style="display: flex; gap: 4px; margin-top: 8px; flex-wrap: wrap">
+                  <span style="font-size: 10px; background: #f3f0ff; color: #7C3AED; padding: 2px 7px; border-radius: 4px">{{ sp.capacity }}</span>
+                  <span style="font-size: 10px; background: #f3f0ff; color: #7C3AED; padding: 2px 7px; border-radius: 4px">{{ sp.type }}</span>
+                </div>
+                <div style="margin-top: 10px; padding-top: 10px; border-top: 1px solid #f5f3fa; display: flex; justify-content: space-between; align-items: center">
+                  <span style="font-size: 18px; font-weight: 700; color: #1a1a2e">{{ sp.price }}<span style="font-size: 12px; color: #888; font-weight: 400"> /{{ sp.unit }}</span></span>
+                  <div style="display: flex; align-items: center; gap: 3px">
+                    <span class="material-icons-outlined" style="font-size: 14px; color: #7C3AED">star</span>
+                    <span style="font-size: 13px; font-weight: 600">{{ sp.rating }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </sc-for>
+        </div>
+      </main>
+    </div>
+  </sc-if>
+
+  <!-- ===== SPACE DETAIL ===== -->
+  <sc-if value="{{ isDetail }}">
+    <div style="flex: 1; overflow-y: auto">
+      <!-- Breadcrumb -->
+      <div style="padding: 16px 32px; max-width: 1200px; margin: 0 auto">
+        <div style="display: flex; gap: 8px; font-size: 13px; color: #888">
+          <span style="cursor: pointer; color: #7C3AED" onClick="{{ goHome }}">Início</span>
+          <span>›</span>
+          <span style="cursor: pointer; color: #7C3AED" onClick="{{ goSearch }}">Buscar</span>
+          <span>›</span>
+          <span style="color: #555">Villa Jardim Imperial</span>
+        </div>
+      </div>
+
+      <!-- Gallery Mock -->
+      <div style="max-width: 1200px; margin: 0 auto; padding: 0 32px">
+        <div style="display: grid; grid-template-columns: 2fr 1fr 1fr; grid-template-rows: 200px 200px; gap: 8px; border-radius: 16px; overflow: hidden">
+          <div style="grid-row: span 2; background: linear-gradient(135deg, #2d1b69, #7C3AED); display: flex; align-items: center; justify-content: center">
+            <span class="material-icons-outlined" style="font-size: 64px; color: rgba(255,255,255,0.3)">villa</span>
+          </div>
+          <div style="background: linear-gradient(135deg, #44337a, #A78BFA); display: flex; align-items: center; justify-content: center">
+            <span class="material-icons-outlined" style="font-size: 36px; color: rgba(255,255,255,0.3)">pool</span>
+          </div>
+          <div style="background: linear-gradient(135deg, #5B21B6, #8B5CF6); display: flex; align-items: center; justify-content: center">
+            <span class="material-icons-outlined" style="font-size: 36px; color: rgba(255,255,255,0.3)">outdoor_grill</span>
+          </div>
+          <div style="background: linear-gradient(135deg, #6D28D9, #C4B5FD); display: flex; align-items: center; justify-content: center">
+            <span class="material-icons-outlined" style="font-size: 36px; color: rgba(255,255,255,0.3)">park</span>
+          </div>
+          <div style="background: linear-gradient(135deg, #4C1D95, #7C3AED); display: flex; align-items: center; justify-content: center; position: relative">
+            <span class="material-icons-outlined" style="font-size: 36px; color: rgba(255,255,255,0.3)">photo_library</span>
+            <div style="position: absolute; bottom: 10px; right: 10px; background: rgba(0,0,0,0.6); color: white; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 500">+12 fotos</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Content + Calculator -->
+      <div style="max-width: 1200px; margin: 32px auto 64px; padding: 0 32px; display: grid; grid-template-columns: 1fr 400px; gap: 40px; align-items: start">
+        
+        <!-- Left: Info -->
+        <div>
+          <div style="display: flex; justify-content: space-between; align-items: start">
+            <div>
+              <h1 style="font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 700; color: #1a1a2e">Villa Jardim Imperial</h1>
+              <p style="font-size: 15px; color: #888; margin-top: 4px; display: flex; align-items: center; gap: 4px">
+                <span class="material-icons-outlined" style="font-size: 16px">location_on</span>
+                Alphaville, Barueri - SP
+              </p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 4px; background: #f3f0ff; padding: 6px 12px; border-radius: 8px">
+              <span class="material-icons-outlined" style="font-size: 18px; color: #7C3AED">star</span>
+              <span style="font-size: 16px; font-weight: 700; color: #1a1a2e">4.9</span>
+              <span style="font-size: 13px; color: #888">(47 avaliações)</span>
+            </div>
+          </div>
+
+          <!-- Quick info badges -->
+          <div style="display: flex; gap: 16px; margin-top: 20px; padding: 20px 0; border-top: 1px solid #f0eef5; border-bottom: 1px solid #f0eef5">
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">groups</span>
+              <div>
+                <p style="font-size: 14px; font-weight: 600; color: #1a1a2e">Até 300 pessoas</p>
+                <p style="font-size: 11px; color: #888">Em pé · 200 sentados</p>
+              </div>
+            </div>
+            <div style="width: 1px; background: #f0eef5"></div>
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">schedule</span>
+              <div>
+                <p style="font-size: 14px; font-weight: 600; color: #1a1a2e">Por período</p>
+                <p style="font-size: 11px; color: #888">Manhã · Tarde · Noite</p>
+              </div>
+            </div>
+            <div style="width: 1px; background: #f0eef5"></div>
+            <div style="display: flex; align-items: center; gap: 8px">
+              <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">verified_user</span>
+              <div>
+                <p style="font-size: 14px; font-weight: 600; color: #1a1a2e">Superanfitrião</p>
+                <p style="font-size: 11px; color: #888">Responde em 1h</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Description -->
+          <div style="margin-top: 24px">
+            <h3 style="font-size: 18px; font-weight: 600; color: #1a1a2e; margin-bottom: 12px">Sobre o espaço</h3>
+            <p style="font-size: 14px; color: #555; line-height: 1.7">
+              Espaço sofisticado com amplo jardim tropical, salão climatizado para 200 pessoas sentadas, cozinha industrial completa, piscina com deck e área gourmet com churrasqueira. Ideal para casamentos, formaturas e eventos corporativos de grande porte. Estacionamento próprio para 80 veículos.
+            </p>
+          </div>
+
+          <!-- Infrastructure -->
+          <div style="margin-top: 32px">
+            <h3 style="font-size: 18px; font-weight: 600; color: #1a1a2e; margin-bottom: 16px">Infraestrutura</h3>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px">
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">pool</span>
+                <span style="font-size: 13px; color: #555">Piscina</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">outdoor_grill</span>
+                <span style="font-size: 13px; color: #555">Churrasqueira</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">restaurant</span>
+                <span style="font-size: 13px; color: #555">Cozinha Industrial</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">speaker</span>
+                <span style="font-size: 13px; color: #555">Palco</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">accessible</span>
+                <span style="font-size: 13px; color: #555">Acessibilidade</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">local_parking</span>
+                <span style="font-size: 13px; color: #555">80 vagas</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">ac_unit</span>
+                <span style="font-size: 13px; color: #555">Ar Condicionado</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">wifi</span>
+                <span style="font-size: 13px; color: #555">Wi-Fi</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; padding: 12px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">security</span>
+                <span style="font-size: 13px; color: #555">Segurança 24h</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Event types accepted -->
+          <div style="margin-top: 32px">
+            <h3 style="font-size: 18px; font-weight: 600; color: #1a1a2e; margin-bottom: 16px">Eventos aceitos</h3>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap">
+              <span style="padding: 6px 14px; background: #ecfdf5; color: #16a34a; border-radius: 8px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px"><span class="material-icons-outlined" style="font-size: 14px">check_circle</span> Casamento</span>
+              <span style="padding: 6px 14px; background: #ecfdf5; color: #16a34a; border-radius: 8px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px"><span class="material-icons-outlined" style="font-size: 14px">check_circle</span> Corporativo</span>
+              <span style="padding: 6px 14px; background: #ecfdf5; color: #16a34a; border-radius: 8px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px"><span class="material-icons-outlined" style="font-size: 14px">check_circle</span> Formatura</span>
+              <span style="padding: 6px 14px; background: #ecfdf5; color: #16a34a; border-radius: 8px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px"><span class="material-icons-outlined" style="font-size: 14px">check_circle</span> Aniversário</span>
+              <span style="padding: 6px 14px; background: #ecfdf5; color: #16a34a; border-radius: 8px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px"><span class="material-icons-outlined" style="font-size: 14px">check_circle</span> Ensaio Fotográfico</span>
+              <span style="padding: 6px 14px; background: #fef2f2; color: #dc2626; border-radius: 8px; font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 4px"><span class="material-icons-outlined" style="font-size: 14px">cancel</span> Festa Universitária</span>
+            </div>
+          </div>
+
+          <!-- House Rules -->
+          <div style="margin-top: 32px">
+            <h3 style="font-size: 18px; font-weight: 600; color: #1a1a2e; margin-bottom: 16px">Regras da Casa</h3>
+            <div style="display: flex; flex-direction: column; gap: 10px">
+              <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 18px; color: #7C3AED">volume_off</span>
+                <span style="font-size: 13px; color: #555">Som alto permitido até 23h</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 18px; color: #dc2626">smoke_free</span>
+                <span style="font-size: 13px; color: #555">Máquina de fumaça proibida</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 18px; color: #16a34a">pets</span>
+                <span style="font-size: 13px; color: #555">Animais permitidos (pequeno porte)</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 18px; color: #dc2626">block</span>
+                <span style="font-size: 13px; color: #555">Fogos de artifício proibidos</span>
+              </div>
+              <div style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; background: #faf9fc; border-radius: 10px">
+                <span class="material-icons-outlined" style="font-size: 18px; color: #7C3AED">local_shipping</span>
+                <span style="font-size: 13px; color: #555">Fornecedores podem entrar a partir das 8h</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Calculator Card (sticky) -->
+        <div style="position: sticky; top: 80px">
+          <div style="background: white; border: 1px solid #e9e5f5; border-radius: 16px; padding: 28px; box-shadow: 0 4px 20px rgba(124,58,237,0.08)">
+            <div style="display: flex; align-items: baseline; gap: 4px; margin-bottom: 20px">
+              <span style="font-size: 28px; font-weight: 700; color: #1a1a2e">R$ 4.500</span>
+              <span style="font-size: 14px; color: #888">/período</span>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 12px">
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.5px">Tipo de Evento</label>
+                <select style="width: 100%; margin-top: 4px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; background: #faf9fc; outline: none" onChange="{{ onCalcEventChange }}">
+                  <option value="casamento">Casamento</option>
+                  <option value="corporativo">Evento Corporativo</option>
+                  <option value="aniversario">Aniversário</option>
+                  <option value="formatura">Formatura</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.5px">Data</label>
+                <input type="date" value="{{ calcDate }}" onChange="{{ onCalcDateChange }}" style="width: 100%; margin-top: 4px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; background: #faf9fc; outline: none" />
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.5px">Período</label>
+                <select style="width: 100%; margin-top: 4px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; background: #faf9fc; outline: none" onChange="{{ onCalcPeriodChange }}">
+                  <option value="noite">Noite (18h–02h) — R$ 6.800</option>
+                  <option value="diainteiro">Dia Inteiro (8h–02h) — R$ 12.000</option>
+                  <option value="tarde">Tarde (12h–18h) — R$ 4.500</option>
+                  <option value="manha">Manhã (8h–12h) — R$ 3.200</option>
+                </select>
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.5px">Nº de Convidados</label>
+                <input type="number" value="{{ calcGuests }}" onChange="{{ onCalcGuestsChange }}" placeholder="Ex: 150" style="width: 100%; margin-top: 4px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; background: #faf9fc; outline: none" />
+              </div>
+            </div>
+
+            <sc-if value="{{ showCapacityWarning }}">
+              <div style="margin-top: 12px; padding: 10px 14px; background: #fef2f2; border: 1px solid #fecaca; border-radius: 8px; display: flex; align-items: center; gap: 8px">
+                <span class="material-icons-outlined" style="font-size: 18px; color: #dc2626">warning</span>
+                <span style="font-size: 12px; color: #dc2626; font-weight: 500">Excede a capacidade máxima de 300 pessoas</span>
+              </div>
+            </sc-if>
+
+            <!-- Add-ons -->
+            <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid #f0eef5">
+              <p style="font-size: 12px; font-weight: 600; color: #7C3AED; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 10px">Adicionais</p>
+              <div style="display: flex; flex-direction: column; gap: 8px">
+                <label style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #555; cursor: pointer">
+                  <span style="display: flex; align-items: center; gap: 6px">
+                    <input type="checkbox" checked="true" disabled="true" style="accent-color: #7C3AED; width: 15px; height: 15px" />
+                    Taxa de limpeza
+                    <span style="font-size: 10px; background: #f3f0ff; color: #7C3AED; padding: 1px 6px; border-radius: 4px">obrigatório</span>
+                  </span>
+                  <span style="font-weight: 600">R$ 350</span>
+                </label>
+                <label style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #555; cursor: pointer" onChange="{{ onAddonChange }}">
+                  <span style="display: flex; align-items: center; gap: 6px">
+                    <input type="checkbox" style="accent-color: #7C3AED; width: 15px; height: 15px" />
+                    Segurança (2 seguranças)
+                  </span>
+                  <span style="font-weight: 600">R$ 800</span>
+                </label>
+                <label style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #555; cursor: pointer" onChange="{{ onAddonChange }}">
+                  <span style="display: flex; align-items: center; gap: 6px">
+                    <input type="checkbox" style="accent-color: #7C3AED; width: 15px; height: 15px" />
+                    Projetor + Tela
+                  </span>
+                  <span style="font-weight: 600">R$ 250</span>
+                </label>
+                <label style="display: flex; align-items: center; justify-content: space-between; font-size: 13px; color: #555; cursor: pointer" onChange="{{ onAddonChange }}">
+                  <span style="display: flex; align-items: center; gap: 6px">
+                    <input type="checkbox" style="accent-color: #7C3AED; width: 15px; height: 15px" />
+                    Mesas e cadeiras extras (50un)
+                  </span>
+                  <span style="font-weight: 600">R$ 600</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Price Summary -->
+            <div style="margin-top: 20px; padding: 16px; background: #f8f6fc; border-radius: 12px">
+              <div style="display: flex; justify-content: space-between; font-size: 13px; color: #555; margin-bottom: 6px">
+                <span>{{ calcPeriodLabel }}</span>
+                <span>{{ calcPeriodPrice }}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 13px; color: #555; margin-bottom: 6px">
+                <span>Ajuste fim de semana (+20%)</span>
+                <span>{{ calcWeekendAdjust }}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 13px; color: #555; margin-bottom: 6px">
+                <span>Taxa de limpeza</span>
+                <span>R$ 350</span>
+              </div>
+              <sc-if value="{{ hasAddons }}">
+                <div style="display: flex; justify-content: space-between; font-size: 13px; color: #555; margin-bottom: 6px">
+                  <span>Adicionais selecionados</span>
+                  <span>{{ addonsTotal }}</span>
+                </div>
+              </sc-if>
+              <div style="display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; color: #1a1a2e; padding-top: 10px; border-top: 1px solid #e9e5f5; margin-top: 6px">
+                <span>Total</span>
+                <span style="color: #7C3AED">{{ calcTotal }}</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; font-size: 11px; color: #888; margin-top: 4px">
+                <span>Caução (pré-autorização)</span>
+                <span>R$ 500</span>
+              </div>
+            </div>
+
+            <button style="width: 100%; margin-top: 16px; padding: 14px; background: #7C3AED; color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px" style-hover="background: #6D28D9" onClick="{{ goCheckout }}">
+              Reservar agora
+              <span class="material-icons-outlined" style="font-size: 20px">arrow_forward</span>
+            </button>
+            <p style="text-align: center; font-size: 11px; color: #888; margin-top: 8px">Você ainda não será cobrado</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== CHECKOUT ===== -->
+  <sc-if value="{{ isCheckout }}">
+    <div style="flex: 1; max-width: 1000px; margin: 0 auto; padding: 32px">
+      <span style="font-size: 13px; color: #7C3AED; cursor: pointer; display: flex; align-items: center; gap: 4px; margin-bottom: 20px" onClick="{{ goSpaceDetail }}">
+        <span class="material-icons-outlined" style="font-size: 16px">arrow_back</span> Voltar ao espaço
+      </span>
+      <h1 style="font-family: 'Playfair Display', serif; font-size: 28px; font-weight: 700; color: #1a1a2e; margin-bottom: 32px">Confirmar reserva</h1>
+
+      <div style="display: grid; grid-template-columns: 1fr 380px; gap: 40px; align-items: start">
+        <!-- Left: Steps -->
+        <div style="display: flex; flex-direction: column; gap: 24px">
+          
+          <!-- Step 1: Event Info -->
+          <div style="background: white; border: 1px solid #e9e5f5; border-radius: 14px; padding: 24px">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px">
+              <div style="width: 28px; height: 28px; background: #7C3AED; border-radius: 50%; display: flex; align-items: center; justify-content: center">
+                <span style="color: white; font-size: 13px; font-weight: 700">1</span>
+              </div>
+              <h3 style="font-size: 17px; font-weight: 600; color: #1a1a2e">Informações do Evento</h3>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px">
+              <div>
+                <label style="font-size: 12px; font-weight: 500; color: #888">Tipo de Evento</label>
+                <p style="font-size: 14px; font-weight: 600; color: #1a1a2e; margin-top: 2px">Casamento</p>
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 500; color: #888">Data</label>
+                <p style="font-size: 14px; font-weight: 600; color: #1a1a2e; margin-top: 2px">15 de Março, 2025</p>
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 500; color: #888">Período</label>
+                <p style="font-size: 14px; font-weight: 600; color: #1a1a2e; margin-top: 2px">Noite (18h–02h)</p>
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 500; color: #888">Convidados</label>
+                <p style="font-size: 14px; font-weight: 600; color: #1a1a2e; margin-top: 2px">180 pessoas</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Step 2: House Rules -->
+          <div style="background: white; border: 1px solid #e9e5f5; border-radius: 14px; padding: 24px">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px">
+              <div style="width: 28px; height: 28px; background: #7C3AED; border-radius: 50%; display: flex; align-items: center; justify-content: center">
+                <span style="color: white; font-size: 13px; font-weight: 700">2</span>
+              </div>
+              <h3 style="font-size: 17px; font-weight: 600; color: #1a1a2e">Regras da Casa</h3>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px">
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555">
+                <span class="material-icons-outlined" style="font-size: 16px; color: #7C3AED">check_circle</span>
+                Som alto permitido até 23h
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555">
+                <span class="material-icons-outlined" style="font-size: 16px; color: #dc2626">cancel</span>
+                Máquina de fumaça proibida
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555">
+                <span class="material-icons-outlined" style="font-size: 16px; color: #16a34a">check_circle</span>
+                Animais permitidos (pequeno porte)
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555">
+                <span class="material-icons-outlined" style="font-size: 16px; color: #dc2626">cancel</span>
+                Fogos de artifício proibidos
+              </div>
+              <div style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #555">
+                <span class="material-icons-outlined" style="font-size: 16px; color: #7C3AED">check_circle</span>
+                Fornecedores podem entrar a partir das 8h
+              </div>
+            </div>
+            <label style="display: flex; align-items: flex-start; gap: 8px; padding: 12px; background: #f8f6fc; border-radius: 10px; cursor: pointer">
+              <input type="checkbox" onChange="{{ onRulesAccepted }}" style="accent-color: #7C3AED; width: 16px; height: 16px; margin-top: 1px; flex-shrink: 0" />
+              <span style="font-size: 13px; color: #555; line-height: 1.5">Li e aceito todas as regras da casa do espaço Villa Jardim Imperial. Entendo que o descumprimento pode resultar em perda da caução.</span>
+            </label>
+          </div>
+
+          <!-- Step 3: Payment -->
+          <div style="background: white; border: 1px solid #e9e5f5; border-radius: 14px; padding: 24px">
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 20px">
+              <div style="width: 28px; height: 28px; background: #7C3AED; border-radius: 50%; display: flex; align-items: center; justify-content: center">
+                <span style="color: white; font-size: 13px; font-weight: 700">3</span>
+              </div>
+              <h3 style="font-size: 17px; font-weight: 600; color: #1a1a2e">Pagamento</h3>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 14px">
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #555">Nome no cartão</label>
+                <input type="text" placeholder="Maria Silva" style="width: 100%; margin-top: 4px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; background: #faf9fc; outline: none" />
+              </div>
+              <div>
+                <label style="font-size: 12px; font-weight: 600; color: #555">Número do cartão</label>
+                <input type="text" placeholder="0000 0000 0000 0000" style="width: 100%; margin-top: 4px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; background: #faf9fc; outline: none" />
+              </div>
+              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px">
+                <div>
+                  <label style="font-size: 12px; font-weight: 600; color: #555">Validade</label>
+                  <input type="text" placeholder="MM/AA" style="width: 100%; margin-top: 4px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; background: #faf9fc; outline: none" />
+                </div>
+                <div>
+                  <label style="font-size: 12px; font-weight: 600; color: #555">CVV</label>
+                  <input type="text" placeholder="000" style="width: 100%; margin-top: 4px; padding: 12px; border: 1.5px solid #e9e5f5; border-radius: 10px; font-size: 14px; background: #faf9fc; outline: none" />
+                </div>
+              </div>
+            </div>
+            <div style="margin-top: 16px; padding: 12px; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; display: flex; align-items: flex-start; gap: 8px">
+              <span class="material-icons-outlined" style="font-size: 18px; color: #d97706; flex-shrink: 0">info</span>
+              <span style="font-size: 12px; color: #92400e; line-height: 1.5">Uma pré-autorização de <strong>R$ 500,00</strong> (caução) será retida no seu cartão e liberada automaticamente 48h após o evento, caso não haja registro de avaria.</span>
+            </div>
+          </div>
+
+          <button style="width: 100%; padding: 16px; background: #7C3AED; color: white; border: none; border-radius: 12px; font-size: 16px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px" style-hover="background: #6D28D9" onClick="{{ confirmBooking }}">
+            <span class="material-icons-outlined" style="font-size: 20px">lock</span>
+            Confirmar e pagar R$ 8.510
+          </button>
+        </div>
+
+        <!-- Right: Summary -->
+        <div style="position: sticky; top: 80px; background: white; border: 1px solid #e9e5f5; border-radius: 14px; padding: 24px">
+          <div style="display: flex; gap: 14px; padding-bottom: 16px; border-bottom: 1px solid #f0eef5">
+            <div style="width: 80px; height: 80px; background: linear-gradient(135deg, #2d1b69, #7C3AED); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+              <span class="material-icons-outlined" style="font-size: 28px; color: rgba(255,255,255,0.4)">villa</span>
+            </div>
+            <div>
+              <h3 style="font-size: 15px; font-weight: 600; color: #1a1a2e">Villa Jardim Imperial</h3>
+              <p style="font-size: 12px; color: #888; margin-top: 2px">Alphaville, Barueri - SP</p>
+              <div style="display: flex; align-items: center; gap: 3px; margin-top: 4px">
+                <span class="material-icons-outlined" style="font-size: 13px; color: #7C3AED">star</span>
+                <span style="font-size: 12px; font-weight: 600">4.9</span>
+                <span style="font-size: 11px; color: #888">(47)</span>
+              </div>
+            </div>
+          </div>
+          <div style="padding: 16px 0; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid #f0eef5">
+            <div style="display: flex; justify-content: space-between; font-size: 13px; color: #555">
+              <span>Noite (18h–02h) — Sáb</span>
+              <span>R$ 6.800</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; color: #555">
+              <span>Ajuste fim de semana (+20%)</span>
+              <span>R$ 1.360</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; color: #555">
+              <span>Taxa de limpeza</span>
+              <span>R$ 350</span>
+            </div>
+          </div>
+          <div style="padding-top: 14px; display: flex; justify-content: space-between; font-size: 17px; font-weight: 700; color: #1a1a2e">
+            <span>Total</span>
+            <span style="color: #7C3AED">R$ 8.510</span>
+          </div>
+          <div style="display: flex; justify-content: space-between; font-size: 11px; color: #888; margin-top: 6px">
+            <span>Caução (pré-autorização)</span>
+            <span>R$ 500</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== BOOKING CONFIRMATION ===== -->
+  <sc-if value="{{ isConfirmation }}">
+    <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 64px 32px">
+      <div style="text-align: center; max-width: 500px">
+        <div style="width: 72px; height: 72px; background: #ecfdf5; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 0 auto">
+          <span class="material-icons-outlined" style="font-size: 36px; color: #16a34a">check_circle</span>
+        </div>
+        <h1 style="font-family: 'Playfair Display', serif; font-size: 32px; font-weight: 700; color: #1a1a2e; margin-top: 20px">Reserva confirmada!</h1>
+        <p style="font-size: 15px; color: #888; margin-top: 8px; line-height: 1.6">Seu evento no Villa Jardim Imperial está confirmado. O contrato foi gerado e está disponível para download.</p>
+        
+        <div style="background: white; border: 1px solid #e9e5f5; border-radius: 14px; padding: 24px; margin-top: 28px; text-align: left">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px">
+            <span style="font-size: 13px; font-weight: 600; color: #7C3AED">Reserva #ESP-2025-0847</span>
+            <span style="font-size: 11px; background: #ecfdf5; color: #16a34a; padding: 3px 10px; border-radius: 12px; font-weight: 600">Confirmada</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px">
+            <div><p style="font-size: 11px; color: #888">Espaço</p><p style="font-size: 13px; font-weight: 600; color: #1a1a2e; margin-top: 1px">Villa Jardim Imperial</p></div>
+            <div><p style="font-size: 11px; color: #888">Data</p><p style="font-size: 13px; font-weight: 600; color: #1a1a2e; margin-top: 1px">15/03/2025 — Noite</p></div>
+            <div><p style="font-size: 11px; color: #888">Valor total</p><p style="font-size: 13px; font-weight: 600; color: #1a1a2e; margin-top: 1px">R$ 8.510,00</p></div>
+            <div><p style="font-size: 11px; color: #888">Caução</p><p style="font-size: 13px; font-weight: 600; color: #1a1a2e; margin-top: 1px">R$ 500,00 (retida)</p></div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 24px; justify-content: center">
+          <button style="padding: 12px 24px; background: #7C3AED; color: white; border: none; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 6px" style-hover="background: #6D28D9">
+            <span class="material-icons-outlined" style="font-size: 18px">description</span>
+            Baixar Contrato (PDF)
+          </button>
+          <button style="padding: 12px 24px; background: white; color: #7C3AED; border: 1.5px solid #7C3AED; border-radius: 10px; font-size: 14px; font-weight: 600; cursor: pointer" style-hover="background: #f8f6fc" onClick="{{ goHome }}">
+            Voltar ao início
+          </button>
+        </div>
+
+        <!-- Caução lifecycle -->
+        <div style="margin-top: 32px; background: #f8f6fc; border-radius: 14px; padding: 24px; text-align: left">
+          <h4 style="font-size: 14px; font-weight: 600; color: #1a1a2e; margin-bottom: 14px">Ciclo da caução</h4>
+          <div style="display: flex; flex-direction: column; gap: 12px">
+            <div style="display: flex; align-items: center; gap: 10px">
+              <div style="width: 24px; height: 24px; background: #7C3AED; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+                <span class="material-icons-outlined" style="font-size: 14px; color: white">check</span>
+              </div>
+              <div style="flex: 1"><p style="font-size: 12px; font-weight: 600; color: #1a1a2e">Pré-autorização realizada</p><p style="font-size: 11px; color: #888">R$ 500,00 retidos — 25/06/2026</p></div>
+            </div>
+            <div style="width: 1px; height: 16px; background: #e9e5f5; margin-left: 12px"></div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <div style="width: 24px; height: 24px; background: #e9e5f5; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+                <span style="font-size: 10px; color: #888; font-weight: 700">2</span>
+              </div>
+              <div style="flex: 1"><p style="font-size: 12px; font-weight: 500; color: #888">Evento realizado</p><p style="font-size: 11px; color: #aaa">Aguardando — 15/03/2025</p></div>
+            </div>
+            <div style="width: 1px; height: 16px; background: #e9e5f5; margin-left: 12px"></div>
+            <div style="display: flex; align-items: center; gap: 10px">
+              <div style="width: 24px; height: 24px; background: #e9e5f5; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0">
+                <span style="font-size: 10px; color: #888; font-weight: 700">3</span>
+              </div>
+              <div style="flex: 1"><p style="font-size: 12px; font-weight: 500; color: #888">Liberação automática (48h)</p><p style="font-size: 11px; color: #aaa">Prevista para 17/03/2025</p></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- ===== HOST DASHBOARD ===== -->
+  <sc-if value="{{ isHostDashboard }}">
+    <div style="flex: 1; display: flex">
+      <!-- Host Sidebar -->
+      <aside style="width: 240px; background: #1a1a2e; padding: 24px 0; flex-shrink: 0; display: flex; flex-direction: column">
+        <div style="padding: 0 20px; margin-bottom: 32px">
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div style="width: 40px; height: 40px; background: linear-gradient(135deg, #7C3AED, #A78BFA); border-radius: 10px; display: flex; align-items: center; justify-content: center">
+              <span style="color: white; font-size: 16px; font-weight: 700">R</span>
+            </div>
+            <div>
+              <p style="font-size: 14px; font-weight: 600; color: white">Roberto Lima</p>
+              <p style="font-size: 11px; color: rgba(255,255,255,0.5)">Anfitrião</p>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+          <div style="padding: 10px 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: white; background: rgba(124,58,237,0.3); border-left: 3px solid #7C3AED">
+            <span class="material-icons-outlined" style="font-size: 20px">dashboard</span>
+            <span style="font-size: 13px; font-weight: 500">Painel</span>
+          </div>
+          <div style="padding: 10px 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: rgba(255,255,255,0.6)" style-hover="color: white; background: rgba(255,255,255,0.05)">
+            <span class="material-icons-outlined" style="font-size: 20px">calendar_month</span>
+            <span style="font-size: 13px; font-weight: 500">Calendário</span>
+          </div>
+          <div style="padding: 10px 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: rgba(255,255,255,0.6)" style-hover="color: white; background: rgba(255,255,255,0.05)">
+            <span class="material-icons-outlined" style="font-size: 20px">home_work</span>
+            <span style="font-size: 13px; font-weight: 500">Meus Espaços</span>
+          </div>
+          <div style="padding: 10px 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: rgba(255,255,255,0.6)" style-hover="color: white; background: rgba(255,255,255,0.05)">
+            <span class="material-icons-outlined" style="font-size: 20px">book_online</span>
+            <span style="font-size: 13px; font-weight: 500">Reservas</span>
+          </div>
+          <div style="padding: 10px 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: rgba(255,255,255,0.6)" style-hover="color: white; background: rgba(255,255,255,0.05)">
+            <span class="material-icons-outlined" style="font-size: 20px">payments</span>
+            <span style="font-size: 13px; font-weight: 500">Financeiro</span>
+          </div>
+          <div style="padding: 10px 20px; display: flex; align-items: center; gap: 10px; cursor: pointer; color: rgba(255,255,255,0.6)" style-hover="color: white; background: rgba(255,255,255,0.05)">
+            <span class="material-icons-outlined" style="font-size: 20px">settings</span>
+            <span style="font-size: 13px; font-weight: 500">Configurações</span>
+          </div>
+        </div>
+        <div style="padding: 0 20px; margin-top: auto">
+          <span style="font-size: 12px; color: rgba(255,255,255,0.3); cursor: pointer" onClick="{{ goHome }}">← Voltar ao site</span>
+        </div>
+      </aside>
+
+      <!-- Main Content -->
+      <main style="flex: 1; padding: 28px 32px; overflow-y: auto; background: #f8f7fc">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 28px">
+          <div>
+            <h1 style="font-size: 24px; font-weight: 700; color: #1a1a2e">Painel do Anfitrião</h1>
+            <p style="font-size: 13px; color: #888; margin-top: 2px">Villa Jardim Imperial</p>
+          </div>
+          <div style="display: flex; gap: 10px">
+            <button style="padding: 8px 16px; background: white; border: 1.5px solid #e9e5f5; border-radius: 8px; font-size: 13px; color: #555; cursor: pointer; display: flex; align-items: center; gap: 6px" style-hover="border-color: #7C3AED; color: #7C3AED">
+              <span class="material-icons-outlined" style="font-size: 16px">tune</span>
+              Gerenciar preços
+            </button>
+            <button style="padding: 8px 16px; background: #7C3AED; border: none; border-radius: 8px; font-size: 13px; color: white; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 6px" style-hover="background: #6D28D9">
+              <span class="material-icons-outlined" style="font-size: 16px">add</span>
+              Novo espaço
+            </button>
+          </div>
+        </div>
+
+        <!-- Stats -->
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 28px">
+          <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.04)">
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span style="font-size: 12px; color: #888; font-weight: 500">Reservas este mês</span>
+              <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">event_available</span>
+            </div>
+            <p style="font-size: 28px; font-weight: 700; color: #1a1a2e; margin-top: 8px">12</p>
+            <p style="font-size: 11px; color: #16a34a; margin-top: 4px">↑ 20% vs mês anterior</p>
+          </div>
+          <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.04)">
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span style="font-size: 12px; color: #888; font-weight: 500">Receita do mês</span>
+              <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">trending_up</span>
+            </div>
+            <p style="font-size: 28px; font-weight: 700; color: #1a1a2e; margin-top: 8px">R$ 68k</p>
+            <p style="font-size: 11px; color: #16a34a; margin-top: 4px">↑ 15% vs mês anterior</p>
+          </div>
+          <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.04)">
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span style="font-size: 12px; color: #888; font-weight: 500">Taxa de ocupação</span>
+              <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">pie_chart</span>
+            </div>
+            <p style="font-size: 28px; font-weight: 700; color: #1a1a2e; margin-top: 8px">78%</p>
+            <p style="font-size: 11px; color: #16a34a; margin-top: 4px">↑ 5% vs mês anterior</p>
+          </div>
+          <div style="background: white; border-radius: 12px; padding: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.04)">
+            <div style="display: flex; justify-content: space-between; align-items: center">
+              <span style="font-size: 12px; color: #888; font-weight: 500">Avaliação média</span>
+              <span class="material-icons-outlined" style="font-size: 20px; color: #7C3AED">star</span>
+            </div>
+            <p style="font-size: 28px; font-weight: 700; color: #1a1a2e; margin-top: 8px">4.9</p>
+            <p style="font-size: 11px; color: #888; margin-top: 4px">47 avaliações</p>
+          </div>
+        </div>
+
+        <!-- Calendar -->
+        <div style="background: white; border-radius: 14px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.04); margin-bottom: 28px">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px">
+            <h3 style="font-size: 17px; font-weight: 600; color: #1a1a2e">Calendário — Julho 2026</h3>
+            <div style="display: flex; gap: 8px; align-items: center">
+              <div style="display: flex; gap: 12px; margin-right: 16px">
+                <span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #888">
+                  <span style="width: 10px; height: 10px; background: #ecfdf5; border: 1px solid #86efac; border-radius: 2px; display: inline-block"></span> Disponível
+                </span>
+                <span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #888">
+                  <span style="width: 10px; height: 10px; background: #7C3AED; border-radius: 2px; display: inline-block"></span> Confirmado
+                </span>
+                <span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #888">
+                  <span style="width: 10px; height: 10px; background: #fde68a; border-radius: 2px; display: inline-block"></span> Pendente
+                </span>
+                <span style="display: flex; align-items: center; gap: 4px; font-size: 11px; color: #888">
+                  <span style="width: 10px; height: 10px; background: #fecaca; border-radius: 2px; display: inline-block"></span> Bloqueado
+                </span>
+              </div>
+              <button style="width: 32px; height: 32px; border: 1px solid #e9e5f5; border-radius: 8px; background: white; cursor: pointer; display: flex; align-items: center; justify-content: center" style-hover="border-color: #7C3AED">
+                <span class="material-icons-outlined" style="font-size: 18px; color: #666">chevron_left</span>
+              </button>
+              <button style="width: 32px; height: 32px; border: 1px solid #e9e5f5; border-radius: 8px; background: white; cursor: pointer; display: flex; align-items: center; justify-content: center" style-hover="border-color: #7C3AED">
+                <span class="material-icons-outlined" style="font-size: 18px; color: #666">chevron_right</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Calendar Grid -->
+          <div style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px">
+            <!-- Headers -->
+            <div style="text-align: center; padding: 8px; font-size: 12px; font-weight: 600; color: #888">Seg</div>
+            <div style="text-align: center; padding: 8px; font-size: 12px; font-weight: 600; color: #888">Ter</div>
+            <div style="text-align: center; padding: 8px; font-size: 12px; font-weight: 600; color: #888">Qua</div>
+            <div style="text-align: center; padding: 8px; font-size: 12px; font-weight: 600; color: #888">Qui</div>
+            <div style="text-align: center; padding: 8px; font-size: 12px; font-weight: 600; color: #888">Sex</div>
+            <div style="text-align: center; padding: 8px; font-size: 12px; font-weight: 600; color: #888">Sáb</div>
+            <div style="text-align: center; padding: 8px; font-size: 12px; font-weight: 600; color: #888">Dom</div>
+            <!-- Week 1 -->
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #ccc; border-radius: 8px">29</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #ccc; border-radius: 8px">30</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">1</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">2</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">3</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: white; background: #7C3AED; border-radius: 8px; cursor: pointer; font-weight: 600; position: relative">4<span style="position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); font-size: 7px">Casamento</span></div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #fecaca; border: 1px solid #fca5a5; border-radius: 8px; cursor: pointer">5</div>
+            <!-- Week 2 -->
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #fecaca; border: 1px solid #fca5a5; border-radius: 8px; cursor: pointer">6</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">7</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">8</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">9</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">10</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #92400e; background: #fde68a; border: 1px solid #fcd34d; border-radius: 8px; cursor: pointer; font-weight: 500; position: relative">11<span style="position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); font-size: 7px">Pendente</span></div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">12</div>
+            <!-- Week 3 -->
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #fecaca; border: 1px solid #fca5a5; border-radius: 8px; cursor: pointer">13</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">14</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">15</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">16</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">17</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: white; background: #7C3AED; border-radius: 8px; cursor: pointer; font-weight: 600; position: relative">18<span style="position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); font-size: 7px">Corp.</span></div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">19</div>
+            <!-- Week 4 -->
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #fecaca; border: 1px solid #fca5a5; border-radius: 8px; cursor: pointer">20</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">21</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">22</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">23</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">24</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: white; background: #7C3AED; border-radius: 8px; cursor: pointer; font-weight: 600; position: relative">25<span style="position: absolute; bottom: 3px; left: 50%; transform: translateX(-50%); font-size: 7px">Aniv.</span></div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">26</div>
+            <!-- Week 5 -->
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #fecaca; border: 1px solid #fca5a5; border-radius: 8px; cursor: pointer">27</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">28</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">29</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">30</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #555; background: #ecfdf5; border: 1px solid #bbf7d0; border-radius: 8px; cursor: pointer" style-hover="border-color: #7C3AED">31</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #ccc; border-radius: 8px">1</div>
+            <div style="text-align: center; padding: 12px 8px; font-size: 13px; color: #ccc; border-radius: 8px">2</div>
+          </div>
+        </div>
+
+        <!-- Upcoming Reservations -->
+        <div style="background: white; border-radius: 14px; padding: 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.04)">
+          <h3 style="font-size: 17px; font-weight: 600; color: #1a1a2e; margin-bottom: 16px">Próximas reservas</h3>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <sc-for list="{{ upcomingBookings }}" as="bk" hint-placeholder-count="3">
+              <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; background: #faf9fc; border-radius: 10px; border: 1px solid #f0eef5">
+                <div style="display: flex; align-items: center; gap: 14px">
+                  <div style="width: 44px; height: 44px; background: {{ bk.color }}; border-radius: 10px; display: flex; align-items: center; justify-content: center">
+                    <span class="material-icons-outlined" style="font-size: 20px; color: white">{{ bk.icon }}</span>
+                  </div>
+                  <div>
+                    <p style="font-size: 14px; font-weight: 600; color: #1a1a2e">{{ bk.eventName }}</p>
+                    <p style="font-size: 12px; color: #888">{{ bk.clientName }} · {{ bk.guests }} convidados</p>
+                  </div>
+                </div>
+                <div style="text-align: right">
+                  <p style="font-size: 14px; font-weight: 600; color: #1a1a2e">{{ bk.date }}</p>
+                  <p style="font-size: 12px; color: #888">{{ bk.period }}</p>
+                </div>
+                <span style="font-size: 11px; padding: 4px 10px; border-radius: 12px; font-weight: 600; background: {{ bk.statusBg }}; color: {{ bk.statusColor }}">{{ bk.status }}</span>
+              </div>
+            </sc-for>
+          </div>
+        </div>
+      </main>
+    </div>
+  </sc-if>
+
+  <!-- ===== FOOTER (non-dashboard pages) ===== -->
+  <sc-if value="{{ showFooter }}">
+    <footer style="background: #1a1a2e; padding: 48px 32px 24px; margin-top: auto">
+      <div style="max-width: 1200px; margin: 0 auto; display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 40px">
+        <div>
+          <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 12px">
+            <div style="width: 32px; height: 32px; background: linear-gradient(135deg, #7C3AED, #A78BFA); border-radius: 8px; display: flex; align-items: center; justify-content: center">
+              <span class="material-icons-outlined" style="color: white; font-size: 18px">apartment</span>
+            </div>
+            <span style="font-family: 'Playfair Display', serif; font-weight: 700; font-size: 18px; color: white">Espaço<span style="color: #A78BFA">já</span></span>
+          </div>
+          <p style="font-size: 13px; color: rgba(255,255,255,0.4); line-height: 1.6; max-width: 280px">Conectando pessoas a espaços incríveis para criar memórias inesquecíveis.</p>
+        </div>
+        <div>
+          <h4 style="font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px">Para Clientes</h4>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Buscar espaços</span>
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Minhas reservas</span>
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Ajuda</span>
+          </div>
+        </div>
+        <div>
+          <h4 style="font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px">Para Anfitriões</h4>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Cadastrar espaço</span>
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Painel</span>
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Central de ajuda</span>
+          </div>
+        </div>
+        <div>
+          <h4 style="font-size: 13px; font-weight: 600; color: rgba(255,255,255,0.6); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.5px">Sobre</h4>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Quem somos</span>
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Termos de uso</span>
+            <span style="font-size: 13px; color: rgba(255,255,255,0.4); cursor: pointer" style-hover="color: white">Privacidade</span>
+          </div>
+        </div>
+      </div>
+      <div style="max-width: 1200px; margin: 32px auto 0; padding-top: 20px; border-top: 1px solid rgba(255,255,255,0.08); text-align: center">
+        <p style="font-size: 12px; color: rgba(255,255,255,0.25)">© 2026 Espaçojá. Todos os direitos reservados.</p>
+      </div>
+    </footer>
+  </sc-if>
+</div>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{
+  &quot;$preview&quot;: { &quot;width&quot;: &quot;100%&quot;, &quot;height&quot;: &quot;100%&quot; },
+  &quot;initialPage&quot;: { &quot;editor&quot;: &quot;enum&quot;, &quot;options&quot;: [&quot;home&quot;, &quot;search&quot;, &quot;detail&quot;, &quot;checkout&quot;, &quot;confirmation&quot;, &quot;hostDashboard&quot;], &quot;default&quot;: &quot;home&quot;, &quot;tsType&quot;: &quot;string&quot; }
+}">
+
+class Component extends DCLogic {
+  state = {
+    page: null,
+    calcGuests: 180,
+    calcPeriod: 'noite',
+    calcDate: '2025-03-15',
+    rulesAccepted: false,
+  };
+
+  componentDidMount() {
+    if (!this.state.page) {
+      this.setState({ page: this.props.initialPage || 'home' });
+    }
+  }
+
+  renderVals() {
+    const page = this.state.page || this.props.initialPage || 'home';
+
+    const featuredSpaces = [
+      { name: 'Villa Jardim Imperial', location: 'Alphaville, Barueri - SP', rating: '4.9', capacity: 'Até 300 pessoas', type: 'Casamento', price: 'R$ 4.500', unit: 'período', tag: 'Destaque', gradient: 'linear-gradient(135deg, #2d1b69, #7C3AED)', icon: 'villa' },
+      { name: 'Espaço Urbano 360', location: 'Vila Madalena, São Paulo - SP', rating: '4.8', capacity: 'Até 150 pessoas', type: 'Corporativo', price: 'R$ 250', unit: 'hora', tag: 'Popular', gradient: 'linear-gradient(135deg, #1e3a5f, #3b82f6)', icon: 'location_city' },
+      { name: 'Fazenda Sol Nascente', location: 'Atibaia - SP', rating: '4.9', capacity: 'Até 500 pessoas', type: 'Casamento', price: 'R$ 8.000', unit: 'diária', tag: 'Premium', gradient: 'linear-gradient(135deg, #14532d, #22c55e)', icon: 'park' },
+    ];
+
+    const allSpaces = [
+      ...featuredSpaces,
+      { name: 'Loft Criativo', location: 'Pinheiros, São Paulo - SP', rating: '4.7', capacity: 'Até 80 pessoas', type: 'Workshop', price: 'R$ 180', unit: 'hora', tag: 'Novo', gradient: 'linear-gradient(135deg, #7c2d12, #ea580c)', icon: 'palette' },
+      { name: 'Casa Beira-Mar', location: 'Guarujá - SP', rating: '4.8', capacity: 'Até 200 pessoas', type: 'Aniversário', price: 'R$ 5.500', unit: 'diária', tag: 'Vista Mar', gradient: 'linear-gradient(135deg, #155e75, #06b6d4)', icon: 'beach_access' },
+      { name: 'Salão Imperador', location: 'Moema, São Paulo - SP', rating: '4.6', capacity: 'Até 400 pessoas', type: 'Formatura', price: 'R$ 6.200', unit: 'período', tag: 'Grande', gradient: 'linear-gradient(135deg, #581c87, #a855f7)', icon: 'castle' },
+    ];
+
+    const periodPrices = { manha: 3200, tarde: 4500, noite: 6800, diainteiro: 12000 };
+    const periodLabels = { manha: 'Manhã (8h–12h)', tarde: 'Tarde (12h–18h)', noite: 'Noite (18h–02h)', diainteiro: 'Dia Inteiro (8h–02h)' };
+    const period = this.state.calcPeriod || 'noite';
+    const basePrice = periodPrices[period] || 6800;
+    const weekendAdjust = Math.round(basePrice * 0.2);
+    const cleaningFee = 350;
+    const total = basePrice + weekendAdjust + cleaningFee;
+
+    const upcomingBookings = [
+      { eventName: 'Casamento — Família Santos', clientName: 'Ana Santos', guests: '180', date: '04/Jul', period: 'Noite', status: 'Confirmada', statusBg: '#ecfdf5', statusColor: '#16a34a', color: '#7C3AED', icon: 'favorite' },
+      { eventName: 'Workshop de Fotografia', clientName: 'Pedro Alves', guests: '25', date: '11/Jul', period: 'Manhã', status: 'Pendente', statusBg: '#fffbeb', statusColor: '#d97706', color: '#f59e0b', icon: 'camera_alt' },
+      { eventName: 'Evento Corporativo Acme', clientName: 'Acme Corp.', guests: '120', date: '18/Jul', period: 'Dia Inteiro', status: 'Confirmada', statusBg: '#ecfdf5', statusColor: '#16a34a', color: '#3b82f6', icon: 'business_center' },
+      { eventName: 'Aniversário 30 anos — Juliana', clientName: 'Juliana Rocha', guests: '90', date: '25/Jul', period: 'Noite', status: 'Confirmada', statusBg: '#ecfdf5', statusColor: '#16a34a', color: '#ec4899', icon: 'cake' },
+    ];
+
+    const nav = (pg) => () => {
+      this.setState({ page: pg });
+      window.scrollTo(0, 0);
+    };
+
+    return {
+      isHome: page === 'home',
+      isSearch: page === 'search',
+      isDetail: page === 'detail',
+      isCheckout: page === 'checkout',
+      isConfirmation: page === 'confirmation',
+      isHostDashboard: page === 'hostDashboard',
+      showSearchBar: page !== 'home' && page !== 'hostDashboard',
+      showFooter: page !== 'hostDashboard',
+
+      goHome: nav('home'),
+      goSearch: nav('search'),
+      goSpaceDetail: nav('detail'),
+      goCheckout: nav('checkout'),
+      goHostDashboard: nav('hostDashboard'),
+      confirmBooking: nav('confirmation'),
+      toggleUserMenu: () => {},
+      onEventTypeChange: () => {},
+      onCalcEventChange: () => {},
+      onCalcDateChange: (e) => this.setState({ calcDate: e.target.value }),
+      onCalcPeriodChange: (e) => this.setState({ calcPeriod: e.target.value }),
+      onCalcGuestsChange: (e) => this.setState({ calcGuests: parseInt(e.target.value) || 0 }),
+      onAddonChange: () => this.forceUpdate(),
+      onRulesAccepted: (e) => this.setState({ rulesAccepted: e.target.checked }),
+
+      featuredSpaces,
+      allSpaces,
+      upcomingBookings,
+
+      calcGuests: this.state.calcGuests,
+      calcDate: this.state.calcDate,
+      showCapacityWarning: this.state.calcGuests > 300,
+      calcPeriodLabel: periodLabels[period],
+      calcPeriodPrice: 'R$ ' + basePrice.toLocaleString('pt-BR'),
+      calcWeekendAdjust: 'R$ ' + weekendAdjust.toLocaleString('pt-BR'),
+      hasAddons: false,
+      addonsTotal: 'R$ 0',
+      calcTotal: 'R$ ' + total.toLocaleString('pt-BR'),
+    };
+  }
+}
+
+</script>
+</body>
+</html>

@@ -1,0 +1,161 @@
+import type { Booking, Contract, ContractTemplate, HostProfile, Space, User } from '@/types'
+import { CANCELLATION_POLICY_LABELS, EVENT_TYPE_LABELS, PERIOD_HOURS, PERIOD_LABELS } from '@/utils/constants'
+import { formatBRL, formatLongDate } from '@/utils/format'
+
+interface ContractDocumentProps {
+  contract: Contract
+  booking: Booking
+  space: Space
+  host: { profile: HostProfile; user: User }
+  client: User
+  template: ContractTemplate | null
+}
+
+const DEFAULTS = {
+  toleranceMinutes: 30,
+  checkInTime: '14:00',
+  checkOutTime: '02:00',
+  depositReleaseDays: 2,
+  damageClause:
+    'O LOCATÁRIO responde por quaisquer danos causados ao imóvel e equipamentos durante a locação.',
+  additionalClauses: '',
+}
+
+/** Documento formal de locação — usado na visualização e no preview do checkout. */
+export function ContractDocument({ contract, booking, space, host, client, template }: ContractDocumentProps) {
+  const b = booking.breakdown
+  const t = template ?? DEFAULTS
+  return (
+    <article className="contract-doc mx-auto max-w-3xl bg-white p-8 font-sans text-sm leading-relaxed text-content sm:p-12">
+      <header className="border-b border-line pb-6 text-center">
+        <h1 className="font-display text-2xl">Contrato de Locação de Espaço para Evento</h1>
+        <p className="mt-1 text-content-muted">Nº {contract.contractNumber} · Intermediado por EspaçoAI</p>
+      </header>
+
+      <Clause n="1" title="Das Partes">
+        <p>
+          <strong>LOCADOR(A):</strong> {host.user.name}, inscrito(a) sob o CPF/CNPJ{' '}
+          {host.profile.cpfCnpj}, doravante denominado(a) LOCADOR.
+        </p>
+        <p className="mt-2">
+          <strong>LOCATÁRIO(A):</strong> {client.name}, inscrito(a) sob o CPF {client.cpf}, e-mail{' '}
+          {client.email}, doravante denominado(a) LOCATÁRIO.
+        </p>
+      </Clause>
+
+      <Clause n="2" title="Do Objeto">
+        <p>
+          A locação do espaço <strong>{space.name}</strong>, situado em {space.address}, {space.city} –{' '}
+          {space.state}, destinado à realização de evento do tipo{' '}
+          <strong>{EVENT_TYPE_LABELS[booking.eventType]}</strong>, com capacidade para até{' '}
+          {space.capacityStanding} convidados.
+        </p>
+      </Clause>
+
+      <Clause n="3" title="Da Data e do Período">
+        <p>
+          O evento ocorrerá em <strong>{formatLongDate(booking.date)}</strong>, no período{' '}
+          <strong>{PERIOD_LABELS[booking.period]}</strong> ({PERIOD_HOURS[booking.period]}), com{' '}
+          {booking.guestsCount} convidados previstos. Tolerância de {t.toleranceMinutes}{' '}
+          minutos. Horário de entrada às {t.checkInTime} e saída até {t.checkOutTime}.
+        </p>
+      </Clause>
+
+      <Clause n="4" title="Dos Valores">
+        <table className="mt-2 w-full border-collapse text-sm">
+          <tbody>
+            <Row label={`Locação (${PERIOD_LABELS[booking.period]})`} value={formatBRL(b.base)} />
+            {b.weekendAdjustment > 0 && <Row label="Acréscimo de fim de semana" value={formatBRL(b.weekendAdjustment)} />}
+            <Row label="Taxa de limpeza" value={formatBRL(b.cleaningFee)} />
+            <Row label="Taxa de serviço EspaçoAI" value={formatBRL(b.serviceFee)} />
+            <Row label="TOTAL" value={formatBRL(b.total)} bold />
+          </tbody>
+        </table>
+      </Clause>
+
+      <Clause n="5" title="Da Caução">
+        <p>
+          Será exigida caução no valor de <strong>{formatBRL(space.depositAmount)}</strong>,
+          pré-autorizada e liberada em até {t.depositReleaseDays} dia(s) úteis após o
+          evento, descontados eventuais danos apurados.
+        </p>
+      </Clause>
+
+      <Clause n="6" title="Da Responsabilidade por Danos">
+        <p>{t.damageClause}</p>
+      </Clause>
+
+      <Clause n="7" title="Da Política de Cancelamento">
+        <p>{CANCELLATION_POLICY_LABELS[contract.cancellationPolicy]}.</p>
+      </Clause>
+
+      {t.additionalClauses && (
+        <Clause n="8" title="Das Cláusulas Adicionais">
+          <p className="whitespace-pre-line">{t.additionalClauses}</p>
+        </Clause>
+      )}
+
+      <div className="mt-10 grid grid-cols-2 gap-8 pt-6">
+        <Signature
+          name={host.user.name}
+          role="LOCADOR"
+          signed={contract.signedByHostAt}
+        />
+        <Signature
+          name={client.name}
+          role="LOCATÁRIO"
+          signed={contract.signedByClientAt}
+          hash={contract.signatureHash}
+        />
+      </div>
+    </article>
+  )
+}
+
+function Clause({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-6">
+      <h2 className="font-sans text-base font-semibold text-content">
+        Cláusula {n} — {title}
+      </h2>
+      <div className="mt-1 text-content-muted">{children}</div>
+    </section>
+  )
+}
+
+function Row({ label, value, bold }: { label: string; value: string; bold?: boolean }) {
+  return (
+    <tr className={bold ? 'border-t border-line font-semibold text-content' : 'text-content-muted'}>
+      <td className="py-1.5">{label}</td>
+      <td className="py-1.5 text-right">{value}</td>
+    </tr>
+  )
+}
+
+function Signature({
+  name,
+  role,
+  signed,
+  hash,
+}: {
+  name: string
+  role: string
+  signed: string | null
+  hash?: string | null
+}) {
+  return (
+    <div className="text-center">
+      <div className="mb-1 border-b border-content pb-8" />
+      <p className="font-medium">{name}</p>
+      <p className="text-xs text-content-muted">{role}</p>
+      {signed ? (
+        <p className="mt-1 text-xs text-success">
+          Assinado digitalmente em {formatLongDate(signed)}
+          {hash && <span className="block font-mono text-[10px] text-content-muted">hash: {hash}</span>}
+        </p>
+      ) : (
+        <p className="mt-1 text-xs text-accent-hover">Aguardando assinatura</p>
+      )}
+    </div>
+  )
+}

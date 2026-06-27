@@ -1,0 +1,102 @@
+import { useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Download, Printer, PenLine } from 'lucide-react'
+import { ContractDocument } from '@/components/shared/ContractDocument'
+import { Button, Checkbox, Skeleton } from '@/components/ui'
+import { useContractById } from '@/hooks/useContractBundle'
+import { api } from '@/services'
+import { useAuth } from '@/hooks/useAuth'
+
+export default function ContractView() {
+  const { id = '' } = useParams()
+  const { user, isHost } = useAuth()
+  const { data, loading, reload } = useContractById(id)
+  const [agreed, setAgreed] = useState(false)
+  const [signing, setSigning] = useState(false)
+
+  if (loading) {
+    return (
+      <div className="container-page max-w-3xl py-10">
+        <Skeleton className="h-[600px] w-full" />
+      </div>
+    )
+  }
+  if (!data) {
+    return (
+      <div className="container-page py-24 text-center">
+        <h1 className="text-2xl">Contrato não encontrado</h1>
+        <Link to="/perfil" className="mt-4 inline-block text-primary underline">
+          Voltar
+        </Link>
+      </div>
+    )
+  }
+
+  const { contract } = data
+  const role: 'CLIENT' | 'HOST' = isHost && user?.id === data.host.user.id ? 'HOST' : 'CLIENT'
+  const alreadySigned =
+    role === 'CLIENT' ? !!contract.signedByClientAt : !!contract.signedByHostAt
+
+  const sign = async () => {
+    setSigning(true)
+    try {
+      await api.contracts.sign(contract.id, role)
+      reload()
+    } finally {
+      setSigning(false)
+    }
+  }
+
+  return (
+    <div className="bg-surface-alt py-8">
+      {/* Barra de ações (oculta na impressão) */}
+      <div className="container-page mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
+        <Link to="/perfil" className="text-sm text-content-muted hover:text-content">
+          ← Minhas reservas
+        </Link>
+        <div className="flex gap-2">
+          <Button variant="secondary" size="sm" onClick={() => window.print()}>
+            <Printer className="h-4 w-4" /> Imprimir
+          </Button>
+          <Button variant="secondary" size="sm" onClick={() => window.print()}>
+            <Download className="h-4 w-4" /> Baixar PDF
+          </Button>
+        </div>
+      </div>
+
+      <div className="container-page">
+        <div className="overflow-hidden rounded-card border border-line shadow-lift print:border-0 print:shadow-none">
+          <ContractDocument
+            contract={data.contract}
+            booking={data.booking}
+            space={data.space}
+            host={data.host}
+            client={data.client}
+            template={data.template}
+          />
+        </div>
+
+        {/* Assinatura digital */}
+        {!alreadySigned && (
+          <div className="mx-auto mt-6 max-w-3xl rounded-card border border-line bg-white p-5 print:hidden">
+            <h2 className="text-lg">Assinatura digital</h2>
+            <Checkbox
+              className="mt-3"
+              label="Declaro que li e aceito integralmente os termos deste contrato."
+              checked={agreed}
+              onChange={(e) => setAgreed(e.target.checked)}
+            />
+            <Button className="mt-4" disabled={!agreed} loading={signing} onClick={sign}>
+              <PenLine className="h-4 w-4" /> Assinar como {role === 'HOST' ? 'anfitrião' : 'locatário'}
+            </Button>
+          </div>
+        )}
+        {alreadySigned && (
+          <p className="mx-auto mt-6 max-w-3xl text-center text-sm text-success print:hidden">
+            Você já assinou este contrato.
+          </p>
+        )}
+      </div>
+    </div>
+  )
+}

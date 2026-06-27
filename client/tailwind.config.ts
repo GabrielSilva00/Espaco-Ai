@@ -1,0 +1,87 @@
+import type { Config } from 'tailwindcss'
+
+/**
+ * Design system "EspaçoAI" — paleta quente/terrosa, anti-IA.
+ * Cores expostas como CSS vars em globals.css para permitir theming e
+ * uso direto em estilos inline pontuais (ex.: gradiente do overlay do vídeo).
+ */
+const config: Config = {
+  content: ['./index.html', './src/**/*.{ts,tsx}'],
+  theme: {
+    // Breakpoints conforme spec (mobile-first)
+    screens: {
+      sm: '640px',
+      md: '768px',
+      lg: '1024px',
+      xl: '1280px',
+    },
+    extend: {
+      colors: {
+        primary: {
+          DEFAULT: '#2C1810',
+          light: '#5C3D2E',
+        },
+        accent: {
+          DEFAULT: '#C4956A',
+          hover: '#D4A574',
+        },
+        surface: {
+          DEFAULT: '#FAF8F5',
+          alt: '#F0EBE3',
+        },
+        content: {
+          DEFAULT: '#1A1814',
+          muted: '#8C8279',
+        },
+        success: '#4A7C59',
+        error: '#B54B4B',
+        line: '#E5DFD7',
+      },
+      fontFamily: {
+        display: ['"Cormorant Garamond"', 'Georgia', 'serif'],
+        sans: ['Inter', 'system-ui', 'sans-serif'],
+      },
+      fontSize: {
+        // Escala intencional: 12/14/16/20/24/32/40/56
+        xs: ['0.75rem', { lineHeight: '1rem' }],
+        sm: ['0.875rem', { lineHeight: '1.25rem' }],
+        base: ['1rem', { lineHeight: '1.5rem' }],
+        lg: ['1.25rem', { lineHeight: '1.75rem' }],
+        xl: ['1.5rem', { lineHeight: '2rem' }],
+        '2xl': ['2rem', { lineHeight: '2.25rem' }],
+        '3xl': ['2.5rem', { lineHeight: '2.75rem' }],
+        '4xl': ['3.5rem', { lineHeight: '3.75rem' }],
+      },
+      borderRadius: {
+        // Variado, nunca uniforme: badge/input 4px, card 8px, modal 16px
+        badge: '4px',
+        input: '4px',
+        card: '8px',
+        modal: '16px',
+      },
+      boxShadow: {
+        // Reservado para hover e modais — não usar em tudo
+        lift: '0 4px 12px rgba(0,0,0,0.06)',
+        modal: '0 20px 50px rgba(26,24,20,0.18)',
+      },
+      maxWidth: {
+        content: '1200px',
+      },
+      transitionTimingFunction: {
+        soft: 'cubic-bezier(0.22, 1, 0.36, 1)',
+      },
+      keyframes: {
+        'fade-in': {
+          from: { opacity: '0' },
+          to: { opacity: '1' },
+        },
+      },
+      animation: {
+        'fade-in': 'fade-in 200ms ease',
+      },
+    },
+  },
+  plugins: [],
+}
+
+export default config

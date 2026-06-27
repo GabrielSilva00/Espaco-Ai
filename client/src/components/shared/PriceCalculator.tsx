@@ -1,0 +1,128 @@
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { AlertTriangle } from 'lucide-react'
+import type { EventType, Space, SpacePeriod } from '@/types'
+import { Button, Select } from '@/components/ui'
+import { useAuth } from '@/hooks/useAuth'
+import { useBookingStore } from '@/stores/bookingStore'
+import { computePriceBreakdown } from '@/utils/pricing'
+import { formatBRL, formatLongDate } from '@/utils/format'
+import { EVENT_TYPE_LABELS, PERIOD_HOURS, PERIOD_LABELS } from '@/utils/constants'
+
+interface PriceCalculatorProps {
+  space: Space
+  date: string | null
+  onRequestDate?: () => void
+}
+
+export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorProps) {
+  const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
+  const setDraft = useBookingStore((s) => s.setDraft)
+
+  const periods = space.pricing.filter((p) => p.period !== 'HOURLY')
+  const [period, setPeriod] = useState<SpacePeriod>(periods[0]?.period ?? 'EVENING')
+  const [eventType, setEventType] = useState<EventType>(space.eventTypes[0])
+  const [guests, setGuests] = useState<number>(Math.min(50, space.capacityStanding))
+
+  const breakdown = useMemo(
+    () => computePriceBreakdown({ space, period, date, guests }),
+    [space, period, date, guests],
+  )
+
+  const overCapacity = guests > space.capacityStanding
+
+  const reserve = () => {
+    if (!date) {
+      onRequestDate?.()
+      return
+    }
+    setDraft({ space, eventType, date, period, guestsCount: guests })
+    navigate(isAuthenticated ? '/checkout' : '/entrar', {
+      state: isAuthenticated ? undefined : { from: { pathname: '/checkout' } },
+    })
+  }
+
+  return (
+    <div className="rounded-card border border-line bg-white p-5">
+      <p className="font-display text-2xl">
+        {formatBRL(breakdown.base)}
+        <span className="text-sm font-sans text-content-muted"> / {PERIOD_LABELS[period].toLowerCase()}</span>
+      </p>
+
+      <div className="mt-4 space-y-3">
+        <Select
+          label="Tipo de evento"
+          options={space.eventTypes.map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }))}
+          value={eventType}
+          onChange={(e) => setEventType(e.target.value as EventType)}
+        />
+        <Select
+          label="Período"
+          options={periods.map((p) => ({
+            value: p.period,
+            label: `${PERIOD_LABELS[p.period]} (${PERIOD_HOURS[p.period]})`,
+          }))}
+          value={period}
+          onChange={(e) => setPeriod(e.target.value as SpacePeriod)}
+        />
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-content">Data</span>
+          <button
+            type="button"
+            onClick={onRequestDate}
+            className="h-11 rounded-input border border-line px-3 text-left text-base text-content hover:border-primary"
+          >
+            {date ? formatLongDate(date) : <span className="text-content-muted/70">Selecione no calendário</span>}
+          </button>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <span className="text-sm font-medium text-content">Convidados</span>
+          <input
+            type="number"
+            min={1}
+            value={guests}
+            onChange={(e) => setGuests(Number(e.target.value))}
+            className="h-11 w-full rounded-input border border-line px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          />
+        </div>
+      </div>
+
+      {overCapacity && (
+        <p className="mt-3 flex items-center gap-2 rounded-input bg-error/10 px-3 py-2 text-sm text-error">
+          <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+          Excede a capacidade de {space.capacityStanding} convidados.
+        </p>
+      )}
+
+      <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
+        <Row label={`${PERIOD_LABELS[period]}`} value={formatBRL(breakdown.base)} />
+        {breakdown.weekendAdjustment > 0 && (
+          <Row label="Acréscimo de fim de semana" value={formatBRL(breakdown.weekendAdjustment)} />
+        )}
+        <Row label="Taxa de limpeza" value={formatBRL(breakdown.cleaningFee)} />
+        <Row label="Taxa de serviço EspaçoAI" value={formatBRL(breakdown.serviceFee)} />
+        <div className="flex items-center justify-between border-t border-line pt-2 text-base font-semibold">
+          <span>Total</span>
+          <span>{formatBRL(breakdown.total)}</span>
+        </div>
+        <p className="text-xs text-content-muted">
+          + caução de {formatBRL(space.depositAmount)} (pré-autorizada, liberada após o evento)
+        </p>
+      </div>
+
+      <Button fullWidth size="lg" className="mt-4" onClick={reserve} disabled={overCapacity}>
+        Reservar agora
+      </Button>
+    </div>
+  )
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between text-content-muted">
+      <span>{label}</span>
+      <span className="text-content">{value}</span>
+    </div>
+  )
+}

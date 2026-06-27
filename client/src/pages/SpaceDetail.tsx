@@ -1,0 +1,304 @@
+import { useMemo, useState } from 'react'
+import { Link, useParams } from 'react-router-dom'
+import { Swiper, SwiperSlide } from 'swiper/react'
+import { Pagination } from 'swiper/modules'
+import { Check, ChevronRight, Grid3x3, MapPin, MessageCircle, X } from 'lucide-react'
+import type { DayState } from '@/components/shared/Calendar'
+import { Calendar } from '@/components/shared/Calendar'
+import { PriceCalculator } from '@/components/shared/PriceCalculator'
+import { GalleryLightbox } from '@/components/shared/GalleryLightbox'
+import { LucideIcon } from '@/components/shared/LucideIcon'
+import { ReviewCard } from '@/components/cards/ReviewCard'
+import { Avatar, Badge, Button, RatingStars, Skeleton } from '@/components/ui'
+import { useAsync } from '@/hooks/useAsync'
+import { api } from '@/services'
+import {
+  EVENT_TYPE_LABELS,
+  INFRA_ICONS,
+  INFRA_LABELS,
+} from '@/utils/constants'
+import { formatBRLShort } from '@/utils/format'
+import { startingPrice } from '@/utils/pricing'
+import type { EventType } from '@/types'
+import 'swiper/css'
+import 'swiper/css/pagination'
+
+export default function SpaceDetail() {
+  const { id = '' } = useParams()
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [reviewLimit, setReviewLimit] = useState(4)
+
+  const { data, loading } = useAsync(
+    async () => {
+      const space = await api.spaces.getById(id)
+      if (!space) return null
+      const [reviews, blocked, host] = await Promise.all([
+        api.reviews.bySpace(id),
+        api.spaces.blockedDates(id),
+        api.host.profile(space.hostId),
+      ])
+      const hostUser = host
+      return { space, reviews, blocked, host: hostUser }
+    },
+    [id],
+  )
+
+  const dayStates = useMemo<Record<string, DayState>>(() => {
+    const map: Record<string, DayState> = {}
+    data?.blocked.forEach((iso) => (map[iso] = 'blocked'))
+    return map
+  }, [data])
+
+  if (loading) return <DetailSkeleton />
+  if (!data?.space) {
+    return (
+      <div className="container-page py-24 text-center">
+        <h1 className="text-2xl">Espaço não encontrado</h1>
+        <Link to="/buscar" className="mt-4 inline-block text-primary underline">
+          Voltar para a busca
+        </Link>
+      </div>
+    )
+  }
+
+  const { space, reviews, host } = data
+  const notAccepted = (Object.keys(EVENT_TYPE_LABELS) as EventType[]).filter(
+    (t) => !space.eventTypes.includes(t),
+  )
+
+  return (
+    <div className="container-page pb-28 pt-4 md:pb-12">
+      {/* Breadcrumb */}
+      <nav className="mb-3 flex items-center gap-1 text-sm text-content-muted">
+        <Link to="/" className="hover:text-content">Início</Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <Link to="/buscar" className="hover:text-content">Buscar</Link>
+        <ChevronRight className="h-3.5 w-3.5" />
+        <span className="truncate text-content">{space.name}</span>
+      </nav>
+
+      {/* Galeria */}
+      <div className="relative">
+        {/* Mobile: carrossel */}
+        <div className="md:hidden">
+          <Swiper modules={[Pagination]} pagination={{ clickable: true }} className="aspect-[4/3] w-full">
+            {space.photos.map((p, i) => (
+              <SwiperSlide key={p.id}>
+                <img src={p.url} alt={`${space.name} ${i + 1}`} className="h-full w-full object-cover" />
+              </SwiperSlide>
+            ))}
+          </Swiper>
+        </div>
+        {/* Desktop: grid 1 + 4 (bordas retas) */}
+        <div className="hidden grid-cols-4 grid-rows-2 gap-2 md:grid" style={{ height: 420 }}>
+          <button
+            onClick={() => setLightboxOpen(true)}
+            className="col-span-2 row-span-2 overflow-hidden"
+          >
+            <img src={space.photos[0]?.url} alt={space.name} className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
+          </button>
+          {space.photos.slice(1, 5).map((p, i) => (
+            <button key={p.id} onClick={() => setLightboxOpen(true)} className="overflow-hidden">
+              <img src={p.url} alt={`${space.name} ${i + 2}`} className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
+            </button>
+          ))}
+        </div>
+        <button
+          onClick={() => setLightboxOpen(true)}
+          className="absolute bottom-4 right-4 hidden items-center gap-2 rounded-input border border-line bg-white px-3 py-2 text-sm font-medium shadow-lift md:inline-flex"
+        >
+          <Grid3x3 className="h-4 w-4" /> Ver todas as fotos
+        </button>
+      </div>
+
+      <div className="mt-8 flex flex-col gap-10 lg:flex-row">
+        {/* Conteúdo principal */}
+        <div className="min-w-0 flex-1">
+          <h1 className="text-2xl sm:text-3xl">{space.name}</h1>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-content-muted">
+            <span className="flex items-center gap-1">
+              <MapPin className="h-4 w-4" />
+              {space.address}, {space.city} – {space.state}
+            </span>
+            <RatingStars rating={space.rating} count={space.reviewCount} />
+          </div>
+
+          {/* Card do anfitrião */}
+          {host && (
+            <div className="mt-6 flex items-center gap-4 rounded-card border border-line bg-white p-4">
+              <Avatar name="Anfitrião" src={null} size="lg" />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <p className="font-medium text-content">Anfitrião verificado</p>
+                  {host.isSuperHost && <Badge tone="accent">Superanfitrião</Badge>}
+                </div>
+                <p className="text-sm text-content-muted">
+                  {host.eventCount} eventos · {host.responseRate}% de resposta · {host.responseTime}
+                </p>
+              </div>
+              <Link to={`/anfitriao/${host.userId}`} className="hidden sm:block">
+                <Button variant="secondary" size="sm">Ver perfil</Button>
+              </Link>
+              <Link to="/mensagens">
+                <Button variant="ghost" size="sm">
+                  <MessageCircle className="h-4 w-4" /> <span className="hidden sm:inline">Mensagem</span>
+                </Button>
+              </Link>
+            </div>
+          )}
+
+          <Section title="Sobre o espaço">
+            <p className="leading-relaxed text-content-muted">{space.description}</p>
+          </Section>
+
+          <Section title="Disponibilidade">
+            <div className="max-w-md">
+              <Calendar selected={selectedDate} dayStates={dayStates} onSelect={setSelectedDate} />
+              <div className="mt-3 flex flex-wrap gap-4 text-xs text-content-muted">
+                <Legend className="bg-white border border-line" label="Disponível" />
+                <Legend className="bg-error/20" label="Ocupado" />
+                <Legend className="bg-primary" label="Selecionado" />
+              </div>
+            </div>
+          </Section>
+
+          <Section title="Infraestrutura">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              {space.infra.map((type) => (
+                <div key={type} className="flex items-center gap-2 text-content">
+                  <LucideIcon name={INFRA_ICONS[type]} className="h-5 w-5 text-accent" />
+                  <span className="text-sm">{INFRA_LABELS[type]}</span>
+                </div>
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Eventos aceitos">
+            <div className="flex flex-wrap gap-2">
+              {space.eventTypes.map((t) => (
+                <Badge key={t} tone="success">
+                  <Check className="h-3 w-3" /> {EVENT_TYPE_LABELS[t]}
+                </Badge>
+              ))}
+              {notAccepted.map((t) => (
+                <Badge key={t} tone="error">
+                  <X className="h-3 w-3" /> {EVENT_TYPE_LABELS[t]}
+                </Badge>
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Regras da casa">
+            <ul className="space-y-2">
+              {space.rules.map((rule) => (
+                <li key={rule.id} className="flex items-center gap-2 text-sm">
+                  {rule.isAllowed ? (
+                    <Check className="h-4 w-4 text-success" />
+                  ) : (
+                    <X className="h-4 w-4 text-error" />
+                  )}
+                  <span className={rule.isAllowed ? 'text-content' : 'text-content-muted line-through'}>
+                    {rule.description}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </Section>
+
+          <Section title={`Avaliações (${space.reviewCount})`}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {reviews.slice(0, reviewLimit).map((r) => (
+                <ReviewCard key={r.id} review={r} />
+              ))}
+            </div>
+            {reviewLimit < reviews.length && (
+              <Button variant="secondary" className="mt-4" onClick={() => setReviewLimit((l) => l + 4)}>
+                Ver mais avaliações
+              </Button>
+            )}
+          </Section>
+
+          <Section title="Localização">
+            <div className="overflow-hidden rounded-card border border-line">
+              <iframe
+                title="Mapa do espaço"
+                className="h-72 w-full"
+                loading="lazy"
+                src={`https://www.openstreetmap.org/export/embed.html?bbox=${space.lng - 0.01}%2C${space.lat - 0.01}%2C${space.lng + 0.01}%2C${space.lat + 0.01}&layer=mapnik&marker=${space.lat}%2C${space.lng}`}
+              />
+            </div>
+            <p className="mt-2 text-sm text-content-muted">
+              Localização aproximada. O endereço exato é compartilhado após a confirmação da reserva.
+            </p>
+          </Section>
+        </div>
+
+        {/* Calculadora — sticky no desktop */}
+        <aside id="reservar" className="lg:w-[360px] lg:flex-shrink-0">
+          <div className="lg:sticky lg:top-20">
+            <PriceCalculator
+              space={space}
+              date={selectedDate}
+              onRequestDate={() =>
+                document.querySelector('#reservar')?.scrollIntoView({ behavior: 'smooth' })
+              }
+            />
+          </div>
+        </aside>
+      </div>
+
+      {/* Barra fixa mobile */}
+      <div className="fixed inset-x-0 bottom-16 z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 md:hidden">
+        <div>
+          <p className="font-display text-lg font-semibold">{formatBRLShort(startingPrice(space))}</p>
+          <p className="text-xs text-content-muted">por período</p>
+        </div>
+        <Button onClick={() => document.querySelector('#reservar')?.scrollIntoView({ behavior: 'smooth' })}>
+          Reservar
+        </Button>
+      </div>
+
+      <GalleryLightbox
+        photos={space.photos}
+        open={lightboxOpen}
+        onClose={() => setLightboxOpen(false)}
+        alt={space.name}
+      />
+    </div>
+  )
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="mt-8 border-t border-line pt-8">
+      <h2 className="mb-4 text-xl">{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Legend({ className, label }: { className: string; label: string }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span className={`inline-block h-3 w-3 rounded-[3px] ${className}`} />
+      {label}
+    </span>
+  )
+}
+
+function DetailSkeleton() {
+  return (
+    <div className="container-page py-6">
+      <Skeleton className="h-[420px] w-full" />
+      <div className="mt-8 flex gap-10">
+        <div className="flex-1 space-y-4">
+          <Skeleton className="h-8 w-2/3" />
+          <Skeleton className="h-4 w-1/2" />
+          <Skeleton className="h-32 w-full" />
+        </div>
+        <Skeleton className="hidden h-96 w-[360px] lg:block" />
+      </div>
+    </div>
+  )
+}

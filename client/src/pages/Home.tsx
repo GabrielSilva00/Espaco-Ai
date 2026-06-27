@@ -1,0 +1,136 @@
+import { Link } from 'react-router-dom'
+import { ArrowRight, CalendarCheck, PartyPopper, Search as SearchIcon } from 'lucide-react'
+import { SearchBar } from '@/components/shared/SearchBar'
+import { LucideIcon } from '@/components/shared/LucideIcon'
+import { SpaceCard } from '@/components/cards/SpaceCard'
+import { SpaceCardSkeleton, Button } from '@/components/ui'
+import { useAsync } from '@/hooks/useAsync'
+import { api } from '@/services'
+import { EVENT_TYPE_ICONS, EVENT_TYPE_LABELS, HOME_CATEGORIES } from '@/utils/constants'
+
+export default function Home() {
+  const { data: featured, loading } = useAsync(() => api.spaces.featured(), [])
+
+  return (
+    <>
+      {/* HERO com vídeo em background */}
+      <section className="relative flex min-h-[88vh] items-center overflow-hidden">
+        <video
+          className="absolute inset-0 h-full w-full object-cover"
+          src="/videos/hero-espacoai.mp4"
+          autoPlay
+          muted
+          loop
+          playsInline
+          poster=""
+          aria-hidden
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-primary/40 to-primary/30" />
+        <div className="container-page relative z-10 py-20">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-4xl font-semibold leading-[1.05] text-white sm:text-[3.5rem]">
+              O cenário ideal para o seu momento
+            </h1>
+            <p className="mt-4 max-w-lg text-lg text-white/85">
+              Encontre e reserve espaços para eventos em todo o Brasil — do casamento no campo ao
+              coquetel no rooftop.
+            </p>
+          </div>
+          <div className="mt-8 max-w-3xl">
+            <SearchBar variant="hero" />
+          </div>
+        </div>
+      </section>
+
+      {/* CATEGORIAS */}
+      <section className="container-page py-14">
+        <h2 className="text-2xl">Para cada tipo de celebração</h2>
+        <div className="mt-6 flex gap-3 overflow-x-auto pb-2 no-scrollbar md:grid md:grid-cols-8 md:gap-4 md:overflow-visible">
+          {HOME_CATEGORIES.map((type) => (
+            <Link
+              key={type}
+              to={`/buscar?tipo=${type}`}
+              className="flex min-w-[104px] flex-col items-center gap-2 rounded-card border border-line bg-white px-4 py-5 text-center transition-colors hover:border-accent md:min-w-0"
+            >
+              <LucideIcon name={EVENT_TYPE_ICONS[type]} className="h-6 w-6 text-accent" />
+              <span className="text-sm font-medium text-content">{EVENT_TYPE_LABELS[type]}</span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* DESTAQUES — layout magazine assimétrico */}
+      <section className="container-page pb-16">
+        <div className="mb-6 flex items-end justify-between">
+          <div>
+            <p className="micro-label">Selecionados a dedo</p>
+            <h2 className="text-2xl">Espaços em destaque</h2>
+          </div>
+          <Link to="/buscar" className="hidden items-center gap-1 text-sm font-medium text-primary hover:text-accent sm:flex">
+            Ver todos os espaços <ArrowRight className="h-4 w-4" />
+          </Link>
+        </div>
+
+        {loading || !featured ? (
+          <div className="grid gap-5 md:grid-cols-3">
+            <SpaceCardSkeleton />
+            <SpaceCardSkeleton />
+            <SpaceCardSkeleton />
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {featured[0] && <SpaceCard space={featured[0]} featured className="lg:row-span-2" />}
+            {featured.slice(1).map((s) => (
+              <SpaceCard key={s.id} space={s} />
+            ))}
+          </div>
+        )}
+
+        <Link to="/buscar" className="mt-6 flex items-center gap-1 text-sm font-medium text-primary sm:hidden">
+          Ver todos os espaços <ArrowRight className="h-4 w-4" />
+        </Link>
+      </section>
+
+      {/* COMO FUNCIONA */}
+      <section id="como-funciona" className="bg-surface-alt py-16">
+        <div className="container-page">
+          <h2 className="text-center text-2xl">Como funciona</h2>
+          <div className="mt-10 grid gap-8 md:grid-cols-3">
+            {[
+              { icon: SearchIcon, title: 'Busque o espaço ideal', text: 'Filtre por tipo de evento, data, número de convidados e infraestrutura.' },
+              { icon: CalendarCheck, title: 'Reserve com contrato digital', text: 'Pague online com segurança e assine o contrato gerado automaticamente.' },
+              { icon: PartyPopper, title: 'Celebre seu evento', text: 'Curta o seu momento. Cuidamos de toda a parte burocrática para você.' },
+            ].map((step, i) => (
+              <div key={step.title} className="flex flex-col items-start">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white">
+                  <step.icon className="h-5 w-5" />
+                </span>
+                <p className="mt-4 font-display text-sm text-accent">Passo {i + 1}</p>
+                <h3 className="mt-1 text-xl">{step.title}</h3>
+                <p className="mt-2 text-content-muted">{step.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA ANFITRIÃO */}
+      <section className="container-page py-16">
+        <div className="overflow-hidden rounded-modal bg-primary px-8 py-12 text-white md:px-14 md:py-16">
+          <div className="max-w-xl">
+            <h2 className="text-2xl text-white sm:text-3xl">Tem um espaço? Transforme-o em renda.</h2>
+            <p className="mt-3 text-white/80">
+              Anuncie gratuitamente, defina sua disponibilidade e receba reservas com contrato e
+              pagamento garantidos pela plataforma.
+            </p>
+            <Link to="/seja-anfitriao" className="mt-6 inline-block">
+              <Button variant="accent" size="lg">
+                Comece agora <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+    </>
+  )
+}

@@ -1,0 +1,198 @@
+import { useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { CalendarX, Heart, LayoutDashboard, Sparkles } from 'lucide-react'
+import { Avatar, Button, Input, Tabs } from '@/components/ui'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { BookingCard } from '@/components/cards/BookingCard'
+import { SpaceCard } from '@/components/cards/SpaceCard'
+import { useAuth } from '@/hooks/useAuth'
+import { useAsync } from '@/hooks/useAsync'
+import { api } from '@/services'
+import { maskCPF, maskPhone } from '@/utils/format'
+
+const TABS = [
+  { value: 'reservas', label: 'Minhas reservas' },
+  { value: 'favoritos', label: 'Favoritos' },
+  { value: 'dados', label: 'Meus dados' },
+  { value: 'seguranca', label: 'Segurança' },
+]
+
+export default function Profile() {
+  const { user, isHost } = useAuth()
+  const [params, setParams] = useSearchParams()
+  const tab = params.get('tab') ?? 'reservas'
+
+  if (!user) return null
+
+  return (
+    <div className="container-page py-8">
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+        <Avatar name={user.name} src={user.avatar} size="xl" />
+        <div className="flex-1">
+          <h1 className="text-2xl">{user.name}</h1>
+          <p className="text-content-muted">
+            {user.email} · {user.city}, {user.state}
+          </p>
+        </div>
+        {isHost ? (
+          <Link to="/anfitriao/painel">
+            <Button variant="secondary">
+              <LayoutDashboard className="h-4 w-4" /> Painel do anfitrião
+            </Button>
+          </Link>
+        ) : (
+          <Link to="/seja-anfitriao">
+            <Button>
+              <Sparkles className="h-4 w-4" /> Torne-se anfitrião
+            </Button>
+          </Link>
+        )}
+      </div>
+
+      <Tabs tabs={TABS} active={tab} onChange={(v) => setParams({ tab: v })} className="mt-6" />
+
+      <div className="mt-6">
+        {tab === 'reservas' && <ReservasTab userId={user.id} />}
+        {tab === 'favoritos' && <FavoritosTab />}
+        {tab === 'dados' && <DadosTab />}
+        {tab === 'seguranca' && <SegurancaTab />}
+      </div>
+    </div>
+  )
+}
+
+function ReservasTab({ userId }: { userId: string }) {
+  const { data, loading } = useAsync(async () => {
+    const bookings = await api.bookings.byUser(userId)
+    const spaces = await Promise.all(bookings.map((b) => api.spaces.getById(b.spaceId)))
+    return bookings.map((b, i) => ({ booking: b, space: spaces[i]! })).filter((x) => x.space)
+  }, [userId])
+
+  if (loading) return <p className="text-content-muted">Carregando reservas…</p>
+  if (!data?.length) {
+    return (
+      <EmptyState
+        icon={CalendarX}
+        title="Você ainda não tem reservas"
+        description="Encontre o espaço perfeito para o seu próximo evento."
+        action={
+          <Link to="/buscar">
+            <Button>Buscar espaços</Button>
+          </Link>
+        }
+      />
+    )
+  }
+
+  const upcoming = data.filter((x) => ['PENDING', 'CONFIRMED'].includes(x.booking.status))
+  const past = data.filter((x) => ['COMPLETED', 'CANCELLED'].includes(x.booking.status))
+
+  return (
+    <div className="space-y-8">
+      {upcoming.length > 0 && (
+        <div>
+          <h2 className="mb-3 text-lg">Próximas</h2>
+          <div className="space-y-4">
+            {upcoming.map((x) => (
+              <BookingCard key={x.booking.id} booking={x.booking} space={x.space} />
+            ))}
+          </div>
+        </div>
+      )}
+      {past.length > 0 && (
+        <div>
+          <h2 className="mb-3 text-lg">Anteriores</h2>
+          <div className="space-y-4">
+            {past.map((x) => (
+              <BookingCard key={x.booking.id} booking={x.booking} space={x.space} />
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+function FavoritosTab() {
+  const { data, loading } = useAsync(() => api.spaces.featured(), [])
+  if (loading) return <p className="text-content-muted">Carregando…</p>
+  if (!data?.length) {
+    return <EmptyState icon={Heart} title="Nenhum favorito ainda" description="Toque no coração de um espaço para salvá-lo aqui." />
+  }
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {data.map((s) => (
+        <SpaceCard key={s.id} space={s} />
+      ))}
+    </div>
+  )
+}
+
+function DadosTab() {
+  const { user, updateProfile } = useAuth()
+  const [form, setForm] = useState({
+    name: user?.name ?? '',
+    cpf: user?.cpf ?? '',
+    phone: user?.phone ?? '',
+    city: user?.city ?? '',
+    state: user?.state ?? '',
+  })
+  const [saved, setSaved] = useState(false)
+  const [saving, setSaving] = useState(false)
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSaving(true)
+    try {
+      await updateProfile(form)
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form onSubmit={save} className="max-w-lg space-y-4">
+      <Input label="Nome completo" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+      <Input label="CPF" value={form.cpf} onChange={(e) => setForm({ ...form, cpf: maskCPF(e.target.value) })} />
+      <Input label="Telefone" value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })} />
+      <div className="grid grid-cols-[1fr_120px] gap-3">
+        <Input label="Cidade" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+        <Input label="Estado" maxLength={2} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
+      </div>
+      <div className="flex items-center gap-3">
+        <Button type="submit" loading={saving}>Salvar alterações</Button>
+        {saved && <span className="text-sm text-success">Dados atualizados!</span>}
+      </div>
+    </form>
+  )
+}
+
+function SegurancaTab() {
+  return (
+    <div className="max-w-lg space-y-8">
+      <section>
+        <h2 className="mb-3 text-lg">Alterar senha</h2>
+        <div className="space-y-3">
+          <Input label="Senha atual" type="password" />
+          <Input label="Nova senha" type="password" />
+          <Input label="Confirmar nova senha" type="password" />
+          <Button>Atualizar senha</Button>
+        </div>
+      </section>
+      <section className="border-t border-line pt-6">
+        <h2 className="mb-1 text-lg">Autenticação em duas etapas</h2>
+        <p className="mb-3 text-sm text-content-muted">Adicione uma camada extra de segurança à sua conta.</p>
+        <Button variant="secondary">Ativar 2FA</Button>
+      </section>
+      <section className="border-t border-line pt-6">
+        <h2 className="mb-3 text-lg">Sessões ativas</h2>
+        <div className="rounded-card border border-line p-4 text-sm">
+          <p className="font-medium">Chrome · Windows</p>
+          <p className="text-content-muted">São Paulo, BR · Sessão atual</p>
+        </div>
+      </section>
+    </div>
+  )
+}

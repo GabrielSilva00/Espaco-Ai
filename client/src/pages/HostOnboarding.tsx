@@ -1,0 +1,236 @@
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ChevronDown, Check, TrendingUp, ShieldCheck, CalendarClock, Star } from 'lucide-react'
+import { Button, Input, Select, Textarea } from '@/components/ui'
+import { Img } from '@/components/ui'
+import { useAuth } from '@/hooks/useAuth'
+import { cn } from '@/utils/cn'
+
+export default function HostOnboarding() {
+  const { isAuthenticated } = useAuth()
+  return isAuthenticated ? <OnboardingWizard /> : <Landing />
+}
+
+/* -------------------------------------------------------------------------- */
+/* Landing (visitante)                                                         */
+/* -------------------------------------------------------------------------- */
+
+const benefits = [
+  { icon: TrendingUp, title: 'Renda extra', text: 'Monetize seu espaço nos dias e períodos que quiser.' },
+  { icon: ShieldCheck, title: 'Pagamento garantido', text: 'A EspaçoAI processa o pagamento e gera o contrato.' },
+  { icon: CalendarClock, title: 'Você no controle', text: 'Defina disponibilidade, preços e regras da casa.' },
+]
+
+const testimonials = [
+  { name: 'Roberto Lima', text: 'Em 6 meses tripliquei a ocupação do meu salão. A plataforma cuida de toda a burocracia.', role: 'Villa Jardim Imperial' },
+  { name: 'Cláudia Mendes', text: 'O contrato automático me deu segurança jurídica que eu não tinha antes.', role: 'Chácara Recanto Verde' },
+]
+
+const faqs = [
+  { q: 'Quanto custa para anunciar?', a: 'Anunciar é gratuito. A EspaçoAI cobra uma taxa de serviço apenas quando você recebe uma reserva.' },
+  { q: 'Como recebo os pagamentos?', a: 'Os valores são depositados na sua conta bancária após o evento, descontada a comissão da plataforma.' },
+  { q: 'Posso bloquear datas?', a: 'Sim. Pelo calendário do painel você bloqueia datas e gerencia a disponibilidade do seu espaço.' },
+  { q: 'E se houver danos ao espaço?', a: 'Cada reserva inclui uma caução pré-autorizada, liberada após o evento descontados eventuais danos.' },
+]
+
+function Landing() {
+  const [openFaq, setOpenFaq] = useState<number | null>(0)
+  return (
+    <>
+      <section className="relative overflow-hidden bg-primary text-white">
+        <Img
+          src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1600&q=80"
+          alt=""
+          fallbackSeed="host-hero"
+          className="absolute inset-0 h-full w-full opacity-30"
+        />
+        <div className="container-page relative py-20 lg:py-28">
+          <div className="max-w-2xl">
+            <h1 className="font-display text-4xl font-semibold leading-tight text-white sm:text-[3rem]">
+              Tem um espaço? Transforme-o em renda.
+            </h1>
+            <p className="mt-4 text-lg text-white/85">
+              Anuncie gratuitamente e receba reservas de eventos com contrato e pagamento garantidos
+              pela EspaçoAI.
+            </p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Link to="/cadastrar">
+                <Button variant="accent" size="lg">Comece agora</Button>
+              </Link>
+              <Link to="/entrar">
+                <Button variant="secondary" size="lg" className="border-white text-white hover:bg-white hover:text-primary">
+                  Já tenho conta
+                </Button>
+              </Link>
+            </div>
+            <div className="mt-10 flex gap-8">
+              <Metric value="R$ 4.2k" label="receita média / evento" />
+              <Metric value="89%" label="ocupação em fins de semana" />
+              <Metric value="4.9★" label="satisfação dos anfitriões" />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section className="container-page py-16">
+        <div className="grid gap-6 md:grid-cols-3">
+          {benefits.map((b) => (
+            <div key={b.title} className="rounded-card border border-line bg-white p-6">
+              <span className="flex h-11 w-11 items-center justify-center rounded-input bg-surface-alt text-accent">
+                <b.icon className="h-5 w-5" />
+              </span>
+              <h3 className="mt-4 text-xl">{b.title}</h3>
+              <p className="mt-1 text-content-muted">{b.text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="bg-surface-alt py-16">
+        <div className="container-page">
+          <h2 className="text-center text-2xl">Quem anuncia, recomenda</h2>
+          <div className="mt-8 grid gap-6 md:grid-cols-2">
+            {testimonials.map((t) => (
+              <figure key={t.name} className="rounded-card border border-line bg-white p-6">
+                <Star className="h-5 w-5 fill-accent text-accent" />
+                <blockquote className="mt-3 font-display text-xl leading-snug">“{t.text}”</blockquote>
+                <figcaption className="mt-3 text-sm text-content-muted">
+                  <span className="font-medium text-content">{t.name}</span> · {t.role}
+                </figcaption>
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="container-page py-16">
+        <h2 className="text-center text-2xl">Perguntas frequentes</h2>
+        <div className="mx-auto mt-8 max-w-2xl divide-y divide-line rounded-card border border-line bg-white">
+          {faqs.map((f, i) => (
+            <div key={f.q}>
+              <button
+                onClick={() => setOpenFaq(openFaq === i ? null : i)}
+                className="flex w-full items-center justify-between gap-4 p-4 text-left font-medium"
+              >
+                {f.q}
+                <ChevronDown className={cn('h-5 w-5 flex-shrink-0 transition-transform', openFaq === i && 'rotate-180')} />
+              </button>
+              {openFaq === i && <p className="px-4 pb-4 text-content-muted">{f.a}</p>}
+            </div>
+          ))}
+        </div>
+        <div className="mt-10 text-center">
+          <Link to="/cadastrar">
+            <Button size="lg">Anunciar meu espaço</Button>
+          </Link>
+        </div>
+      </section>
+    </>
+  )
+}
+
+function Metric({ value, label }: { value: string; label: string }) {
+  return (
+    <div>
+      <p className="font-display text-2xl font-semibold">{value}</p>
+      <p className="text-sm text-white/70">{label}</p>
+    </div>
+  )
+}
+
+/* -------------------------------------------------------------------------- */
+/* Wizard (logado)                                                             */
+/* -------------------------------------------------------------------------- */
+
+const WIZARD_STEPS = ['Dados do anfitrião', 'Dados do espaço', 'Modelo de contrato', 'Revisão']
+
+function OnboardingWizard() {
+  const navigate = useNavigate()
+  const [step, setStep] = useState(0)
+  const last = step === WIZARD_STEPS.length - 1
+
+  return (
+    <div className="container-page max-w-2xl py-10">
+      <h1 className="text-2xl">Torne-se um anfitrião</h1>
+      <p className="text-content-muted">Configure sua conta para começar a receber reservas.</p>
+
+      <ol className="mt-6 flex items-center gap-1">
+        {WIZARD_STEPS.map((label, i) => (
+          <li key={label} className="flex flex-1 items-center gap-1">
+            <span className={cn('flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium', i < step ? 'bg-success text-white' : i === step ? 'bg-primary text-white' : 'bg-surface-alt text-content-muted')}>
+              {i < step ? <Check className="h-3.5 w-3.5" /> : i + 1}
+            </span>
+            {i < WIZARD_STEPS.length - 1 && <span className={cn('h-px flex-1', i < step ? 'bg-success' : 'bg-line')} />}
+          </li>
+        ))}
+      </ol>
+      <p className="mt-2 text-sm font-medium text-content-muted">
+        Etapa {step + 1} de {WIZARD_STEPS.length} — {WIZARD_STEPS[step]}
+      </p>
+
+      <div className="mt-6 rounded-card border border-line bg-white p-6">
+        {step === 0 && (
+          <div className="space-y-4">
+            <Select label="Tipo de pessoa" options={[{ value: 'PF', label: 'Pessoa Física' }, { value: 'PJ', label: 'Pessoa Jurídica' }]} />
+            <Input label="CPF / CNPJ" placeholder="000.000.000-00" />
+            <div className="grid grid-cols-3 gap-3">
+              <Input label="Banco" placeholder="Ex.: Itaú" />
+              <Input label="Agência" placeholder="0000" />
+              <Input label="Conta" placeholder="00000-0" />
+            </div>
+          </div>
+        )}
+        {step === 1 && (
+          <div className="space-y-4">
+            <Input label="Nome do espaço" placeholder="Ex.: Salão Bela Vista" />
+            <Textarea label="Descrição" rows={3} />
+            <p className="text-sm text-content-muted">
+              Você poderá adicionar fotos, precificação e regras detalhadas no editor completo após
+              a publicação.
+            </p>
+          </div>
+        )}
+        {step === 2 && (
+          <div className="space-y-4">
+            <Select
+              label="Política de cancelamento"
+              options={[
+                { value: 'FLEXIBLE', label: 'Flexível — até 7 dias antes' },
+                { value: 'MODERATE', label: 'Moderada — até 15 dias antes' },
+                { value: 'STRICT', label: 'Rígida — até 30 dias antes' },
+              ]}
+            />
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="Valor da caução" type="number" defaultValue={500} />
+              <Input label="Liberação (dias)" type="number" defaultValue={2} />
+            </div>
+            <Textarea label="Cláusulas adicionais" rows={3} />
+          </div>
+        )}
+        {step === 3 && (
+          <div className="space-y-3">
+            <p className="text-content-muted">Tudo pronto! Revise e publique seu espaço.</p>
+            <ul className="space-y-2 text-sm">
+              <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Dados do anfitrião preenchidos</li>
+              <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Espaço cadastrado</li>
+              <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Modelo de contrato configurado</li>
+            </ul>
+          </div>
+        )}
+      </div>
+
+      <div className="mt-5 flex justify-between">
+        <Button variant="secondary" onClick={() => (step === 0 ? navigate('/') : setStep((p) => p - 1))}>
+          {step === 0 ? 'Cancelar' : 'Voltar'}
+        </Button>
+        {last ? (
+          <Button onClick={() => navigate('/anfitriao/painel')}>
+            <Check className="h-4 w-4" /> Publicar espaço
+          </Button>
+        ) : (
+          <Button onClick={() => setStep((p) => p + 1)}>Continuar</Button>
+        )}
+      </div>
+    </div>
+  )
+}

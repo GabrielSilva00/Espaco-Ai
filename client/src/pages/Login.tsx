@@ -1,0 +1,101 @@
+import { useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { Mail, Lock } from 'lucide-react'
+import { AuthLayout } from '@/components/layout/AuthLayout'
+import { Button, Checkbox, Input } from '@/components/ui'
+import { loginSchema, type LoginValues } from '@/schemas/auth'
+import { useAuth } from '@/hooks/useAuth'
+
+interface LocationState {
+  from?: { pathname: string }
+}
+
+export default function Login() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const { login } = useAuth()
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginValues>({ resolver: zodResolver(loginSchema), mode: 'onBlur' })
+
+  const onSubmit = async (values: LoginValues) => {
+    setServerError(null)
+    try {
+      await login({ email: values.email, password: values.password })
+      const dest = (location.state as LocationState | null)?.from?.pathname ?? '/'
+      navigate(dest, { replace: true })
+    } catch {
+      setServerError('Não foi possível entrar. Verifique suas credenciais.')
+    }
+  }
+
+  return (
+    <AuthLayout>
+      <h1 className="text-3xl">Bem-vindo de volta</h1>
+      <p className="mt-2 text-content-muted">Entre para gerenciar suas reservas e mensagens.</p>
+
+      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-4" noValidate>
+        <Input
+          label="E-mail"
+          type="email"
+          placeholder="voce@email.com"
+          leftIcon={<Mail className="h-4 w-4" />}
+          error={errors.email?.message}
+          {...register('email')}
+        />
+        <Input
+          label="Senha"
+          type="password"
+          placeholder="••••••••"
+          leftIcon={<Lock className="h-4 w-4" />}
+          error={errors.password?.message}
+          {...register('password')}
+        />
+        <div className="flex items-center justify-between">
+          <Checkbox label="Lembrar-me" {...register('remember')} />
+          <Link to="/esqueci-senha" className="text-sm font-medium text-primary hover:text-accent">
+            Esqueci a senha
+          </Link>
+        </div>
+
+        {serverError && (
+          <p className="rounded-input bg-error/10 px-3 py-2 text-sm text-error">{serverError}</p>
+        )}
+
+        <Button type="submit" fullWidth size="lg" loading={isSubmitting}>
+          Entrar
+        </Button>
+      </form>
+
+      <Divider />
+
+      <div className="grid grid-cols-2 gap-3">
+        <Button variant="secondary" type="button">Google</Button>
+        <Button variant="secondary" type="button">Apple</Button>
+      </div>
+
+      <p className="mt-6 text-center text-sm text-content-muted">
+        Não tem conta?{' '}
+        <Link to="/cadastrar" className="font-medium text-primary hover:text-accent">
+          Cadastre-se
+        </Link>
+      </p>
+    </AuthLayout>
+  )
+}
+
+function Divider() {
+  return (
+    <div className="my-6 flex items-center gap-3 text-xs text-content-muted">
+      <span className="h-px flex-1 bg-line" />
+      ou continue com
+      <span className="h-px flex-1 bg-line" />
+    </div>
+  )
+}

@@ -1,0 +1,346 @@
+import type { Api, CreateBookingInput, HostMetrics, LoginInput, RegisterInput } from '@/services/api'
+import type { Booking, Contract, ContractTemplate, Message, Space, User } from '@/types'
+import {
+  blockedDates as seedBlocked,
+  bookings as seedBookings,
+  contractTemplates as seedTemplates,
+  contracts as seedContracts,
+  conversations as seedConversations,
+  hostProfiles,
+  messages as seedMessages,
+  reviews as seedReviews,
+  spaces as seedSpaces,
+  transactions as seedTransactions,
+  users,
+} from '@/data/mock'
+import { computePriceBreakdown, startingPrice } from '@/utils/pricing'
+
+/** Latência simulada para exercitar estados de loading. */
+const delay = <T>(value: T, ms = 350): Promise<T> =>
+  new Promise((resolve) => setTimeout(() => resolve(value), ms))
+
+const clone = <T>(value: T): T => structuredClone(value)
+
+// Estado mutável em memória (persiste durante a sessão)
+const db = {
+  users: clone(users),
+  spaces: clone(seedSpaces),
+  bookings: clone(seedBookings),
+  reviews: clone(seedReviews),
+  conversations: clone(seedConversations),
+  messages: clone(seedMessages),
+  contracts: clone(seedContracts),
+  templates: clone(seedTemplates),
+  transactions: clone(seedTransactions),
+  blocked: clone(seedBlocked),
+  hosts: clone(hostProfiles),
+}
+
+const STORAGE_KEY = 'espacoai.session'
+
+function loadSession(): User | null {
+  const raw = localStorage.getItem(STORAGE_KEY)
+  if (!raw) return null
+  try {
+    return JSON.parse(raw) as User
+  } catch {
+    return null
+  }
+}
+
+export const mockApi: Api = {
+  auth: {
+    async login({ email }: LoginInput) {
+      const user = db.users.find((u) => u.email === email) ?? db.users[0]
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+      return delay(clone(user))
+    },
+    async register(input: RegisterInput) {
+      const user: User = {
+        id: `user-${Date.now()}`,
+        name: input.name,
+        email: input.email,
+        cpf: input.cpf,
+        phone: input.phone,
+        avatar: null,
+        city: input.city,
+        state: input.state,
+        role: input.role,
+        isVerified: false,
+        createdAt: new Date().toISOString(),
+      }
+      db.users.push(user)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+      return delay(clone(user))
+    },
+    async logout() {
+      localStorage.removeItem(STORAGE_KEY)
+      return delay(undefined)
+    },
+    async me() {
+      return delay(loadSession(), 80)
+    },
+    async requestPasswordReset() {
+      return delay(undefined)
+    },
+    async updateProfile(patch) {
+      const current = loadSession()
+      if (!current) throw new Error('Sessão expirada')
+      const updated = { ...current, ...patch }
+      const idx = db.users.findIndex((u) => u.id === current.id)
+      if (idx >= 0) db.users[idx] = updated
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+      return delay(clone(updated))
+    },
+  },
+
+  users: {
+    async getById(id) {
+      const user = db.users.find((u) => u.id === id) ?? null
+      return delay(user ? clone(user) : null, 80)
+    },
+  },
+
+  spaces: {
+    async search(filters) {
+      let list = db.spaces.filter((s) => s.status === 'ACTIVE')
+
+      if (filters.query) {
+        const q = filters.query.toLowerCase()
+        list = list.filter(
+          (s) =>
+            s.name.toLowerCase().includes(q) ||
+            s.city.toLowerCase().includes(q) ||
+            s.description.toLowerCase().includes(q),
+        )
+      }
+      if (filters.eventTypes?.length) {
+        list = list.filter((s) => filters.eventTypes!.some((t) => s.eventTypes.includes(t)))
+      }
+      if (filters.infra?.length) {
+        list = list.filter((s) => filters.infra!.every((i) => s.infra.includes(i)))
+      }
+      if (filters.minCapacity) {
+        list = list.filter((s) => s.capacityStanding >= filters.minCapacity!)
+      }
+      if (filters.minRating) {
+        list = list.filter((s) => s.rating >= filters.minRating!)
+      }
+      if (filters.minPrice != null) {
+        list = list.filter((s) => startingPrice(s) >= filters.minPrice!)
+      }
+      if (filters.maxPrice != null) {
+        list = list.filter((s) => startingPrice(s) <= filters.maxPrice!)
+      }
+
+      switch (filters.sort) {
+        case 'price_asc':
+          list = [...list].sort((a, b) => startingPrice(a) - startingPrice(b))
+          break
+        case 'price_desc':
+          list = [...list].sort((a, b) => startingPrice(b) - startingPrice(a))
+          break
+        case 'rating':
+          list = [...list].sort((a, b) => b.rating - a.rating)
+          break
+        default:
+          break
+      }
+
+      const page = filters.page ?? 1
+      const limit = filters.limit ?? 12
+      const total = list.length
+      const start = (page - 1) * limit
+      const data = list.slice(start, start + limit).map(clone)
+
+      return delay({
+        data,
+        meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      })
+    },
+    async featured() {
+      return delay(db.spaces.filter((s) => s.status === 'ACTIVE').slice(0, 3).map(clone))
+    },
+    async getById(id) {
+      const space = db.spaces.find((s) => s.id === id) ?? null
+      return delay(space ? clone(space) : null)
+    },
+    async byHost(hostId) {
+      return delay(db.spaces.filter((s) => s.hostId === hostId).map(clone))
+    },
+    async blockedDates(spaceId) {
+      return delay(db.blocked.filter((b) => b.spaceId === spaceId).map((b) => b.date))
+    },
+  },
+
+  bookings: {
+    async byUser(userId) {
+      return delay(db.bookings.filter((b) => b.clientId === userId).map(clone))
+    },
+    async getById(id) {
+      const booking = db.bookings.find((b) => b.id === id) ?? null
+      return delay(booking ? clone(booking) : null)
+    },
+    async create(input: CreateBookingInput) {
+      const space = db.spaces.find((s) => s.id === input.spaceId)
+      if (!space) throw new Error('Espaço não encontrado')
+      const breakdown = computePriceBreakdown({
+        space,
+        period: input.period,
+        date: input.date,
+        guests: input.guestsCount,
+      })
+      const current = loadSession()
+      const contractId = `ct-${Date.now()}`
+      const booking: Booking = {
+        id: `bk-${Date.now()}`,
+        spaceId: input.spaceId,
+        clientId: current?.id ?? 'user-1',
+        eventType: input.eventType,
+        date: input.date,
+        period: input.period,
+        guestsCount: input.guestsCount,
+        status: 'CONFIRMED',
+        breakdown,
+        totalPrice: breakdown.total,
+        addons: [],
+        contractId,
+        createdAt: new Date().toISOString(),
+      }
+      db.bookings.push(booking)
+      const seq = String(db.contracts.length + 1).padStart(4, '0')
+      const contract: Contract = {
+        id: contractId,
+        bookingId: booking.id,
+        contractNumber: `ESP-2026-${seq}`,
+        status: 'PENDING_SIGNATURE',
+        cancellationPolicy: db.templates[0]?.cancellationPolicy ?? 'MODERATE',
+        signedByClientAt: null,
+        signedByHostAt: new Date().toISOString(),
+        signatureHash: null,
+        createdAt: new Date().toISOString(),
+      }
+      db.contracts.push(contract)
+      return delay(clone(booking))
+    },
+    async upcomingForHost(hostId) {
+      const hostSpaceIds = db.spaces.filter((s) => s.hostId === hostId).map((s) => s.id)
+      const list = db.bookings
+        .filter((b) => hostSpaceIds.includes(b.spaceId) && b.status !== 'CANCELLED')
+        .sort((a, b) => a.date.localeCompare(b.date))
+      return delay(list.map(clone))
+    },
+  },
+
+  reviews: {
+    async bySpace(spaceId) {
+      return delay(db.reviews.filter((r) => r.spaceId === spaceId).map(clone))
+    },
+  },
+
+  messages: {
+    async conversations(userId) {
+      return delay(db.conversations.filter((c) => c.participantIds.includes(userId)).map(clone))
+    },
+    async messages(conversationId) {
+      return delay(
+        db.messages
+          .filter((m) => m.conversationId === conversationId)
+          .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+          .map(clone),
+      )
+    },
+    async send(conversationId, senderId, content) {
+      const message: Message = {
+        id: `m-${Date.now()}`,
+        conversationId,
+        senderId,
+        content,
+        readAt: null,
+        createdAt: new Date().toISOString(),
+      }
+      db.messages.push(message)
+      const conv = db.conversations.find((c) => c.id === conversationId)
+      if (conv) {
+        conv.lastMessageAt = message.createdAt
+        conv.lastMessagePreview = content
+      }
+      return delay(clone(message), 150)
+    },
+  },
+
+  contracts: {
+    async getById(id) {
+      const contract = db.contracts.find((c) => c.id === id) ?? null
+      return delay(contract ? clone(contract) : null)
+    },
+    async byHost(hostId) {
+      const hostSpaceIds = db.spaces.filter((s) => s.hostId === hostId).map((s) => s.id)
+      const hostBookingIds = db.bookings
+        .filter((b) => hostSpaceIds.includes(b.spaceId))
+        .map((b) => b.id)
+      return delay(db.contracts.filter((c) => hostBookingIds.includes(c.bookingId)).map(clone))
+    },
+    async sign(id, role) {
+      const contract = db.contracts.find((c) => c.id === id)
+      if (!contract) throw new Error('Contrato não encontrado')
+      const now = new Date().toISOString()
+      if (role === 'CLIENT') contract.signedByClientAt = now
+      else contract.signedByHostAt = now
+      contract.signatureHash = Math.random().toString(16).slice(2, 14)
+      if (contract.signedByClientAt && contract.signedByHostAt) contract.status = 'SIGNED'
+      return delay(clone(contract))
+    },
+    async getTemplate(hostId) {
+      const tpl = db.templates.find((t) => t.hostId === hostId) ?? null
+      return delay(tpl ? clone(tpl) : null)
+    },
+    async saveTemplate(template: ContractTemplate) {
+      const idx = db.templates.findIndex((t) => t.id === template.id)
+      if (idx >= 0) db.templates[idx] = clone(template)
+      else db.templates.push(clone(template))
+      return delay(clone(template))
+    },
+  },
+
+  host: {
+    async profile(hostId) {
+      const profile = db.hosts.find((h) => h.userId === hostId) ?? null
+      return delay(profile ? clone(profile) : null)
+    },
+    async metrics(hostId): Promise<HostMetrics> {
+      const hostSpaceIds = db.spaces.filter((s) => s.hostId === hostId).map((s) => s.id)
+      const hostBookings = db.bookings.filter((b) => hostSpaceIds.includes(b.spaceId))
+      const completedRevenue = db.transactions
+        .filter((t) => t.type === 'PAYMENT' && t.status === 'COMPLETED')
+        .reduce((sum, t) => sum + t.netAmount, 0)
+      const pending = db.transactions
+        .filter((t) => t.type === 'PAYMENT' && t.status === 'PENDING')
+        .reduce((sum, t) => sum + t.netAmount, 0)
+      const ratings = (db.spaces as Space[])
+        .filter((s) => hostSpaceIds.includes(s.id))
+        .map((s) => s.rating)
+      const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0
+      return delay({
+        totalBookings: hostBookings.length,
+        monthRevenue: 68200,
+        occupancyRate: 78,
+        averageRating: Math.round(avg * 10) / 10,
+        revenueByMonth: [
+          { month: 'Jan', revenue: 42000 },
+          { month: 'Fev', revenue: 38500 },
+          { month: 'Mar', revenue: 51200 },
+          { month: 'Abr', revenue: 47800 },
+          { month: 'Mai', revenue: 62300 },
+          { month: 'Jun', revenue: 68200 },
+        ],
+        availableBalance: completedRevenue,
+        pendingBalance: pending,
+      })
+    },
+    async transactions(hostId) {
+      void hostId
+      return delay(db.transactions.map(clone))
+    },
+  },
+}

@@ -1,0 +1,29 @@
+import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { useAuth } from '@/hooks/useAuth'
+
+function FullScreenLoader() {
+  return (
+    <div className="flex min-h-screen items-center justify-center">
+      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-primary" />
+    </div>
+  )
+}
+
+/** Exige autenticação; redireciona para /entrar preservando o destino. */
+export function ProtectedRoute({ requireHost = false }: { requireHost?: boolean }) {
+  const { status, isAuthenticated, isHost } = useAuth()
+  const location = useLocation()
+
+  if (status === 'loading') return <FullScreenLoader />
+  if (!isAuthenticated) return <Navigate to="/entrar" state={{ from: location }} replace />
+  if (requireHost && !isHost) return <Navigate to="/seja-anfitriao" replace />
+  return <Outlet />
+}
+
+/** Bloqueia rotas de visitante (login/cadastro) quando já autenticado. */
+export function GuestRoute() {
+  const { status, isAuthenticated } = useAuth()
+  if (status === 'loading') return <FullScreenLoader />
+  if (isAuthenticated) return <Navigate to="/" replace />
+  return <Outlet />
+}

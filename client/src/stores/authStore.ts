@@ -1,0 +1,47 @@
+import { create } from 'zustand'
+import type { User } from '@/types'
+import { api, type LoginInput, type RegisterInput } from '@/services'
+
+type AuthStatus = 'loading' | 'authenticated' | 'guest'
+
+interface AuthState {
+  user: User | null
+  status: AuthStatus
+  init: () => Promise<void>
+  login: (input: LoginInput) => Promise<User>
+  register: (input: RegisterInput) => Promise<User>
+  logout: () => Promise<void>
+  updateProfile: (patch: Partial<User>) => Promise<void>
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  user: null,
+  status: 'loading',
+  async init() {
+    const user = await api.auth.me()
+    set({ user, status: user ? 'authenticated' : 'guest' })
+  },
+  async login(input) {
+    const user = await api.auth.login(input)
+    set({ user, status: 'authenticated' })
+    return user
+  },
+  async register(input) {
+    const user = await api.auth.register(input)
+    set({ user, status: 'authenticated' })
+    return user
+  },
+  async logout() {
+    await api.auth.logout()
+    set({ user: null, status: 'guest' })
+  },
+  async updateProfile(patch) {
+    const user = await api.auth.updateProfile(patch)
+    set({ user })
+  },
+}))
+
+/** Verdadeiro quando o usuário atual pode acessar o painel de anfitrião. */
+export function isHostRole(user: User | null): boolean {
+  return user?.role === 'HOST' || user?.role === 'BOTH'
+}

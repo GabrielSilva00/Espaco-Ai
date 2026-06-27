@@ -1,0 +1,175 @@
+import { useEffect, useRef, useState } from 'react'
+import { ArrowLeft, MessageSquare, Send } from 'lucide-react'
+import type { Conversation, Space, User } from '@/types'
+import { Avatar, Badge } from '@/components/ui'
+import { ChatBubble } from '@/components/shared/ChatBubble'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { useAuth } from '@/hooks/useAuth'
+import { useAsync } from '@/hooks/useAsync'
+import { useChat } from '@/hooks/useChat'
+import { api } from '@/services'
+import { cn } from '@/utils/cn'
+
+interface ConvView {
+  conversation: Conversation
+  other: User
+  space: Space | null
+}
+
+export default function Messages() {
+  const { user } = useAuth()
+  const [activeId, setActiveId] = useState<string | null>(null)
+
+  const { data: convs, loading } = useAsync(async () => {
+    if (!user) return []
+    const list = await api.messages.conversations(user.id)
+    const views = await Promise.all(
+      list.map(async (c): Promise<ConvView> => {
+        const otherId = c.participantIds.find((id) => id !== user.id) ?? c.participantIds[0]
+        const [other, space] = await Promise.all([
+          api.users.getById(otherId),
+          c.spaceId ? api.spaces.getById(c.spaceId) : Promise.resolve(null),
+        ])
+        return { conversation: c, other: other!, space }
+      }),
+    )
+    return views.sort((a, b) =>
+      b.conversation.lastMessageAt.localeCompare(a.conversation.lastMessageAt),
+    )
+  }, [user?.id])
+
+  const active = convs?.find((c) => c.conversation.id === activeId) ?? null
+
+  if (!user) return null
+
+  return (
+    <div className="container-page py-6">
+      <div className="flex h-[calc(100vh-12rem)] overflow-hidden rounded-card border border-line bg-white">
+        {/* Lista */}
+        <aside
+          className={cn(
+            'w-full flex-shrink-0 border-r border-line md:w-80',
+            active ? 'hidden md:block' : 'block',
+          )}
+        >
+          <div className="border-b border-line p-4">
+            <h1 className="text-lg">Mensagens</h1>
+          </div>
+          {loading ? (
+            <p className="p-4 text-sm text-content-muted">Carregando…</p>
+          ) : !convs?.length ? (
+            <EmptyState icon={MessageSquare} title="Nenhuma conversa" />
+          ) : (
+            <ul className="overflow-y-auto">
+              {convs.map((c) => (
+                <li key={c.conversation.id}>
+                  <button
+                    onClick={() => setActiveId(c.conversation.id)}
+                    className={cn(
+                      'flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition-colors hover:bg-surface-alt',
+                      activeId === c.conversation.id && 'bg-surface-alt',
+                    )}
+                  >
+                    <Avatar name={c.other.name} src={c.other.avatar} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="truncate font-medium text-content">{c.other.name}</span>
+                        {c.conversation.unreadCount > 0 && (
+                          <Badge tone="accent">{c.conversation.unreadCount}</Badge>
+                        )}
+                      </div>
+                      <p className="truncate text-sm text-content-muted">
+                        {c.conversation.lastMessagePreview}
+                      </p>
+                      {c.space && <p className="truncate text-xs text-accent-hover">{c.space.name}</p>}
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </aside>
+
+        {/* Chat */}
+        <section className={cn('flex-1 flex-col', active ? 'flex' : 'hidden md:flex')}>
+          {active ? (
+            <ChatPanel
+              key={active.conversation.id}
+              view={active}
+              currentUserId={user.id}
+              onBack={() => setActiveId(null)}
+            />
+          ) : (
+            <div className="hidden flex-1 items-center justify-center md:flex">
+              <EmptyState icon={MessageSquare} title="Selecione uma conversa" description="Suas mensagens com anfitriões aparecem aqui." />
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  )
+}
+
+function ChatPanel({
+  view,
+  currentUserId,
+  onBack,
+}: {
+  view: ConvView
+  currentUserId: string
+  onBack: () => void
+}) {
+  const { messages, send } = useChat(view.conversation.id, currentUserId, view.other.id)
+  const [text, setText] = useState('')
+  const endRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages])
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!text.trim()) return
+    send(text)
+    setText('')
+  }
+
+  return (
+    <>
+      <header className="flex items-center gap-3 border-b border-line p-4">
+        <button onClick={onBack} className="md:hidden" aria-label="Voltar">
+          <ArrowLeft className="h-5 w-5" />
+        </button>
+        <Avatar name={view.other.name} src={view.other.avatar} />
+        <div>
+          <p className="font-medium text-content">{view.other.name}</p>
+          {view.space && <p className="text-xs text-content-muted">{view.space.name}</p>}
+        </div>
+      </header>
+
+      <div className="flex-1 space-y-2 overflow-y-auto bg-surface p-4">
+        {messages.map((m) => (
+          <ChatBubble key={m.id} content={m.content} createdAt={m.createdAt} mine={m.senderId === currentUserId} />
+        ))}
+        <div ref={endRef} />
+      </div>
+
+      <form onSubmit={submit} className="flex items-center gap-2 border-t border-line p-3">
+        <input
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          placeholder="Escreva uma mensagem…"
+          className="h-11 flex-1 rounded-input border border-line px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+        />
+        <button
+          type="submit"
+          className="flex h-11 w-11 items-center justify-center rounded-input bg-primary text-white hover:bg-primary-light disabled:opacity-40"
+          disabled={!text.trim()}
+          aria-label="Enviar"
+        >
+          <Send className="h-4 w-4" />
+        </button>
+      </form>
+    </>
+  )
+}

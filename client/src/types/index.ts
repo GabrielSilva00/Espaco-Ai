@@ -1,0 +1,275 @@
+/**
+ * Modelo de domínio do EspaçoAI.
+ * Espelha as entidades do schema Supabase (Fase 8). Sem `any`.
+ */
+
+// ----------------------------------------------------------------------------
+// Enums / unions de domínio
+// ----------------------------------------------------------------------------
+
+export type UserRole = 'CLIENT' | 'HOST' | 'BOTH'
+
+export type EventType =
+  | 'WEDDING'
+  | 'CORPORATE'
+  | 'BIRTHDAY'
+  | 'GRADUATION'
+  | 'WORKSHOP'
+  | 'PHOTOSHOOT'
+  | 'BABY_SHOWER'
+  | 'QUINCEANERA'
+  | 'PARTY'
+
+export type SpacePeriod = 'MORNING' | 'AFTERNOON' | 'EVENING' | 'FULL_DAY' | 'HOURLY'
+
+export type InfraType =
+  | 'POOL'
+  | 'BBQ'
+  | 'KITCHEN'
+  | 'STAGE'
+  | 'PARKING'
+  | 'WIFI'
+  | 'ACCESSIBILITY'
+  | 'ACOUSTIC'
+  | 'AIR_CONDITIONING'
+  | 'GENERATOR'
+
+export type AddonPricingType = 'PER_UNIT' | 'PER_GUEST' | 'FLAT'
+
+export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
+
+export type ContractStatus = 'DRAFT' | 'PENDING_SIGNATURE' | 'SIGNED'
+
+export type CancellationPolicy = 'FLEXIBLE' | 'MODERATE' | 'STRICT'
+
+export type TransactionType = 'PAYMENT' | 'PAYOUT' | 'REFUND'
+
+export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED'
+
+export type SpaceStatus = 'ACTIVE' | 'PAUSED' | 'DRAFT'
+
+// ----------------------------------------------------------------------------
+// Entidades
+// ----------------------------------------------------------------------------
+
+export interface User {
+  id: string
+  name: string
+  email: string
+  cpf: string
+  phone: string
+  avatar: string | null
+  city: string
+  state: string
+  role: UserRole
+  isVerified: boolean
+  createdAt: string
+}
+
+export interface HostProfile {
+  id: string
+  userId: string
+  cpfCnpj: string
+  bankInfo: {
+    bank: string
+    agency: string
+    account: string
+    personType: 'PF' | 'PJ'
+  }
+  bio: string
+  responseRate: number // 0-100
+  responseTime: string // ex.: "em até 1 hora"
+  isSuperHost: boolean
+  memberSince: string
+  eventCount: number
+  contractTemplateId: string | null
+}
+
+export interface SpacePhoto {
+  id: string
+  url: string
+  order: number
+  isCover: boolean
+}
+
+export interface SpacePricing {
+  period: SpacePeriod
+  price: number
+  weekendMultiplier: number // ex.: 1.2 = +20%
+}
+
+export interface SpaceRule {
+  id: string
+  description: string
+  isAllowed: boolean
+}
+
+export interface SpaceAddon {
+  id: string
+  name: string
+  pricingType: AddonPricingType
+  price: number
+  isMandatory: boolean
+  stock: number | null
+}
+
+export interface Space {
+  id: string
+  hostId: string
+  name: string
+  description: string
+  address: string
+  city: string
+  state: string
+  lat: number
+  lng: number
+  capacityStanding: number
+  capacitySeated: number
+  parkingSpots: number
+  cleaningFee: number
+  depositAmount: number
+  status: SpaceStatus
+  rating: number
+  reviewCount: number
+  photos: SpacePhoto[]
+  pricing: SpacePricing[]
+  rules: SpaceRule[]
+  infra: InfraType[]
+  eventTypes: EventType[]
+  addons: SpaceAddon[]
+  createdAt: string
+}
+
+export interface BookingAddon {
+  addonId: string
+  name: string
+  quantity: number
+  price: number
+}
+
+export interface PriceBreakdown {
+  base: number
+  weekendAdjustment: number
+  cleaningFee: number
+  addonsTotal: number
+  serviceFee: number // comissão da plataforma cobrada do cliente
+  total: number
+}
+
+export interface Booking {
+  id: string
+  spaceId: string
+  clientId: string
+  eventType: EventType
+  date: string // ISO yyyy-MM-dd
+  period: SpacePeriod
+  guestsCount: number
+  status: BookingStatus
+  breakdown: PriceBreakdown
+  totalPrice: number
+  addons: BookingAddon[]
+  contractId: string | null
+  createdAt: string
+}
+
+export interface ContractTemplate {
+  id: string
+  hostId: string
+  cancellationPolicy: CancellationPolicy
+  depositAmount: number
+  depositReleaseDays: number
+  checkInTime: string
+  checkOutTime: string
+  toleranceMinutes: number
+  damageClause: string
+  additionalClauses: string
+}
+
+export interface Contract {
+  id: string
+  bookingId: string
+  contractNumber: string
+  status: ContractStatus
+  cancellationPolicy: CancellationPolicy
+  signedByClientAt: string | null
+  signedByHostAt: string | null
+  signatureHash: string | null
+  createdAt: string
+}
+
+export interface Review {
+  id: string
+  bookingId: string
+  spaceId: string
+  userId: string
+  authorName: string
+  authorAvatar: string | null
+  rating: number
+  comment: string
+  createdAt: string
+}
+
+export interface Message {
+  id: string
+  conversationId: string
+  senderId: string
+  content: string
+  readAt: string | null
+  createdAt: string
+}
+
+export interface Conversation {
+  id: string
+  participantIds: string[]
+  spaceId: string | null
+  lastMessageAt: string
+  lastMessagePreview: string
+  unreadCount: number
+}
+
+export interface Transaction {
+  id: string
+  bookingId: string | null
+  type: TransactionType
+  description: string
+  amount: number
+  platformFee: number
+  netAmount: number
+  status: TransactionStatus
+  createdAt: string
+}
+
+export interface BlockedDate {
+  id: string
+  spaceId: string
+  date: string
+}
+
+// ----------------------------------------------------------------------------
+// Tipos auxiliares de UI / serviços
+// ----------------------------------------------------------------------------
+
+export interface Paginated<T> {
+  data: T[]
+  meta: {
+    page: number
+    limit: number
+    total: number
+    totalPages: number
+  }
+}
+
+export interface SearchFilters {
+  query?: string
+  eventTypes?: EventType[]
+  date?: string
+  guests?: number
+  minPrice?: number
+  maxPrice?: number
+  minCapacity?: number
+  infra?: InfraType[]
+  minRating?: number
+  sort?: 'relevance' | 'price_asc' | 'price_desc' | 'rating'
+  page?: number
+  limit?: number
+}

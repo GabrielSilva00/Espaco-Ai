@@ -1,0 +1,28 @@
+# Dependências
+node_modules/
+client/node_modules/
+
+# Build
+client/dist/
+client/dist-ssr/
+
+# Ambiente
+*.env
+.env
+client/.env
+client/.env.local
+!*.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# Editores / SO
+.DS_Store
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Cache de ferramentas
+**/__pycache__/
+*.pyc

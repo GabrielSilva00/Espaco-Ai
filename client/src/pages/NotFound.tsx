@@ -1,0 +1,17 @@
+import { Link } from 'react-router-dom'
+import { Button } from '@/components/ui'
+
+export default function NotFound() {
+  return (
+    <div className="container-page flex flex-1 flex-col items-center justify-center py-24 text-center">
+      <p className="font-display text-[5rem] leading-none text-accent">404</p>
+      <h1 className="mt-2 text-2xl">Página não encontrada</h1>
+      <p className="mt-2 max-w-md text-content-muted">
+        O endereço que você buscou não existe ou foi movido.
+      </p>
+      <Link to="/" className="mt-6">
+        <Button>Voltar para o início</Button>
+      </Link>
+    </div>
+  )
+}
