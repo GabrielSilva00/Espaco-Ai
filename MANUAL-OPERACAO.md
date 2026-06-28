@@ -41,10 +41,20 @@ Nesse modo tudo é mock (em memória). Para usar dados reais, siga para o passo 
 4. `supabase/migrations/0004_security.sql`  ← **importante (LGPD/segurança)**
 5. `supabase/migrations/0005_rate_limit.sql`
 6. `supabase/migrations/0006_lgpd.sql`  (registro de consentimento)
-7. `supabase/seed.sql` (dados iniciais; senha dos usuários: `senha123`)
 
 > Se preferir a CLI: `supabase link --project-ref <REF>` e `supabase db push` aplica as
-> migrations; o seed você cola no SQL Editor.
+> migrations.
+
+### 2.2.1 Criar os usuários de teste e popular os dados ⚠️ (faça nesta ordem)
+O login do seed antigo via SQL é frágil. Use este caminho confiável:
+1. **Authentication → Users → "Add user"** e crie os dois (marque **"Auto Confirm User"**):
+   - `roberto.lima@email.com` — senha `senha123` (anfitrião)
+   - `maria.silva@email.com` — senha `senha123` (cliente)
+2. No **SQL Editor**, rode **`supabase/seed_app.sql`** (ele anexa perfis, 6 espaços,
+   reservas em vários estados, avaliações, transações e uma conversa aos usuários acima).
+   É re-executável.
+
+> Não use mais o `supabase/seed.sql` antigo (ele tentava inserir em `auth.users` via SQL).
 
 ### 2.3 Configurar autenticação
 - **Authentication → Providers → Email** → desligue **"Confirm email"** (assim o cadastro já

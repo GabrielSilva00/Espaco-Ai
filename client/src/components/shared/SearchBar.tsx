@@ -35,7 +35,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
     <form
       onSubmit={submit}
       className={cn(
-        'grid w-full gap-3 rounded-modal p-3 sm:grid-cols-[1.3fr_1fr_0.8fr_auto] sm:items-end',
+        'grid w-full gap-2.5 rounded-modal p-2.5 sm:grid-cols-[1.3fr_1fr_0.8fr_auto] sm:items-end sm:gap-3 sm:p-3',
         isHero ? 'bg-white/95 shadow-modal backdrop-blur' : 'border border-line bg-white',
       )}
     >
@@ -43,7 +43,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
         <select
           value={eventType}
           onChange={(e) => setEventType(e.target.value)}
-          className="h-11 w-full rounded-input border border-line bg-white px-3 text-base text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
         >
           <option value="">Qualquer evento</option>
           {eventOptions.map(([value, label]) => (
@@ -58,7 +58,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="h-11 w-full rounded-input border border-line bg-white px-3 text-base text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
         />
       </Field>
       <Field label="Convidados">
@@ -68,7 +68,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
           placeholder="Nº"
           value={guests}
           onChange={(e) => setGuests(e.target.value)}
-          className="h-11 w-full rounded-input border border-line bg-white px-3 text-base text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
         />
       </Field>
       <Button type="submit" size="lg" className="sm:w-12 sm:px-0">

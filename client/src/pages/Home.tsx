@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarCheck, PartyPopper, Search as SearchIcon } from 'lucide-react'
+import { ArrowRight, CalendarCheck, ChevronDown, PartyPopper, Search as SearchIcon } from 'lucide-react'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { LucideIcon } from '@/components/shared/LucideIcon'
 import { SpaceCard } from '@/components/cards/SpaceCard'
@@ -32,13 +32,17 @@ export default function Home() {
               O espaço ideal para o seu evento
             </h1>
             <p className="mt-4 max-w-lg text-lg text-white/85">
-              Encontre e reserve espaços para eventos, shows e produções em todo o Brasil — do
-              show no rooftop à convenção corporativa.
+              Encontre e reserve espaços para eventos, shows e produções em todo o Brasil.
             </p>
           </div>
           <div className="mt-8 max-w-3xl">
             <SearchBar variant="hero" />
           </div>
+        </div>
+
+        {/* Indicador de "há mais conteúdo abaixo" (mobile) */}
+        <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center md:hidden">
+          <ChevronDown className="h-7 w-7 animate-bounce text-white/80" aria-hidden />
         </div>
       </section>
 
@@ -50,10 +54,12 @@ export default function Home() {
             <Link
               key={type}
               to={`/buscar?tipo=${type}`}
-              className="flex min-w-[104px] flex-col items-center gap-2 rounded-card border border-line bg-white px-4 py-5 text-center transition-colors hover:border-accent md:min-w-0"
+              className="flex min-w-[5.25rem] flex-shrink-0 flex-col items-center justify-start gap-2 rounded-card border border-line bg-white px-2 py-4 text-center transition-colors hover:border-accent md:min-w-0 md:px-4 md:py-5"
             >
-              <LucideIcon name={EVENT_TYPE_ICONS[type]} className="h-6 w-6 text-accent" />
-              <span className="text-sm font-medium text-content">{EVENT_TYPE_LABELS[type]}</span>
+              <LucideIcon name={EVENT_TYPE_ICONS[type]} className="h-6 w-6 flex-shrink-0 text-accent" />
+              <span className="break-words text-xs font-medium leading-tight text-content md:text-sm">
+                {EVENT_TYPE_LABELS[type]}
+              </span>
             </Link>
           ))}
         </div>
