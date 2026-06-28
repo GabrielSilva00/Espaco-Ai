@@ -6,7 +6,7 @@
 // Secrets: MP_CLIENT_ID, MP_REDIRECT_URI, MP_STATE_SECRET, (SUPABASE_* injetados)
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/cors.ts'
-import { hmacHex } from '../_shared/sign.ts'
+import { hmacHex, rateLimitOk } from '../_shared/sign.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -18,6 +18,10 @@ Deno.serve(async (req) => {
     )
     const { data: userData } = await userClient.auth.getUser()
     if (!userData.user) return json({ error: 'Não autenticado' }, 401)
+
+    if (!(await rateLimitOk(userClient, `oauth:${userData.user.id}`, 8, 60))) {
+      return json({ error: 'Muitas tentativas. Aguarde um instante.' }, 429)
+    }
 
     const hostId = userData.user.id
     const sig = await hmacHex(hostId, Deno.env.get('MP_STATE_SECRET')!)

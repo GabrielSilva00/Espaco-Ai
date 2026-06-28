@@ -262,7 +262,7 @@ export const mockApi: Api = {
         date: input.date,
         period: input.period,
         guestsCount: input.guestsCount,
-        status: 'CONFIRMED',
+        status: input.requiresPayment ? 'PENDING' : 'CONFIRMED',
         breakdown,
         totalPrice: breakdown.total,
         addons: [],

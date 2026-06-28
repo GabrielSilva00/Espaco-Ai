@@ -37,18 +37,31 @@ export default function Confirmation() {
       <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success">
         <CheckCircle2 className="h-9 w-9" />
       </span>
-      <h1 className="mt-5 text-3xl">Reserva confirmada!</h1>
-      <p className="mt-2 text-content-muted">
-        Seu evento em <strong className="text-content">{space.name}</strong> está garantido. Enviamos
-        os detalhes por e-mail.
-      </p>
+      {booking.status === 'PENDING' ? (
+        <>
+          <h1 className="mt-5 text-3xl">Pagamento em processamento</h1>
+          <p className="mt-2 text-content-muted">
+            Assim que o Mercado Pago aprovar o pagamento, sua reserva em{' '}
+            <strong className="text-content">{space.name}</strong> será confirmada e você receberá
+            um e-mail.
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className="mt-5 text-3xl">Reserva confirmada!</h1>
+          <p className="mt-2 text-content-muted">
+            Seu evento em <strong className="text-content">{space.name}</strong> está garantido.
+            Enviamos os detalhes por e-mail.
+          </p>
+        </>
+      )}
 
       <div className="mt-8 w-full rounded-card border border-line bg-white p-6 text-left">
         <dl className="space-y-2 text-sm">
           <Row label="Espaço" value={space.name} />
           <Row label="Data" value={formatLongDate(booking.date)} />
           <Row label="Período" value={PERIOD_LABELS[booking.period]} />
-          <Row label="Total pago" value={formatBRL(booking.totalPrice)} />
+          <Row label={booking.status === 'PENDING' ? 'Total' : 'Total pago'} value={formatBRL(booking.totalPrice)} />
           <Row label="Nº do contrato" value={contract.contractNumber} />
         </dl>
       </div>

@@ -46,6 +46,8 @@ export default function Checkout() {
         date: draft.date,
         period: draft.period,
         guestsCount: draft.guestsCount,
+        // Com Mercado Pago, a reserva nasce PENDING e o webhook confirma após o pagamento.
+        requiresPayment: isMercadoPagoConfigured(),
       })
       clearDraft()
       // Se o Mercado Pago estiver configurado, vai para o Checkout Pro (split).

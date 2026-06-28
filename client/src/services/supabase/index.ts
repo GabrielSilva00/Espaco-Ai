@@ -336,7 +336,7 @@ export const supabaseApi: Api = {
             date: input.date,
             period: input.period,
             guests_count: input.guestsCount,
-            status: 'CONFIRMED',
+            status: input.requiresPayment ? 'PENDING' : 'CONFIRMED',
             breakdown,
             total_price: breakdown.total,
           })

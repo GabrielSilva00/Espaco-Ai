@@ -1,0 +1,184 @@
+# Manual de Operação — EspaçoAI
+
+Tudo que **você** precisa fazer manualmente (eu não tenho acesso às suas contas/segredos).
+Os passos estão em ordem. O que é só para produção está marcado com 🏭.
+
+---
+
+## 0. Pré-requisitos (uma vez)
+
+- **Node.js 18+** e **npm** (você já tem).
+- **Supabase CLI** (você já tem) — `supabase --version`.
+- Contas: **Supabase**, **Mercado Pago** (Developers), **Resend** (e-mail).
+
+---
+
+## 1. Rodar localmente em modo demo (sem nada externo)
+
+```bash
+cd client
+npm install
+npm run dev
+```
+Abre em `http://localhost:5173`. Use os logins de demonstração (qualquer senha):
+- Cliente: `maria.silva@email.com`
+- Anfitrião: `roberto.lima@email.com` (acessa o painel `/anfitriao`)
+
+Nesse modo tudo é mock (em memória). Para usar dados reais, siga para o passo 2.
+
+---
+
+## 2. Supabase (banco + auth + storage)
+
+### 2.1 Criar o projeto
+1. Em [supabase.com](https://supabase.com) → **New project**. Guarde a **senha do banco**.
+2. Em **Project Settings → API**, copie **Project URL** e a chave **anon / public**.
+
+### 2.2 Aplicar o schema (SQL Editor → New query → cole e Run, NESTA ORDEM)
+1. `supabase/migrations/0001_schema.sql`
+2. `supabase/migrations/0002_policies.sql`
+3. `supabase/migrations/0003_mercadopago.sql`
+4. `supabase/migrations/0004_security.sql`  ← **importante (LGPD/segurança)**
+5. `supabase/migrations/0005_rate_limit.sql`
+6. `supabase/seed.sql` (dados iniciais; senha dos usuários: `senha123`)
+
+> Se preferir a CLI: `supabase link --project-ref <REF>` e `supabase db push` aplica as
+> migrations; o seed você cola no SQL Editor.
+
+### 2.3 Configurar autenticação
+- **Authentication → Providers → Email** → desligue **"Confirm email"** (assim o cadastro já
+  entra logado). 🏭 Em produção, prefira manter a confirmação ligada.
+- **Authentication → Rate Limits** → ajuste os limites de login/cadastro/recuperação (proteção
+  contra força bruta). Isso é configurado **no painel**, não no código.
+
+### 2.4 Ligar o app ao Supabase
+Edite `client/.env` (já existe; é ignorado pelo git):
+```
+VITE_USE_SUPABASE=true
+VITE_SUPABASE_URL=https://SEU-REF.supabase.co
+VITE_SUPABASE_ANON_KEY=sua-anon-key
+```
+Reinicie o `npm run dev` (o Vite só lê o `.env` ao iniciar).
+
+---
+
+## 3. Mercado Pago — split de pagamento
+
+### 3.1 Criar a aplicação
+1. [Mercado Pago Developers](https://www.mercadopago.com.br/developers) → **Suas integrações →
+   Criar aplicação** (modelo **Marketplace / Pagamentos**).
+2. Anote: **Client ID**, **Client Secret**, **Access Token** (use os de **teste** primeiro).
+3. Em **Webhooks/Notificações** da aplicação, gere/anote a **chave secreta de assinatura**
+   (vira o `MP_WEBHOOK_SECRET`).
+
+### 3.2 Gerar um segredo para o state do OAuth
+Gere uma string aleatória forte (`MP_STATE_SECRET`):
+- Git Bash: `openssl rand -hex 32`
+- PowerShell: `-join ((48..57)+(97..102) | Get-Random -Count 64 | ForEach-Object {[char]$_})`
+
+### 3.3 Deploy das Edge Functions
+```bash
+supabase functions deploy mp-create-preference
+supabase functions deploy notify
+supabase functions deploy mp-oauth-start
+supabase functions deploy mp-oauth   --no-verify-jwt
+supabase functions deploy mp-webhook --no-verify-jwt
+```
+(`--no-verify-jwt` nas duas últimas porque são chamadas pelo próprio Mercado Pago, sem o
+token do usuário.)
+
+### 3.4 Definir os segredos das functions
+`SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` são injetados
+automaticamente — **não** precisa setar. Os demais:
+```bash
+supabase secrets set \
+  MP_CLIENT_ID=... MP_CLIENT_SECRET=... MP_ACCESS_TOKEN=... \
+  MP_REDIRECT_URI=https://SEU-REF.supabase.co/functions/v1/mp-oauth \
+  MP_WEBHOOK_URL=https://SEU-REF.supabase.co/functions/v1/mp-webhook \
+  MP_STATE_SECRET=<o segredo do 3.2> \
+  MP_WEBHOOK_SECRET=<a chave do 3.1> \
+  APP_URL=http://localhost:5173
+```
+🏭 Em produção, `APP_URL` = a URL pública do site.
+
+### 3.5 Configurar no painel do Mercado Pago
+- **Redirect URI** = o mesmo valor de `MP_REDIRECT_URI`.
+- **URL de notificações (webhook)** = o mesmo valor de `MP_WEBHOOK_URL`.
+
+### 3.6 Ligar no frontend
+Em `client/.env`:
+```
+VITE_MP_CLIENT_ID=seu-client-id
+```
+Sem essa variável, o app fica em "modo demo" (conexão simulada e checkout sem redirecionar).
+
+### 3.7 Testar
+1. Entre como anfitrião → **Configurações** → **Conectar com Mercado Pago** (autorize com uma
+   conta **vendedor de teste**).
+2. Entre como cliente → reserve um espaço → **Confirmar e pagar** → você é levado ao Checkout
+   Pro. Pague com um **cartão de teste** do MP. O webhook confirma a reserva e dispara o e-mail.
+
+---
+
+## 4. E-mail transacional (Resend)
+
+1. Conta em [resend.com](https://resend.com) → **API Keys** → criar uma chave.
+2. 🏭 **Domains** → verifique um domínio para enviar de `reservas@seudominio.com`. (Em teste,
+   dá para enviar de `onboarding@resend.dev` para o **seu próprio** e-mail.)
+3. Segredos:
+   ```bash
+   supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="EspaçoAI <reservas@seudominio.com>"
+   ```
+4. O deploy da `notify` já foi feito no passo 3.3.
+
+---
+
+## 5. 🏭 Publicar o site (produção)
+
+1. Suba o `client/` em **Vercel** ou **Netlify** (framework Vite/React).
+2. Configure as variáveis de ambiente lá (as mesmas do `client/.env`):
+   `VITE_USE_SUPABASE`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `VITE_MP_CLIENT_ID`.
+3. Atualize o secret `APP_URL` (passo 3.4) para a URL pública e re-deploye as functions.
+4. Atualize a **Redirect URI** e a **URL de webhook** no painel do MP para os domínios de
+   produção.
+5. Troque as credenciais de **teste** do Mercado Pago pelas de **produção**.
+
+---
+
+## 6. Checklist de segurança (não pule)
+
+- [ ] Migrations **0004** e **0005** aplicadas (sem elas, dados pessoais ficam expostos).
+- [ ] `client/.env` **não** está no git (já está no `.gitignore`).
+- [ ] **Nunca** colocar `service_role key`, `MP_CLIENT_SECRET` ou `MP_ACCESS_TOKEN` no
+      frontend/`.env` do client — só em `supabase secrets`.
+- [ ] `MP_WEBHOOK_SECRET` definido (senão o webhook não valida assinatura).
+- [ ] Confirmar no painel (Auth → Rate Limits) limites de login/cadastro.
+- [ ] Detalhes e justificativas em **`SECURITY.md`**.
+
+---
+
+## 7. 🏭 LGPD — pendências operacionais (fora do código atual)
+
+O código já minimiza exposição de dados (RLS + views seguras). Ainda falta, do lado de
+operação/produto:
+- **Política de Privacidade** e **Termos** reais (hoje há textos de exemplo na UI).
+- **Exclusão de conta/dados** a pedido do titular (endpoint/processo) e **retenção** definida.
+- **Registro de consentimento** (o aceite de termos no cadastro já existe; convém persistir
+  data/versão aceita).
+- Nomear um responsável (DPO) e canal de contato para titulares.
+
+---
+
+## 8. Comandos úteis
+
+```bash
+# Desenvolvimento
+cd client && npm run dev          # app local
+npm run build                     # checa tipos + build de produção
+
+# Supabase
+supabase link --project-ref <REF>
+supabase db push                  # aplica migrations no projeto linkado
+supabase functions deploy <nome>  # deploy de uma function
+supabase secrets list             # ver secrets definidos (sem valores)
+```

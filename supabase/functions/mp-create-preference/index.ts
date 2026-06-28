@@ -8,6 +8,7 @@
 // Variáveis: APP_URL, MP_WEBHOOK_URL, SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, SUPABASE_ANON_KEY
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { MP_API, corsHeaders, json } from '../_shared/cors.ts'
+import { rateLimitOk } from '../_shared/sign.ts'
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders })
@@ -30,6 +31,10 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
+
+    if (!(await rateLimitOk(admin, `pref:${userData.user.id}`, 10, 60))) {
+      return json({ error: 'Muitas requisições. Aguarde um instante.' }, 429)
+    }
 
     // Carrega reserva → espaço → anfitrião
     const { data: booking } = await admin.from('bookings').select('*').eq('id', bookingId).single()

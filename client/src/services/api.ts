@@ -80,6 +80,8 @@ export interface CreateBookingInput {
   date: string
   period: Booking['period']
   guestsCount: number
+  /** Quando true, a reserva nasce PENDING e só é confirmada pelo webhook de pagamento. */
+  requiresPayment?: boolean
 }
 
 export interface BookingService {

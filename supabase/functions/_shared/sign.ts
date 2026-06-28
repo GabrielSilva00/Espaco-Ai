@@ -21,3 +21,28 @@ export function safeEqual(a: string, b: string): boolean {
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
   return diff === 0
 }
+
+// deno-lint-ignore no-explicit-any
+type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{ data: any }> }
+
+/**
+ * Rate limit via função SQL rl_hit. Retorna true se permitido.
+ * Fail-open: se a checagem falhar, não bloqueia o fluxo.
+ */
+export async function rateLimitOk(
+  client: RpcClient,
+  bucket: string,
+  max: number,
+  windowSeconds: number,
+): Promise<boolean> {
+  try {
+    const { data } = await client.rpc('rl_hit', {
+      p_bucket: bucket,
+      p_max: max,
+      p_window_seconds: windowSeconds,
+    })
+    return data !== false
+  } catch {
+    return true
+  }
+}

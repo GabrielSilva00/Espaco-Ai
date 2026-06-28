@@ -6,6 +6,7 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { corsHeaders, json } from '../_shared/cors.ts'
 import { bookingConfirmationHtml, formatLongDate, sendEmail } from '../_shared/email.ts'
+import { rateLimitOk } from '../_shared/sign.ts'
 
 const PERIOD_LABELS: Record<string, string> = {
   MORNING: 'Manhã',
@@ -35,6 +36,10 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
+
+    if (!(await rateLimitOk(admin, `notify:${userData.user.id}`, 20, 60))) {
+      return json({ error: 'Muitas requisições. Aguarde um instante.' }, 429)
+    }
 
     const { data: booking } = await admin.from('bookings').select('*').eq('id', bookingId).single()
     if (!booking) return json({ error: 'Reserva não encontrada' }, 404)
