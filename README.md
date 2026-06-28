@@ -171,10 +171,29 @@ checkout segue direto para a confirmação.
 > Produção: valide a assinatura (`x-signature`) no `mp-webhook` e assine/valide o `state` do
 > OAuth. Em homologação, use credenciais de **teste** do MP.
 
+## E-mail transacional (Fase 5)
+
+Confirmação de reserva por e-mail via **Resend** + Edge Function. A função `notify` é chamada
+pelo app após a reserva (fluxo sem Mercado Pago); no fluxo com MP, o `mp-webhook` envia o
+e-mail quando o pagamento é aprovado. Template em `supabase/functions/_shared/email.ts`.
+
+### Setup
+
+1. Crie uma conta em [resend.com](https://resend.com) e gere uma **API key**. (Em teste, dá
+   para enviar de `onboarding@resend.dev` para o seu próprio e-mail; em produção, verifique um
+   domínio.)
+2. Deploy: `supabase functions deploy notify` (e redeploy do `mp-webhook`).
+3. Secrets:
+   ```
+   supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="EspaçoAI <reservas@seudominio.com>"
+   ```
+
+No modo mock (ou sem `VITE_USE_SUPABASE`), o envio é um no-op — nada é disparado.
+
 ## Próximos passos
 
-- **E-mail transacional** (confirmação de reserva, contrato) — stub até definir SMTP/provedor.
-- Endurecer o webhook (validação de assinatura) e tornar a reserva `PENDING` até o pagamento
-  aprovado (hoje é criada como `CONFIRMED` para o fluxo demo).
+- Endurecer o webhook (validação de assinatura `x-signature`) e tornar a reserva `PENDING`
+  até o pagamento aprovado (hoje é criada como `CONFIRMED` para o fluxo demo).
+- Outros e-mails (contrato assinado, lembrete de evento) seguem o mesmo padrão em `notify`.
 
 O vídeo do hero está em `client/public/videos/hero-espacoai.mp4`.

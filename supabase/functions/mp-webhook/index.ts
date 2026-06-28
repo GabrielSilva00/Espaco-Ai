@@ -8,6 +8,15 @@
 // Produção: valide a assinatura (header x-signature) do webhook do MP.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { MP_API, json } from '../_shared/cors.ts'
+import { bookingConfirmationHtml, formatLongDate, sendEmail } from '../_shared/email.ts'
+
+const PERIOD_LABELS: Record<string, string> = {
+  MORNING: 'Manhã',
+  AFTERNOON: 'Tarde',
+  EVENING: 'Noite',
+  FULL_DAY: 'Dia inteiro',
+  HOURLY: 'Por hora',
+}
 
 Deno.serve(async (req) => {
   try {
@@ -42,7 +51,6 @@ Deno.serve(async (req) => {
         const fee = Number(breakdown.serviceFee ?? 0)
         const amount = Number(booking.total_price)
         if (space) {
-          // Evita duplicar transação para o mesmo pagamento
           await admin.from('transactions').insert({
             booking_id: bookingId,
             host_id: space.host_id,
@@ -53,6 +61,30 @@ Deno.serve(async (req) => {
             net_amount: amount - fee,
             status: 'COMPLETED',
           })
+        }
+
+        // E-mail de confirmação ao cliente (não bloqueia a resposta do webhook)
+        try {
+          const [{ data: client }, { data: contract }] = await Promise.all([
+            admin.from('profiles').select('name, email').eq('id', booking.client_id).single(),
+            admin.from('contracts').select('contract_number').eq('booking_id', bookingId).maybeSingle(),
+          ])
+          if (client?.email) {
+            await sendEmail({
+              to: client.email,
+              subject: 'Reserva confirmada — EspaçoAI',
+              html: bookingConfirmationHtml({
+                clientName: client.name ?? 'cliente',
+                spaceName: space?.name ?? 'Espaço',
+                dateLong: formatLongDate(booking.date),
+                period: PERIOD_LABELS[booking.period] ?? booking.period,
+                total: amount,
+                contractNumber: contract?.contract_number,
+              }),
+            })
+          }
+        } catch (mailErr) {
+          console.error('Falha ao enviar e-mail de confirmação:', mailErr)
         }
       }
     }

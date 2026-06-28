@@ -12,6 +12,7 @@ import {
 } from '@/utils/constants'
 import { api } from '@/services'
 import { createCheckoutPreference, isMercadoPagoConfigured } from '@/lib/payments'
+import { sendBookingConfirmation } from '@/lib/notify'
 
 export default function Checkout() {
   const navigate = useNavigate()
@@ -58,6 +59,8 @@ export default function Checkout() {
           console.warn('Mercado Pago indisponível, seguindo para confirmação:', err)
         }
       }
+      // Sem redirecionamento ao MP: dispara o e-mail de confirmação aqui.
+      void sendBookingConfirmation(booking.id)
       navigate(`/confirmacao/${booking.id}`, { replace: true })
     } finally {
       setSubmitting(false)
