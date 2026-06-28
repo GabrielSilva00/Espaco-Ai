@@ -26,3 +26,7 @@ npm-debug.log*
 # Cache de ferramentas
 **/__pycache__/
 *.pyc
+
+# Supabase CLI (temp/local)
+supabase/.temp/
+supabase/.branches/
