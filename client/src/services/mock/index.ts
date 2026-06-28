@@ -38,6 +38,15 @@ const db = {
 
 const STORAGE_KEY = 'espacoai.session'
 
+// Emissor simples para simular realtime no chat mock
+const messageListeners = new Map<string, Set<(m: Message) => void>>()
+const AUTO_REPLIES = [
+  'Claro! Posso te ajudar com isso.',
+  'Ótimo, vou verificar a disponibilidade e te retorno.',
+  'Perfeito! Qualquer dúvida estou à disposição.',
+  'Posso agendar uma visita para você conhecer o espaço.',
+]
+
 function loadSession(): User | null {
   const raw = localStorage.getItem(STORAGE_KEY)
   if (!raw) return null
@@ -264,8 +273,32 @@ export const mockApi: Api = {
       if (conv) {
         conv.lastMessageAt = message.createdAt
         conv.lastMessagePreview = content
+        // Auto-resposta do "anfitrião" (o outro participante) — simula realtime
+        const otherId = conv.participantIds.find((id) => id !== senderId)
+        if (otherId) {
+          window.setTimeout(() => {
+            const reply: Message = {
+              id: `m-${Date.now()}`,
+              conversationId,
+              senderId: otherId,
+              content: AUTO_REPLIES[Math.floor(Math.random() * AUTO_REPLIES.length)],
+              readAt: null,
+              createdAt: new Date().toISOString(),
+            }
+            db.messages.push(reply)
+            conv.lastMessageAt = reply.createdAt
+            conv.lastMessagePreview = reply.content
+            messageListeners.get(conversationId)?.forEach((cb) => cb(clone(reply)))
+          }, 1500)
+        }
       }
       return delay(clone(message), 150)
+    },
+    subscribe(conversationId, onMessage) {
+      const set = messageListeners.get(conversationId) ?? new Set()
+      set.add(onMessage)
+      messageListeners.set(conversationId, set)
+      return () => set.delete(onMessage)
     },
   },
 

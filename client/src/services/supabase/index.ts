@@ -1,0 +1,425 @@
+import type { PostgrestError } from '@supabase/supabase-js'
+import { supabase } from '@/lib/supabase'
+import type { Api, CreateBookingInput, HostMetrics, LoginInput, RegisterInput } from '@/services/api'
+import type { Booking, ContractTemplate, SearchFilters, User } from '@/types'
+import { computePriceBreakdown, startingPrice } from '@/utils/pricing'
+import {
+  SPACE_SELECT,
+  toBooking,
+  toContract,
+  toContractTemplate,
+  toConversation,
+  toHostProfile,
+  toMessage,
+  toReview,
+  toSpace,
+  toTransaction,
+  toUser,
+} from './mappers'
+import type {
+  BookingRow,
+  ContractRow,
+  ContractTemplateRow,
+  ConversationRow,
+  HostProfileRow,
+  MessageRow,
+  ProfileRow,
+  ReviewRow,
+  SpaceRow,
+  TransactionRow,
+} from './rows'
+
+/** Lança em caso de erro do Postgrest; senão devolve os dados. */
+function unwrap<T>(res: { data: T; error: PostgrestError | null }): T {
+  if (res.error) throw new Error(res.error.message)
+  return res.data
+}
+
+async function fetchProfile(id: string): Promise<User | null> {
+  const { data, error } = await supabase.from('profiles').select('*').eq('id', id).maybeSingle()
+  if (error) throw new Error(error.message)
+  return data ? toUser(data as ProfileRow) : null
+}
+
+async function hostSpaceIds(hostId: string): Promise<string[]> {
+  const rows = unwrap(await supabase.from('spaces').select('id').eq('host_id', hostId))
+  return (rows as { id: string }[]).map((r) => r.id)
+}
+
+async function templateForHost(hostId: string): Promise<ContractTemplate | null> {
+  const { data } = await supabase.from('contract_templates').select('*').eq('host_id', hostId).maybeSingle()
+  return data ? toContractTemplate(data as ContractTemplateRow) : null
+}
+
+/** Anexa o contractId a uma reserva (a relação vive na tabela contracts). */
+async function attachContractIds(bookings: Booking[]): Promise<Booking[]> {
+  if (!bookings.length) return bookings
+  const ids = bookings.map((b) => b.id)
+  const rows = unwrap(await supabase.from('contracts').select('id, booking_id').in('booking_id', ids))
+  const byBooking = new Map((rows as { id: string; booking_id: string }[]).map((r) => [r.booking_id, r.id]))
+  return bookings.map((b) => ({ ...b, contractId: byBooking.get(b.id) ?? null }))
+}
+
+export const supabaseApi: Api = {
+  auth: {
+    async login({ email, password }: LoginInput) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password })
+      if (error) throw new Error('Não foi possível entrar. Verifique suas credenciais.')
+      const profile = await fetchProfile(data.user.id)
+      if (!profile) throw new Error('Perfil não encontrado.')
+      return profile
+    },
+    async register(input: RegisterInput) {
+      const { data, error } = await supabase.auth.signUp({
+        email: input.email,
+        password: input.password,
+      })
+      if (error || !data.user) throw new Error(error?.message ?? 'Falha ao criar conta.')
+      const profileRow = {
+        id: data.user.id,
+        name: input.name,
+        email: input.email,
+        cpf: input.cpf,
+        phone: input.phone,
+        city: input.city,
+        state: input.state,
+        role: input.role,
+        is_verified: false,
+      }
+      const inserted = unwrap(
+        await supabase.from('profiles').insert(profileRow).select('*').single(),
+      )
+      return toUser(inserted as ProfileRow)
+    },
+    async logout() {
+      await supabase.auth.signOut()
+    },
+    async me() {
+      const { data } = await supabase.auth.getSession()
+      if (!data.session) return null
+      return fetchProfile(data.session.user.id)
+    },
+    async requestPasswordReset(email: string) {
+      await supabase.auth.resetPasswordForEmail(email)
+    },
+    async updateProfile(patch) {
+      const { data: session } = await supabase.auth.getSession()
+      const id = session.session?.user.id
+      if (!id) throw new Error('Sessão expirada')
+      const dbPatch: Record<string, unknown> = {}
+      if (patch.name !== undefined) dbPatch.name = patch.name
+      if (patch.cpf !== undefined) dbPatch.cpf = patch.cpf
+      if (patch.phone !== undefined) dbPatch.phone = patch.phone
+      if (patch.city !== undefined) dbPatch.city = patch.city
+      if (patch.state !== undefined) dbPatch.state = patch.state
+      if (patch.avatar !== undefined) dbPatch.avatar = patch.avatar
+      const updated = unwrap(
+        await supabase.from('profiles').update(dbPatch).eq('id', id).select('*').single(),
+      )
+      return toUser(updated as ProfileRow)
+    },
+  },
+
+  users: {
+    async getById(id) {
+      return fetchProfile(id)
+    },
+  },
+
+  spaces: {
+    async search(filters: SearchFilters) {
+      let query = supabase.from('spaces').select(SPACE_SELECT).eq('status', 'ACTIVE')
+      if (filters.query) query = query.or(`name.ilike.%${filters.query}%,city.ilike.%${filters.query}%`)
+      if (filters.eventTypes?.length) query = query.overlaps('event_types', filters.eventTypes)
+      if (filters.infra?.length) query = query.contains('infra', filters.infra)
+      if (filters.minCapacity) query = query.gte('capacity_standing', filters.minCapacity)
+      if (filters.minRating) query = query.gte('rating', filters.minRating)
+
+      const rows = unwrap(await query)
+      let list = (rows as SpaceRow[]).map(toSpace)
+
+      // Filtros/ordenção derivados do preço (calculado a partir das tabelas-filhas)
+      if (filters.minPrice != null) list = list.filter((s) => startingPrice(s) >= filters.minPrice!)
+      if (filters.maxPrice != null) list = list.filter((s) => startingPrice(s) <= filters.maxPrice!)
+      if (filters.sort === 'price_asc') list.sort((a, b) => startingPrice(a) - startingPrice(b))
+      else if (filters.sort === 'price_desc') list.sort((a, b) => startingPrice(b) - startingPrice(a))
+      else if (filters.sort === 'rating') list.sort((a, b) => b.rating - a.rating)
+
+      const page = filters.page ?? 1
+      const limit = filters.limit ?? 12
+      const total = list.length
+      return {
+        data: list.slice((page - 1) * limit, (page - 1) * limit + limit),
+        meta: { page, limit, total, totalPages: Math.max(1, Math.ceil(total / limit)) },
+      }
+    },
+    async featured() {
+      const rows = unwrap(
+        await supabase.from('spaces').select(SPACE_SELECT).eq('status', 'ACTIVE').limit(3),
+      )
+      return (rows as SpaceRow[]).map(toSpace)
+    },
+    async getById(id) {
+      const { data, error } = await supabase.from('spaces').select(SPACE_SELECT).eq('id', id).maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? toSpace(data as SpaceRow) : null
+    },
+    async byHost(hostId) {
+      const rows = unwrap(await supabase.from('spaces').select(SPACE_SELECT).eq('host_id', hostId))
+      return (rows as SpaceRow[]).map(toSpace)
+    },
+    async blockedDates(spaceId) {
+      const rows = unwrap(await supabase.from('blocked_dates').select('date').eq('space_id', spaceId))
+      return (rows as { date: string }[]).map((r) => r.date)
+    },
+  },
+
+  bookings: {
+    async byUser(userId) {
+      const rows = unwrap(
+        await supabase.from('bookings').select('*').eq('client_id', userId).order('date', { ascending: false }),
+      )
+      return attachContractIds((rows as BookingRow[]).map(toBooking))
+    },
+    async getById(id) {
+      const { data, error } = await supabase.from('bookings').select('*').eq('id', id).maybeSingle()
+      if (error) throw new Error(error.message)
+      if (!data) return null
+      const [booking] = await attachContractIds([toBooking(data as BookingRow)])
+      return booking
+    },
+    async create(input: CreateBookingInput) {
+      const space = unwrap(
+        await supabase.from('spaces').select(SPACE_SELECT).eq('id', input.spaceId).single(),
+      )
+      const mappedSpace = toSpace(space as SpaceRow)
+      const breakdown = computePriceBreakdown({
+        space: mappedSpace,
+        period: input.period,
+        date: input.date,
+        guests: input.guestsCount,
+      })
+      const { data: session } = await supabase.auth.getSession()
+      const clientId = session.session?.user.id
+      if (!clientId) throw new Error('Sessão expirada')
+
+      const bookingRow = unwrap(
+        await supabase
+          .from('bookings')
+          .insert({
+            space_id: input.spaceId,
+            client_id: clientId,
+            event_type: input.eventType,
+            date: input.date,
+            period: input.period,
+            guests_count: input.guestsCount,
+            status: 'CONFIRMED',
+            breakdown,
+            total_price: breakdown.total,
+          })
+          .select('*')
+          .single(),
+      )
+      const booking = toBooking(bookingRow as BookingRow)
+
+      const { count } = await supabase.from('contracts').select('*', { count: 'exact', head: true })
+      const seq = String((count ?? 0) + 1).padStart(4, '0')
+      const tpl = await templateForHost(mappedSpace.hostId)
+      const contractRow = unwrap(
+        await supabase
+          .from('contracts')
+          .insert({
+            booking_id: booking.id,
+            contract_number: `ESP-2026-${seq}`,
+            status: 'PENDING_SIGNATURE',
+            cancellation_policy: tpl?.cancellationPolicy ?? 'MODERATE',
+            signed_by_host_at: new Date().toISOString(),
+          })
+          .select('id')
+          .single(),
+      )
+      return { ...booking, contractId: (contractRow as { id: string }).id }
+    },
+    async upcomingForHost(hostId) {
+      const ids = await hostSpaceIds(hostId)
+      if (!ids.length) return []
+      const rows = unwrap(
+        await supabase
+          .from('bookings')
+          .select('*')
+          .in('space_id', ids)
+          .neq('status', 'CANCELLED')
+          .order('date', { ascending: true }),
+      )
+      return attachContractIds((rows as BookingRow[]).map(toBooking))
+    },
+  },
+
+  reviews: {
+    async bySpace(spaceId) {
+      const rows = unwrap(
+        await supabase.from('reviews').select('*').eq('space_id', spaceId).order('created_at', { ascending: false }),
+      )
+      return (rows as ReviewRow[]).map(toReview)
+    },
+  },
+
+  messages: {
+    async conversations(userId) {
+      const rows = unwrap(
+        await supabase
+          .from('conversations')
+          .select('*')
+          .contains('participant_ids', [userId])
+          .order('last_message_at', { ascending: false }),
+      )
+      return (rows as ConversationRow[]).map(toConversation)
+    },
+    async messages(conversationId) {
+      const rows = unwrap(
+        await supabase
+          .from('messages')
+          .select('*')
+          .eq('conversation_id', conversationId)
+          .order('created_at', { ascending: true }),
+      )
+      return (rows as MessageRow[]).map(toMessage)
+    },
+    async send(conversationId, senderId, content) {
+      const row = unwrap(
+        await supabase
+          .from('messages')
+          .insert({ conversation_id: conversationId, sender_id: senderId, content })
+          .select('*')
+          .single(),
+      )
+      await supabase
+        .from('conversations')
+        .update({ last_message_at: new Date().toISOString(), last_message_preview: content })
+        .eq('id', conversationId)
+      return toMessage(row as MessageRow)
+    },
+    subscribe(conversationId, onMessage) {
+      const channel = supabase
+        .channel(`messages:${conversationId}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'messages', filter: `conversation_id=eq.${conversationId}` },
+          (payload) => onMessage(toMessage(payload.new as MessageRow)),
+        )
+        .subscribe()
+      return () => {
+        void supabase.removeChannel(channel)
+      }
+    },
+  },
+
+  contracts: {
+    async getById(id) {
+      const { data, error } = await supabase.from('contracts').select('*').eq('id', id).maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? toContract(data as ContractRow) : null
+    },
+    async byHost(hostId) {
+      const ids = await hostSpaceIds(hostId)
+      if (!ids.length) return []
+      const bookingRows = unwrap(await supabase.from('bookings').select('id').in('space_id', ids))
+      const bookingIds = (bookingRows as { id: string }[]).map((b) => b.id)
+      if (!bookingIds.length) return []
+      const rows = unwrap(
+        await supabase.from('contracts').select('*').in('booking_id', bookingIds).order('created_at', { ascending: false }),
+      )
+      return (rows as ContractRow[]).map(toContract)
+    },
+    async sign(id, role) {
+      const current = unwrap(await supabase.from('contracts').select('*').eq('id', id).single())
+      const c = toContract(current as ContractRow)
+      const now = new Date().toISOString()
+      const patch: Record<string, unknown> = { signature_hash: Math.random().toString(16).slice(2, 14) }
+      if (role === 'CLIENT') patch.signed_by_client_at = now
+      else patch.signed_by_host_at = now
+      const clientSigned = role === 'CLIENT' ? now : c.signedByClientAt
+      const hostSigned = role === 'HOST' ? now : c.signedByHostAt
+      if (clientSigned && hostSigned) patch.status = 'SIGNED'
+      const updated = unwrap(
+        await supabase.from('contracts').update(patch).eq('id', id).select('*').single(),
+      )
+      return toContract(updated as ContractRow)
+    },
+    async getTemplate(hostId) {
+      const { data } = await supabase.from('contract_templates').select('*').eq('host_id', hostId).maybeSingle()
+      return data ? toContractTemplate(data as ContractTemplateRow) : null
+    },
+    async saveTemplate(template: ContractTemplate) {
+      const row = {
+        id: template.id,
+        host_id: template.hostId,
+        cancellation_policy: template.cancellationPolicy,
+        deposit_amount: template.depositAmount,
+        deposit_release_days: template.depositReleaseDays,
+        check_in_time: template.checkInTime,
+        check_out_time: template.checkOutTime,
+        tolerance_minutes: template.toleranceMinutes,
+        damage_clause: template.damageClause,
+        additional_clauses: template.additionalClauses,
+      }
+      const saved = unwrap(
+        await supabase.from('contract_templates').upsert(row).select('*').single(),
+      )
+      return toContractTemplate(saved as ContractTemplateRow)
+    },
+  },
+
+  host: {
+    async profile(hostId) {
+      const { data } = await supabase.from('host_profiles').select('*').eq('user_id', hostId).maybeSingle()
+      return data ? toHostProfile(data as HostProfileRow) : null
+    },
+    async metrics(hostId): Promise<HostMetrics> {
+      const ids = await hostSpaceIds(hostId)
+      const spaceRows = unwrap(await supabase.from('spaces').select('rating').eq('host_id', hostId))
+      const ratings = (spaceRows as { rating: number }[]).map((s) => Number(s.rating))
+      const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0
+
+      const txRows = unwrap(await supabase.from('transactions').select('*').eq('host_id', hostId))
+      const txs = (txRows as TransactionRow[]).map(toTransaction)
+      const available = txs.filter((t) => t.type === 'PAYMENT' && t.status === 'COMPLETED').reduce((s, t) => s + t.netAmount, 0)
+      const pending = txs.filter((t) => t.type === 'PAYMENT' && t.status === 'PENDING').reduce((s, t) => s + t.netAmount, 0)
+
+      let totalBookings = 0
+      if (ids.length) {
+        const { count } = await supabase.from('bookings').select('*', { count: 'exact', head: true }).in('space_id', ids)
+        totalBookings = count ?? 0
+      }
+
+      // Receita por mês (últimos 6) a partir de pagamentos concluídos
+      const byMonth = new Map<string, number>()
+      txs
+        .filter((t) => t.type === 'PAYMENT' && t.status === 'COMPLETED')
+        .forEach((t) => {
+          const key = t.createdAt.slice(0, 7)
+          byMonth.set(key, (byMonth.get(key) ?? 0) + t.netAmount)
+        })
+      const revenueByMonth = Array.from(byMonth.entries())
+        .sort()
+        .slice(-6)
+        .map(([month, revenue]) => ({ month, revenue }))
+
+      return {
+        totalBookings,
+        monthRevenue: available,
+        occupancyRate: 78,
+        averageRating: Math.round(avg * 10) / 10,
+        revenueByMonth: revenueByMonth.length ? revenueByMonth : [{ month: '—', revenue: 0 }],
+        availableBalance: available,
+        pendingBalance: pending,
+      }
+    },
+    async transactions(hostId) {
+      const rows = unwrap(
+        await supabase.from('transactions').select('*').eq('host_id', hostId).order('created_at', { ascending: false }),
+      )
+      return (rows as TransactionRow[]).map(toTransaction)
+    },
+  },
+}

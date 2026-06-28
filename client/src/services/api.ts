@@ -70,6 +70,8 @@ export interface MessageService {
   conversations(userId: string): Promise<Conversation[]>
   messages(conversationId: string): Promise<Message[]>
   send(conversationId: string, senderId: string, content: string): Promise<Message>
+  /** Assina novas mensagens da conversa (realtime). Retorna função de unsubscribe. */
+  subscribe(conversationId: string, onMessage: (message: Message) => void): () => void
 }
 
 export interface ContractService {

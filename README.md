@@ -97,10 +97,43 @@ página precisa mudar**.
 
 ---
 
-## Roadmap
+## Fase 2 — Supabase (Auth + Postgres/RLS + Storage + Realtime)
 
-- **Fase 2 — Supabase**: schema SQL + RLS por papel, Storage para fotos, Auth, Realtime no
-  chat; substituir a impl mock por uma impl Supabase atrás da mesma interface.
-- Pagamento e e-mail permanecem em stub até a definição do gateway/SMTP.
+A integração já está implementada atrás do flag `VITE_USE_SUPABASE`. Os artefatos de
+backend ficam em `supabase/`:
+
+- `supabase/migrations/0001_schema.sql` — todas as tabelas (enums via CHECK).
+- `supabase/migrations/0002_policies.sql` — RLS por papel, bucket de Storage e Realtime.
+- `supabase/seed.sql` — usuários de auth (senha `senha123`), perfis e espaços iniciais.
+
+### Como ativar
+
+1. Crie um projeto em [supabase.com](https://supabase.com).
+2. No **SQL Editor**, rode em ordem: `0001_schema.sql`, `0002_policies.sql`, depois
+   `seed.sql`. (Ou, com a Supabase CLI: `supabase link` + `supabase db push` + `supabase db
+   reset` para aplicar o seed.)
+3. Em **Authentication → Providers → Email**, desative "Confirm email" para que o cadastro
+   já entre logado (ou confirme os e-mails manualmente).
+4. Em `client/.env`:
+   ```
+   VITE_USE_SUPABASE=true
+   VITE_SUPABASE_URL=https://SEU-PROJETO.supabase.co
+   VITE_SUPABASE_ANON_KEY=sua-anon-key
+   ```
+5. `npm run dev`. Logins do seed: `maria.silva@email.com` / `roberto.lima@email.com`
+   (senha `senha123`).
+
+A troca é transparente: `services/index.ts` seleciona `supabaseApi` (em `services/supabase/`)
+em vez de `mockApi`, ambos implementando a mesma interface `Api`. O chat passa a usar
+**Supabase Realtime** (via `api.messages.subscribe`).
+
+## Próximos passos (Fase 3+)
+
+- **Persistência de espaços/fotos**: `SpaceEditor` ainda navega sem gravar; falta expor
+  `spaces.create/update` + upload no bucket `space-photos` (Storage).
+- **Pagamento (Mercado Pago split)**: a UI do anfitrião (`/anfitriao/configuracoes`) já tem
+  os campos de conexão; falta o backend criar o pagamento com `marketplace_fee` (conta
+  principal sua + repasse ao anfitrião). Requer credenciais da aplicação MP (server-side).
+- **E-mail transacional**: permanece em stub até definição de SMTP/provedor.
 
 O vídeo do hero está em `client/public/videos/hero-espacoai.mp4`.

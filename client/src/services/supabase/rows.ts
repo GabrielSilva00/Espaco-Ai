@@ -1,0 +1,190 @@
+/**
+ * Formato das linhas retornadas pelo Postgres (snake_case).
+ * Como não geramos tipos via `supabase gen types` aqui, declaramos os shapes
+ * manualmente. Os mappers (mappers.ts) convertem para o domínio camelCase.
+ */
+import type {
+  AddonPricingType,
+  BookingStatus,
+  CancellationPolicy,
+  ContractStatus,
+  EventType,
+  InfraType,
+  PriceBreakdown,
+  SpacePeriod,
+  SpaceStatus,
+  TransactionStatus,
+  TransactionType,
+  UserRole,
+} from '@/types'
+
+export interface ProfileRow {
+  id: string
+  name: string
+  email: string
+  cpf: string
+  phone: string
+  avatar: string | null
+  city: string
+  state: string
+  role: UserRole
+  is_verified: boolean
+  created_at: string
+}
+
+export interface HostProfileRow {
+  id: string
+  user_id: string
+  cpf_cnpj: string
+  bank_info: { bank: string; agency: string; account: string; personType: 'PF' | 'PJ' }
+  mp_collector_id: string | null
+  mp_email: string | null
+  bio: string
+  response_rate: number
+  response_time: string
+  is_super_host: boolean
+  member_since: string
+  event_count: number
+  contract_template_id: string | null
+}
+
+export interface SpacePhotoRow {
+  id: string
+  space_id: string
+  url: string
+  order: number
+  is_cover: boolean
+}
+
+export interface SpacePricingRow {
+  space_id: string
+  period: SpacePeriod
+  price: number
+  weekend_multiplier: number
+}
+
+export interface SpaceRuleRow {
+  id: string
+  space_id: string
+  description: string
+  is_allowed: boolean
+}
+
+export interface SpaceAddonRow {
+  id: string
+  space_id: string
+  name: string
+  pricing_type: AddonPricingType
+  price: number
+  is_mandatory: boolean
+  stock: number | null
+}
+
+export interface SpaceRow {
+  id: string
+  host_id: string
+  name: string
+  description: string
+  address: string
+  city: string
+  state: string
+  lat: number
+  lng: number
+  capacity_standing: number
+  capacity_seated: number
+  parking_spots: number
+  cleaning_fee: number
+  deposit_amount: number
+  status: SpaceStatus
+  rating: number
+  review_count: number
+  infra: InfraType[]
+  event_types: EventType[]
+  created_at: string
+  // Relações (quando incluídas no select)
+  space_photos?: SpacePhotoRow[]
+  space_pricing?: SpacePricingRow[]
+  space_rules?: SpaceRuleRow[]
+  space_addons?: SpaceAddonRow[]
+}
+
+export interface BookingRow {
+  id: string
+  space_id: string
+  client_id: string
+  event_type: EventType
+  date: string
+  period: SpacePeriod
+  guests_count: number
+  status: BookingStatus
+  breakdown: PriceBreakdown
+  total_price: number
+  created_at: string
+}
+
+export interface ContractRow {
+  id: string
+  booking_id: string
+  contract_number: string
+  status: ContractStatus
+  cancellation_policy: CancellationPolicy
+  signed_by_client_at: string | null
+  signed_by_host_at: string | null
+  signature_hash: string | null
+  created_at: string
+}
+
+export interface ContractTemplateRow {
+  id: string
+  host_id: string
+  cancellation_policy: CancellationPolicy
+  deposit_amount: number
+  deposit_release_days: number
+  check_in_time: string
+  check_out_time: string
+  tolerance_minutes: number
+  damage_clause: string
+  additional_clauses: string
+}
+
+export interface ReviewRow {
+  id: string
+  booking_id: string | null
+  space_id: string
+  user_id: string
+  author_name: string
+  author_avatar: string | null
+  rating: number
+  comment: string
+  created_at: string
+}
+
+export interface ConversationRow {
+  id: string
+  participant_ids: string[]
+  space_id: string | null
+  last_message_at: string
+  last_message_preview: string
+}
+
+export interface MessageRow {
+  id: string
+  conversation_id: string
+  sender_id: string
+  content: string
+  read_at: string | null
+  created_at: string
+}
+
+export interface TransactionRow {
+  id: string
+  booking_id: string | null
+  host_id: string
+  type: TransactionType
+  description: string
+  amount: number
+  platform_fee: number
+  net_amount: number
+  status: TransactionStatus
+  created_at: string
+}

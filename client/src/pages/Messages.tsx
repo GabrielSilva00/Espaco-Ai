@@ -119,7 +119,7 @@ function ChatPanel({
   currentUserId: string
   onBack: () => void
 }) {
-  const { messages, send } = useChat(view.conversation.id, currentUserId, view.other.id)
+  const { messages, send } = useChat(view.conversation.id, currentUserId)
   const [text, setText] = useState('')
   const endRef = useRef<HTMLDivElement>(null)
 

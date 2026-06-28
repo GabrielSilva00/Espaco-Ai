@@ -1,0 +1,184 @@
+import type {
+  Booking,
+  Contract,
+  ContractTemplate,
+  Conversation,
+  HostProfile,
+  Message,
+  Review,
+  Space,
+  Transaction,
+  User,
+} from '@/types'
+import type {
+  BookingRow,
+  ContractRow,
+  ContractTemplateRow,
+  ConversationRow,
+  HostProfileRow,
+  MessageRow,
+  ProfileRow,
+  ReviewRow,
+  SpaceRow,
+  TransactionRow,
+} from './rows'
+
+export const toUser = (r: ProfileRow): User => ({
+  id: r.id,
+  name: r.name,
+  email: r.email,
+  cpf: r.cpf,
+  phone: r.phone,
+  avatar: r.avatar,
+  city: r.city,
+  state: r.state,
+  role: r.role,
+  isVerified: r.is_verified,
+  createdAt: r.created_at,
+})
+
+export const toHostProfile = (r: HostProfileRow): HostProfile => ({
+  id: r.id,
+  userId: r.user_id,
+  cpfCnpj: r.cpf_cnpj,
+  bankInfo: r.bank_info,
+  bio: r.bio,
+  responseRate: r.response_rate,
+  responseTime: r.response_time,
+  isSuperHost: r.is_super_host,
+  memberSince: r.member_since,
+  eventCount: r.event_count,
+  contractTemplateId: r.contract_template_id,
+})
+
+export const toSpace = (r: SpaceRow): Space => ({
+  id: r.id,
+  hostId: r.host_id,
+  name: r.name,
+  description: r.description,
+  address: r.address,
+  city: r.city,
+  state: r.state,
+  lat: r.lat,
+  lng: r.lng,
+  capacityStanding: r.capacity_standing,
+  capacitySeated: r.capacity_seated,
+  parkingSpots: r.parking_spots,
+  cleaningFee: Number(r.cleaning_fee),
+  depositAmount: Number(r.deposit_amount),
+  status: r.status,
+  rating: Number(r.rating),
+  reviewCount: r.review_count,
+  infra: r.infra ?? [],
+  eventTypes: r.event_types ?? [],
+  photos: (r.space_photos ?? [])
+    .slice()
+    .sort((a, b) => a.order - b.order)
+    .map((p) => ({ id: p.id, url: p.url, order: p.order, isCover: p.is_cover })),
+  pricing: (r.space_pricing ?? []).map((p) => ({
+    period: p.period,
+    price: Number(p.price),
+    weekendMultiplier: Number(p.weekend_multiplier),
+  })),
+  rules: (r.space_rules ?? []).map((rl) => ({
+    id: rl.id,
+    description: rl.description,
+    isAllowed: rl.is_allowed,
+  })),
+  addons: (r.space_addons ?? []).map((a) => ({
+    id: a.id,
+    name: a.name,
+    pricingType: a.pricing_type,
+    price: Number(a.price),
+    isMandatory: a.is_mandatory,
+    stock: a.stock,
+  })),
+  createdAt: r.created_at,
+})
+
+export const toBooking = (r: BookingRow): Booking => ({
+  id: r.id,
+  spaceId: r.space_id,
+  clientId: r.client_id,
+  eventType: r.event_type,
+  date: r.date,
+  period: r.period,
+  guestsCount: r.guests_count,
+  status: r.status,
+  breakdown: r.breakdown,
+  totalPrice: Number(r.total_price),
+  addons: [],
+  contractId: null,
+  createdAt: r.created_at,
+})
+
+export const toContract = (r: ContractRow): Contract => ({
+  id: r.id,
+  bookingId: r.booking_id,
+  contractNumber: r.contract_number,
+  status: r.status,
+  cancellationPolicy: r.cancellation_policy,
+  signedByClientAt: r.signed_by_client_at,
+  signedByHostAt: r.signed_by_host_at,
+  signatureHash: r.signature_hash,
+  createdAt: r.created_at,
+})
+
+export const toContractTemplate = (r: ContractTemplateRow): ContractTemplate => ({
+  id: r.id,
+  hostId: r.host_id,
+  cancellationPolicy: r.cancellation_policy,
+  depositAmount: Number(r.deposit_amount),
+  depositReleaseDays: r.deposit_release_days,
+  checkInTime: r.check_in_time,
+  checkOutTime: r.check_out_time,
+  toleranceMinutes: r.tolerance_minutes,
+  damageClause: r.damage_clause,
+  additionalClauses: r.additional_clauses,
+})
+
+export const toReview = (r: ReviewRow): Review => ({
+  id: r.id,
+  bookingId: r.booking_id ?? '',
+  spaceId: r.space_id,
+  userId: r.user_id,
+  authorName: r.author_name,
+  authorAvatar: r.author_avatar,
+  rating: r.rating,
+  comment: r.comment,
+  createdAt: r.created_at,
+})
+
+export const toConversation = (r: ConversationRow): Conversation => ({
+  id: r.id,
+  participantIds: r.participant_ids,
+  spaceId: r.space_id,
+  lastMessageAt: r.last_message_at,
+  lastMessagePreview: r.last_message_preview,
+  unreadCount: 0,
+})
+
+export const toMessage = (r: MessageRow): Message => ({
+  id: r.id,
+  conversationId: r.conversation_id,
+  senderId: r.sender_id,
+  content: r.content,
+  readAt: r.read_at,
+  createdAt: r.created_at,
+})
+
+export const toTransaction = (r: TransactionRow): Transaction => ({
+  id: r.id,
+  bookingId: r.booking_id,
+  type: r.type,
+  description: r.description,
+  amount: Number(r.amount),
+  platformFee: Number(r.platform_fee),
+  netAmount: Number(r.net_amount),
+  status: r.status,
+  createdAt: r.created_at,
+})
+
+/** Template de contrato → ContractTemplate, contemplando contratos por reserva. */
+export const SPACE_SELECT =
+  '*, space_photos(*), space_pricing(*), space_rules(*), space_addons(*)'

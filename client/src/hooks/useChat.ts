@@ -2,20 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import type { Message } from '@/types'
 import { api } from '@/services'
 
-const AUTO_REPLIES = [
-  'Claro! Posso te ajudar com isso.',
-  'Ótimo, vou verificar a disponibilidade e te retorno.',
-  'Perfeito! Qualquer dúvida estou à disposição.',
-  'Posso agendar uma visita para você conhecer o espaço.',
-]
-
 /**
- * Mensagens de uma conversa com envio otimista e auto-resposta simulada.
- * Na Fase 8, o polling/auto-reply é substituído por Supabase Realtime.
+ * Mensagens de uma conversa com envio e atualização em tempo real.
+ * O realtime é fornecido pela camada de serviço (`api.messages.subscribe`):
+ * no mock é simulado com auto-resposta; no Supabase usa Realtime.
  */
-export function useChat(conversationId: string | null, currentUserId: string, hostId: string) {
+export function useChat(conversationId: string | null, currentUserId: string) {
   const [messages, setMessages] = useState<Message[]>([])
   const [loading, setLoading] = useState(false)
+
+  const append = useCallback((msg: Message) => {
+    setMessages((prev) => (prev.some((m) => m.id === msg.id) ? prev : [...prev, msg]))
+  }, [])
 
   useEffect(() => {
     if (!conversationId) {
@@ -30,25 +28,22 @@ export function useChat(conversationId: string | null, currentUserId: string, ho
         setLoading(false)
       }
     })
+    const unsubscribe = api.messages.subscribe(conversationId, (msg) => {
+      if (active) append(msg)
+    })
     return () => {
       active = false
+      unsubscribe()
     }
-  }, [conversationId])
+  }, [conversationId, append])
 
   const send = useCallback(
     async (content: string) => {
       if (!conversationId || !content.trim()) return
       const sent = await api.messages.send(conversationId, currentUserId, content.trim())
-      setMessages((prev) => [...prev, sent])
-
-      // Auto-resposta do anfitrião (simulação de realtime)
-      window.setTimeout(async () => {
-        const reply = AUTO_REPLIES[Math.floor(Math.random() * AUTO_REPLIES.length)]
-        const replyMsg = await api.messages.send(conversationId, hostId, reply)
-        setMessages((prev) => [...prev, replyMsg])
-      }, 1500)
+      append(sent)
     },
-    [conversationId, currentUserId, hostId],
+    [conversationId, currentUserId, append],
   )
 
   return { messages, loading, send }

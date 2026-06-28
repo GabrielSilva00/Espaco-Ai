@@ -27,11 +27,16 @@ completa, que é o principal portão de qualidade aqui.
 ## Arquitetura (pontos-chave)
 
 - **Camada de serviços agnóstica** é o conceito central. Páginas/hooks importam `api` de
-  `@/services` e nunca acessam dados mock diretamente. `services/api.ts` define as
-  interfaces; `services/mock/index.ts` é a implementação atual (in-memory, latência
-  simulada, sessão em `localStorage`). Para o backend real, criar `services/supabase/` com a
-  mesma interface e alternar em `services/index.ts` via `VITE_USE_SUPABASE`. **Não** vaze
-  Supabase para dentro das páginas.
+  `@/services` e nunca acessam mock nem Supabase diretamente. `services/api.ts` define as
+  interfaces; há DUAS implementações: `services/mock/` (in-memory, padrão) e
+  `services/supabase/` (real). `services/index.ts` escolhe via `VITE_USE_SUPABASE`. **Não**
+  vaze Supabase para dentro das páginas/hooks — se faltar um dado, adicione um método à
+  interface `Api` e implemente nos DOIS lados.
+- **Supabase**: schema/RLS/seed em `supabase/` (raiz). Cliente em `lib/supabase.ts`. A impl
+  mapeia linhas snake_case → domínio camelCase em `services/supabase/mappers.ts` (tipos de
+  linha em `rows.ts`). O cliente é **destipado** (sem `Database` gerado), então as queries
+  retornam `any` e são convertidas com `as <Row>` nos mappers — ao mexer, mantenha o cast e
+  o mapper alinhados ao SQL. Chat usa Realtime via `api.messages.subscribe`.
 - **Tipos de domínio** ficam em `src/types/index.ts` (fonte da verdade; espelha o schema
   Supabase futuro). Proibido `any`.
 - **Dados mock**: `src/data/mock.ts`. Para adicionar/editar espaços, reservas, etc., edite ali.
