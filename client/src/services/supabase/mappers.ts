@@ -124,6 +124,10 @@ export const toContract = (r: ContractRow): Contract => ({
   signedByHostAt: r.signed_by_host_at,
   signatureHash: r.signature_hash,
   createdAt: r.created_at,
+  hostName: r.host_name,
+  hostDoc: r.host_doc,
+  clientName: r.client_name,
+  clientDoc: r.client_doc,
 })
 
 export const toContractTemplate = (r: ContractTemplateRow): ContractTemplate => ({

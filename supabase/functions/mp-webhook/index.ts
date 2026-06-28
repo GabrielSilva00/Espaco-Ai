@@ -9,6 +9,29 @@
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { MP_API, json } from '../_shared/cors.ts'
 import { bookingConfirmationHtml, formatLongDate, sendEmail } from '../_shared/email.ts'
+import { hmacHex, safeEqual } from '../_shared/sign.ts'
+
+/**
+ * Valida a assinatura do webhook do Mercado Pago (header x-signature).
+ * Manifest: "id:<data.id>;request-id:<x-request-id>;ts:<ts>;"
+ * Se MP_WEBHOOK_SECRET não estiver definido, apenas avisa (modo dev).
+ */
+async function validSignature(req: Request, dataId: string): Promise<boolean> {
+  const secret = Deno.env.get('MP_WEBHOOK_SECRET')
+  if (!secret) {
+    console.warn('MP_WEBHOOK_SECRET não definido — assinatura do webhook NÃO validada')
+    return true
+  }
+  const xSig = req.headers.get('x-signature') ?? ''
+  const requestId = req.headers.get('x-request-id') ?? ''
+  const parts = Object.fromEntries(xSig.split(',').map((p) => p.split('=').map((s) => s.trim())))
+  const ts = parts['ts']
+  const v1 = parts['v1']
+  if (!ts || !v1) return false
+  const manifest = `id:${dataId};request-id:${requestId};ts:${ts};`
+  const expected = await hmacHex(manifest, secret)
+  return safeEqual(v1, expected)
+}
 
 const PERIOD_LABELS: Record<string, string> = {
   MORNING: 'Manhã',
@@ -26,6 +49,11 @@ Deno.serve(async (req) => {
     const paymentId = url.searchParams.get('id') ?? body?.data?.id
     const topic = url.searchParams.get('topic') ?? url.searchParams.get('type') ?? body?.type
     if (topic !== 'payment' || !paymentId) return json({ ignored: true })
+
+    // Valida a assinatura antes de processar
+    if (!(await validSignature(req, String(paymentId)))) {
+      return json({ error: 'assinatura inválida' }, 401)
+    }
 
     const payRes = await fetch(`${MP_API}/v1/payments/${paymentId}`, {
       headers: { Authorization: `Bearer ${Deno.env.get('MP_ACCESS_TOKEN')}` },

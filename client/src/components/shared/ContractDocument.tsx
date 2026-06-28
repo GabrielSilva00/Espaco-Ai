@@ -1,4 +1,4 @@
-import type { Booking, Contract, ContractTemplate, HostProfile, Space, User } from '@/types'
+import type { Booking, Contract, ContractTemplate, Space } from '@/types'
 import { CANCELLATION_POLICY_LABELS, EVENT_TYPE_LABELS, PERIOD_HOURS, PERIOD_LABELS } from '@/utils/constants'
 import { formatBRL, formatLongDate } from '@/utils/format'
 
@@ -6,8 +6,6 @@ interface ContractDocumentProps {
   contract: Contract
   booking: Booking
   space: Space
-  host: { profile: HostProfile; user: User }
-  client: User
   template: ContractTemplate | null
 }
 
@@ -22,9 +20,13 @@ const DEFAULTS = {
 }
 
 /** Documento formal de locação — usado na visualização e no preview do checkout. */
-export function ContractDocument({ contract, booking, space, host, client, template }: ContractDocumentProps) {
+export function ContractDocument({ contract, booking, space, template }: ContractDocumentProps) {
   const b = booking.breakdown
   const t = template ?? DEFAULTS
+  const hostName = contract.hostName ?? 'Anfitrião'
+  const hostDoc = contract.hostDoc ?? '—'
+  const clientName = contract.clientName ?? 'Locatário'
+  const clientDoc = contract.clientDoc ?? '—'
   return (
     <article className="contract-doc mx-auto max-w-3xl bg-white p-8 font-sans text-sm leading-relaxed text-content sm:p-12">
       <header className="border-b border-line pb-6 text-center">
@@ -34,12 +36,12 @@ export function ContractDocument({ contract, booking, space, host, client, templ
 
       <Clause n="1" title="Das Partes">
         <p>
-          <strong>LOCADOR(A):</strong> {host.user.name}, inscrito(a) sob o CPF/CNPJ{' '}
-          {host.profile.cpfCnpj}, doravante denominado(a) LOCADOR.
+          <strong>LOCADOR(A):</strong> {hostName}, inscrito(a) sob o CPF/CNPJ {hostDoc}, doravante
+          denominado(a) LOCADOR.
         </p>
         <p className="mt-2">
-          <strong>LOCATÁRIO(A):</strong> {client.name}, inscrito(a) sob o CPF {client.cpf}, e-mail{' '}
-          {client.email}, doravante denominado(a) LOCATÁRIO.
+          <strong>LOCATÁRIO(A):</strong> {clientName}, inscrito(a) sob o CPF {clientDoc}, doravante
+          denominado(a) LOCATÁRIO.
         </p>
       </Clause>
 
@@ -96,13 +98,9 @@ export function ContractDocument({ contract, booking, space, host, client, templ
       )}
 
       <div className="mt-10 grid grid-cols-2 gap-8 pt-6">
+        <Signature name={hostName} role="LOCADOR" signed={contract.signedByHostAt} />
         <Signature
-          name={host.user.name}
-          role="LOCADOR"
-          signed={contract.signedByHostAt}
-        />
-        <Signature
-          name={client.name}
+          name={clientName}
           role="LOCATÁRIO"
           signed={contract.signedByClientAt}
           hash={contract.signatureHash}

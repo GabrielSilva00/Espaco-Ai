@@ -271,6 +271,8 @@ export const mockApi: Api = {
       }
       db.bookings.push(booking)
       const seq = String(db.contracts.length + 1).padStart(4, '0')
+      const hostUser = db.users.find((u) => u.id === space.hostId)
+      const hostProfile = db.hosts.find((h) => h.userId === space.hostId)
       const contract: Contract = {
         id: contractId,
         bookingId: booking.id,
@@ -281,6 +283,10 @@ export const mockApi: Api = {
         signedByHostAt: new Date().toISOString(),
         signatureHash: null,
         createdAt: new Date().toISOString(),
+        clientName: current?.name ?? '',
+        clientDoc: current?.cpf ?? '',
+        hostName: hostUser?.name ?? '',
+        hostDoc: hostProfile?.cpfCnpj ?? '',
       }
       db.contracts.push(contract)
       return delay(clone(booking))

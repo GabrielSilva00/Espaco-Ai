@@ -33,7 +33,7 @@ export default function ContractView() {
   }
 
   const { contract } = data
-  const role: 'CLIENT' | 'HOST' = isHost && user?.id === data.host.user.id ? 'HOST' : 'CLIENT'
+  const role: 'CLIENT' | 'HOST' = isHost && user?.id === data.space.hostId ? 'HOST' : 'CLIENT'
   const alreadySigned =
     role === 'CLIENT' ? !!contract.signedByClientAt : !!contract.signedByHostAt
 
@@ -70,8 +70,6 @@ export default function ContractView() {
             contract={data.contract}
             booking={data.booking}
             space={data.space}
-            host={data.host}
-            client={data.client}
             template={data.template}
           />
         </div>

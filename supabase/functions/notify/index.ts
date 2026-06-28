@@ -40,10 +40,14 @@ Deno.serve(async (req) => {
     if (!booking) return json({ error: 'Reserva não encontrada' }, 404)
 
     const [{ data: space }, { data: client }, { data: contract }] = await Promise.all([
-      admin.from('spaces').select('name').eq('id', booking.space_id).single(),
+      admin.from('spaces').select('name, host_id').eq('id', booking.space_id).single(),
       admin.from('profiles').select('name, email').eq('id', booking.client_id).single(),
       admin.from('contracts').select('contract_number').eq('booking_id', bookingId).maybeSingle(),
     ])
+    // Só o cliente da reserva ou o anfitrião do espaço podem disparar o e-mail
+    if (booking.client_id !== userData.user.id && space?.host_id !== userData.user.id) {
+      return json({ error: 'Sem permissão' }, 403)
+    }
     if (!client?.email) return json({ error: 'Cliente sem e-mail' }, 422)
 
     await sendEmail({

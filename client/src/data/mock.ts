@@ -388,10 +388,13 @@ export const contractTemplates: ContractTemplate[] = [
   },
 ]
 
+const HOST_NAME = 'Roberto Lima'
+const HOST_DOC = '12.345.678/0001-90'
+
 export const contracts: Contract[] = [
-  { id: 'ct-1', bookingId: 'bk-1', contractNumber: 'ESP-2026-0847', status: 'SIGNED', cancellationPolicy: 'MODERATE', signedByClientAt: '2026-05-02T12:00:00Z', signedByHostAt: '2026-05-02T15:00:00Z', signatureHash: 'a1b2c3d4e5f6', createdAt: '2026-05-01T10:05:00Z' },
-  { id: 'ct-2', bookingId: 'bk-3', contractNumber: 'ESP-2026-0912', status: 'PENDING_SIGNATURE', cancellationPolicy: 'MODERATE', signedByClientAt: null, signedByHostAt: '2026-06-01T16:00:00Z', signatureHash: null, createdAt: '2026-06-01T10:05:00Z' },
-  { id: 'ct-3', bookingId: 'bk-4', contractNumber: 'ESP-2026-0631', status: 'SIGNED', cancellationPolicy: 'MODERATE', signedByClientAt: '2026-02-02T09:00:00Z', signedByHostAt: '2026-02-02T10:00:00Z', signatureHash: 'f6e5d4c3b2a1', createdAt: '2026-02-01T10:05:00Z' },
+  { id: 'ct-1', bookingId: 'bk-1', contractNumber: 'ESP-2026-0847', status: 'SIGNED', cancellationPolicy: 'MODERATE', signedByClientAt: '2026-05-02T12:00:00Z', signedByHostAt: '2026-05-02T15:00:00Z', signatureHash: 'a1b2c3d4e5f6', createdAt: '2026-05-01T10:05:00Z', hostName: HOST_NAME, hostDoc: HOST_DOC, clientName: 'Ana Santos', clientDoc: '987.654.321-00' },
+  { id: 'ct-2', bookingId: 'bk-3', contractNumber: 'ESP-2026-0912', status: 'PENDING_SIGNATURE', cancellationPolicy: 'MODERATE', signedByClientAt: null, signedByHostAt: '2026-06-01T16:00:00Z', signatureHash: null, createdAt: '2026-06-01T10:05:00Z', hostName: HOST_NAME, hostDoc: HOST_DOC, clientName: 'Ana Santos', clientDoc: '987.654.321-00' },
+  { id: 'ct-3', bookingId: 'bk-4', contractNumber: 'ESP-2026-0631', status: 'SIGNED', cancellationPolicy: 'MODERATE', signedByClientAt: '2026-02-02T09:00:00Z', signedByHostAt: '2026-02-02T10:00:00Z', signatureHash: 'f6e5d4c3b2a1', createdAt: '2026-02-01T10:05:00Z', hostName: HOST_NAME, hostDoc: HOST_DOC, clientName: 'Maria Silva', clientDoc: '123.456.789-00' },
 ]
 
 // ----------------------------------------------------------------------------

@@ -3,22 +3,20 @@ import { supabase } from './supabase'
 const MP_CLIENT_ID = import.meta.env.VITE_MP_CLIENT_ID as string | undefined
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string | undefined
 
-/** True quando há client_id do MP + URL do Supabase configurados. */
+/** True quando o Mercado Pago está habilitado no frontend. */
 export const isMercadoPagoConfigured = (): boolean => !!MP_CLIENT_ID && !!SUPABASE_URL
 
 /**
- * URL de autorização OAuth do Mercado Pago. `state` carrega o id do anfitrião
- * para o callback (Edge Function mp-oauth) saber de quem são os tokens.
+ * Inicia a conexão OAuth: pede à Edge Function `mp-oauth-start` a URL de
+ * autorização com `state` ASSINADO (amarrado ao anfitrião autenticado) e
+ * redireciona o navegador. Evita forjar o state de outro anfitrião.
  */
-export function mercadoPagoAuthUrl(hostId: string): string {
-  const params = new URLSearchParams({
-    client_id: MP_CLIENT_ID ?? '',
-    response_type: 'code',
-    platform_id: 'mp',
-    state: hostId,
-    redirect_uri: `${SUPABASE_URL}/functions/v1/mp-oauth`,
-  })
-  return `https://auth.mercadopago.com/authorization?${params.toString()}`
+export async function startMercadoPagoConnect(): Promise<void> {
+  const { data, error } = await supabase.functions.invoke('mp-oauth-start', { body: {} })
+  if (error) throw new Error(error.message)
+  const url = (data as { url?: string } | null)?.url
+  if (!url) throw new Error('URL de autorização ausente')
+  window.location.href = url
 }
 
 /**

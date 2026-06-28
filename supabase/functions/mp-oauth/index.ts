@@ -8,14 +8,22 @@
 //   APP_URL (origem do frontend), SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { MP_API } from '../_shared/cors.ts'
+import { hmacHex, safeEqual } from '../_shared/sign.ts'
 
 Deno.serve(async (req) => {
   const url = new URL(req.url)
   const code = url.searchParams.get('code')
-  const state = url.searchParams.get('state') // = host_id (id do anfitrião)
+  const state = url.searchParams.get('state') // = "<host_id>.<hmac>"
   const appUrl = Deno.env.get('APP_URL') ?? ''
 
   if (!code || !state) {
+    return Response.redirect(`${appUrl}/anfitriao/configuracoes?mp=erro`, 302)
+  }
+
+  // Valida a assinatura do state (anti-CSRF / anti-sequestro de repasse)
+  const [hostId, sig] = state.split('.')
+  const expected = await hmacHex(hostId ?? '', Deno.env.get('MP_STATE_SECRET')!)
+  if (!hostId || !sig || !safeEqual(sig, expected)) {
     return Response.redirect(`${appUrl}/anfitriao/configuracoes?mp=erro`, 302)
   }
 
@@ -45,7 +53,7 @@ Deno.serve(async (req) => {
 
   // Guarda tokens (tabela protegida) + status público no host_profiles
   await supabase.from('mp_credentials').upsert({
-    host_id: state,
+    host_id: hostId,
     mp_user_id: String(t.user_id),
     access_token: t.access_token,
     refresh_token: t.refresh_token,
@@ -59,7 +67,7 @@ Deno.serve(async (req) => {
   await supabase
     .from('host_profiles')
     .update({ mp_collector_id: String(t.user_id) })
-    .eq('user_id', state)
+    .eq('user_id', hostId)
 
   return Response.redirect(`${appUrl}/anfitriao/configuracoes?mp=connected`, 302)
 })

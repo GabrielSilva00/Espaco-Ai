@@ -34,6 +34,8 @@ Deno.serve(async (req) => {
     // Carrega reserva → espaço → anfitrião
     const { data: booking } = await admin.from('bookings').select('*').eq('id', bookingId).single()
     if (!booking) return json({ error: 'Reserva não encontrada' }, 404)
+    // Apenas o cliente da reserva pode iniciar o pagamento
+    if (booking.client_id !== userData.user.id) return json({ error: 'Sem permissão' }, 403)
     const { data: space } = await admin.from('spaces').select('name, host_id').eq('id', booking.space_id).single()
     if (!space) return json({ error: 'Espaço não encontrado' }, 404)
 

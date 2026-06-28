@@ -5,7 +5,7 @@ import { Badge, Button, Input, Skeleton } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
-import { isMercadoPagoConfigured, mercadoPagoAuthUrl } from '@/lib/payments'
+import { isMercadoPagoConfigured, startMercadoPagoConnect } from '@/lib/payments'
 import { PLATFORM_FEE_RATE } from '@/utils/constants'
 
 export default function Settings() {
@@ -23,13 +23,17 @@ export default function Settings() {
   const connected = realConfigured ? !!profile?.mpCollectorId : simConnected
   const collectorId = profile?.mpCollectorId ?? (simConnected ? '123456789' : '')
 
-  const connect = () => {
-    if (realConfigured) {
-      // OAuth real: redireciona para o Mercado Pago (volta via Edge Function mp-oauth)
-      window.location.href = mercadoPagoAuthUrl(hostId)
-    } else {
-      // Demo sem credenciais: simula a conexão
-      setSimConnected(true)
+  const [connecting, setConnecting] = useState(false)
+  const connect = async () => {
+    if (!realConfigured) {
+      setSimConnected(true) // demo sem credenciais
+      return
+    }
+    setConnecting(true)
+    try {
+      await startMercadoPagoConnect() // redireciona ao MP (state assinado)
+    } catch {
+      setConnecting(false)
     }
   }
 
@@ -84,7 +88,7 @@ export default function Settings() {
           {loading ? (
             <Skeleton className="mt-4 h-10 w-56" />
           ) : !connected ? (
-            <Button type="button" className="mt-4" onClick={connect}>
+            <Button type="button" className="mt-4" loading={connecting} onClick={() => void connect()}>
               <Link2 className="h-4 w-4" /> Conectar com Mercado Pago
             </Button>
           ) : (

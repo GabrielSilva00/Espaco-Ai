@@ -199,6 +199,11 @@ export interface Contract {
   signedByHostAt: string | null
   signatureHash: string | null
   createdAt: string
+  // Snapshot das partes (preenchido no servidor; evita ler perfis publicamente)
+  hostName?: string | null
+  hostDoc?: string | null
+  clientName?: string | null
+  clientDoc?: string | null
 }
 
 export interface Review {

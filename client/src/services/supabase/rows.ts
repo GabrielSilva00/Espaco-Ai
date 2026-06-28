@@ -132,6 +132,10 @@ export interface ContractRow {
   signed_by_host_at: string | null
   signature_hash: string | null
   created_at: string
+  host_name: string | null
+  host_doc: string | null
+  client_name: string | null
+  client_doc: string | null
 }
 
 export interface ContractTemplateRow {

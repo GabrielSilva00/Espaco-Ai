@@ -197,7 +197,14 @@ export const supabaseApi: Api = {
 
   users: {
     async getById(id) {
-      return fetchProfile(id)
+      // View segura: expõe só nome/avatar/cidade/estado (sem CPF/telefone/e-mail).
+      const { data, error } = await supabase
+        .from('public_profiles')
+        .select('*')
+        .eq('id', id)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? toUser(data as ProfileRow) : null
     },
   },
 
@@ -274,8 +281,12 @@ export const supabaseApi: Api = {
       return spaceById(id)
     },
     async uploadPhoto(file: File) {
+      const { data: session } = await supabase.auth.getSession()
+      const uid = session.session?.user.id
+      if (!uid) throw new Error('Sessão expirada')
       const ext = file.name.split('.').pop() || 'jpg'
-      const path = `${crypto.randomUUID()}.${ext}`
+      // Pasta = uid → RLS do Storage só permite gravar na própria pasta
+      const path = `${uid}/${crypto.randomUUID()}.${ext}`
       const { error } = await supabase.storage.from('space-photos').upload(path, file, {
         cacheControl: '3600',
         upsert: false,
@@ -484,7 +495,12 @@ export const supabaseApi: Api = {
 
   host: {
     async profile(hostId) {
-      const { data } = await supabase.from('host_profiles').select('*').eq('user_id', hostId).maybeSingle()
+      // View segura: bio/estatísticas (sem cpf_cnpj/bank_info/mp_email).
+      const { data } = await supabase
+        .from('public_host_profiles')
+        .select('*')
+        .eq('user_id', hostId)
+        .maybeSingle()
       return data ? toHostProfile(data as HostProfileRow) : null
     },
     async metrics(hostId): Promise<HostMetrics> {
