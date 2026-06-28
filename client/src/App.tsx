@@ -26,6 +26,8 @@ const HostSpaceEditor = lazy(() => import('@/pages/host/SpaceEditor'))
 const HostContracts = lazy(() => import('@/pages/host/Contracts'))
 const HostContractConfig = lazy(() => import('@/pages/host/ContractConfig'))
 const HostSettings = lazy(() => import('@/pages/host/Settings'))
+const PrivacyPolicy = lazy(() => import('@/pages/legal/PrivacyPolicy'))
+const TermsOfUse = lazy(() => import('@/pages/legal/TermsOfUse'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function PageFallback() {
@@ -59,6 +61,8 @@ export default function App() {
           <Route path="/espaco/:id" element={<SpaceDetail />} />
           <Route path="/seja-anfitriao" element={<HostOnboarding />} />
           <Route path="/anfitriao/:id" element={<HostPublicProfile />} />
+          <Route path="/privacidade" element={<PrivacyPolicy />} />
+          <Route path="/termos" element={<TermsOfUse />} />
 
           {/* Protegidas */}
           <Route element={<ProtectedRoute />}>

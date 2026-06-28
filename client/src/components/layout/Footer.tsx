@@ -91,7 +91,9 @@ export function Footer() {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">
           <p className="text-xs text-surface/50">
-            © {new Date().getFullYear()} EspaçoAI · Termos de uso · Política de privacidade
+            © {new Date().getFullYear()} EspaçoAI ·{' '}
+            <Link to="/termos" className="hover:text-white">Termos de uso</Link> ·{' '}
+            <Link to="/privacidade" className="hover:text-white">Política de privacidade</Link>
           </p>
           <div className="flex gap-3">
             <a href="#" aria-label="Instagram" className="text-surface/60 hover:text-white">

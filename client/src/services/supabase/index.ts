@@ -160,6 +160,8 @@ export const supabaseApi: Api = {
         state: input.state,
         role: input.role,
         is_verified: false,
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: '1.0',
       }
       const inserted = unwrap(
         await supabase.from('profiles').insert(profileRow).select('*').single(),

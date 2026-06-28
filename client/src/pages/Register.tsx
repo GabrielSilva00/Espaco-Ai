@@ -89,6 +89,17 @@ export default function Register() {
             Seus dados pessoais são tratados conforme a LGPD e utilizados exclusivamente para a
             operação do serviço. Você pode solicitar a exclusão dos seus dados a qualquer momento.
           </p>
+          <p className="pt-2">
+            Leia os documentos completos:{' '}
+            <a href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline">
+              Termos de Uso
+            </a>{' '}
+            ·{' '}
+            <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-primary underline">
+              Política de Privacidade
+            </a>
+            .
+          </p>
         </div>
       </Modal>
     </AuthLayout>

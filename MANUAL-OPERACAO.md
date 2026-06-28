@@ -40,7 +40,8 @@ Nesse modo tudo é mock (em memória). Para usar dados reais, siga para o passo 
 3. `supabase/migrations/0003_mercadopago.sql`
 4. `supabase/migrations/0004_security.sql`  ← **importante (LGPD/segurança)**
 5. `supabase/migrations/0005_rate_limit.sql`
-6. `supabase/seed.sql` (dados iniciais; senha dos usuários: `senha123`)
+6. `supabase/migrations/0006_lgpd.sql`  (registro de consentimento)
+7. `supabase/seed.sql` (dados iniciais; senha dos usuários: `senha123`)
 
 > Se preferir a CLI: `supabase link --project-ref <REF>` e `supabase db push` aplica as
 > migrations; o seed você cola no SQL Editor.
@@ -81,6 +82,7 @@ Gere uma string aleatória forte (`MP_STATE_SECRET`):
 supabase functions deploy mp-create-preference
 supabase functions deploy notify
 supabase functions deploy mp-oauth-start
+supabase functions deploy delete-account
 supabase functions deploy mp-oauth   --no-verify-jwt
 supabase functions deploy mp-webhook --no-verify-jwt
 ```
@@ -159,13 +161,18 @@ Sem essa variável, o app fica em "modo demo" (conexão simulada e checkout sem 
 
 ## 7. 🏭 LGPD — pendências operacionais (fora do código atual)
 
-O código já minimiza exposição de dados (RLS + views seguras). Ainda falta, do lado de
-operação/produto:
-- **Política de Privacidade** e **Termos** reais (hoje há textos de exemplo na UI).
-- **Exclusão de conta/dados** a pedido do titular (endpoint/processo) e **retenção** definida.
-- **Registro de consentimento** (o aceite de termos no cadastro já existe; convém persistir
-  data/versão aceita).
-- Nomear um responsável (DPO) e canal de contato para titulares.
+O código já minimiza exposição de dados (RLS + views seguras) e implementa:
+- ✅ **Páginas de Política de Privacidade e Termos** (`/privacidade`, `/termos`), linkadas no
+  rodapé e no cadastro.
+- ✅ **Exclusão de conta** em *Perfil → Segurança → Excluir conta* (anonimiza PII, apaga
+  credenciais do MP e bloqueia o login via Edge Function `delete-account`; preserva registros
+  legais como contratos).
+- ✅ **Registro de consentimento** (data/versão dos termos gravadas no cadastro).
+
+Ainda depende de você (produto/jurídico):
+- **Revisão jurídica** dos textos de Termos/Privacidade (hoje são modelos).
+- Nomear um **DPO** real e o canal de contato (hoje `privacidade@espacoai.com.br`, ajuste).
+- Definir formalmente prazos de **retenção** por tipo de dado.
 
 ---
 

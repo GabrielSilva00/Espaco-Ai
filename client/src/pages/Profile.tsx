@@ -1,7 +1,8 @@
 import { useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarX, Heart, LayoutDashboard, Sparkles } from 'lucide-react'
-import { Avatar, Button, Input, Tabs } from '@/components/ui'
+import { Avatar, Button, Input, Modal, Tabs } from '@/components/ui'
+import { deleteAccount } from '@/lib/account'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { BookingCard } from '@/components/cards/BookingCard'
 import { SpaceCard } from '@/components/cards/SpaceCard'
@@ -170,6 +171,25 @@ function DadosTab() {
 }
 
 function SegurancaTab() {
+  const navigate = useNavigate()
+  const { logout } = useAuth()
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const handleDelete = async () => {
+    setDeleting(true)
+    setError(null)
+    try {
+      await deleteAccount()
+      await logout()
+      navigate('/', { replace: true })
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível excluir a conta')
+      setDeleting(false)
+    }
+  }
+
   return (
     <div className="max-w-lg space-y-8">
       <section>
@@ -193,6 +213,34 @@ function SegurancaTab() {
           <p className="text-content-muted">São Paulo, BR · Sessão atual</p>
         </div>
       </section>
+
+      {/* Zona de perigo — exclusão de conta (LGPD) */}
+      <section className="rounded-card border border-error/30 bg-error/5 p-5">
+        <h2 className="mb-1 text-lg text-error">Excluir minha conta</h2>
+        <p className="mb-3 text-sm text-content-muted">
+          Seus dados pessoais serão anonimizados e o acesso será bloqueado. Registros exigidos por
+          lei (contratos e transações) são mantidos de forma anonimizada. Esta ação é irreversível.
+        </p>
+        <Button variant="danger" onClick={() => setConfirmOpen(true)}>
+          Excluir conta
+        </Button>
+      </section>
+
+      <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Excluir conta">
+        <p className="text-sm text-content-muted">
+          Tem certeza? Esta ação é irreversível: seus dados pessoais serão anonimizados e você não
+          poderá mais acessar esta conta.
+        </p>
+        {error && <p className="mt-3 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{error}</p>}
+        <div className="mt-5 flex justify-end gap-2">
+          <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={deleting}>
+            Cancelar
+          </Button>
+          <Button variant="danger" loading={deleting} onClick={handleDelete}>
+            Excluir definitivamente
+          </Button>
+        </div>
+      </Modal>
     </div>
   )
 }
