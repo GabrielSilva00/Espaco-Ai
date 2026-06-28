@@ -37,7 +37,7 @@ values ('cccccccc-0000-0000-0000-000000000001', '33333333-3333-3333-3333-3333333
 on conflict (id) do nothing;
 
 insert into public.host_profiles (id, user_id, cpf_cnpj, bank_info, mp_collector_id, mp_email, bio, response_rate, response_time, is_super_host, member_since, event_count, contract_template_id)
-values ('hhhhhhhh-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', '12.345.678/0001-90',
+values ('ffff0001-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', '12.345.678/0001-90',
   '{"bank":"Banco do Brasil","agency":"1234-5","account":"67890-1","personType":"PJ"}'::jsonb, null, null,
   'Especialista em espaços para eventos há mais de 8 anos.', 98, 'em até 1 hora', true, 'Janeiro de 2022', 89,
   'cccccccc-0000-0000-0000-000000000001')
