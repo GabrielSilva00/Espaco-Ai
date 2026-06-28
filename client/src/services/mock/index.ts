@@ -1,4 +1,4 @@
-import type { Api, CreateBookingInput, HostMetrics, LoginInput, RegisterInput } from '@/services/api'
+import type { Api, CreateBookingInput, HostMetrics, LoginInput, RegisterInput, SpaceInput } from '@/services/api'
 import type { Booking, Contract, ContractTemplate, Message, Space, User } from '@/types'
 import {
   blockedDates as seedBlocked,
@@ -54,6 +54,42 @@ function loadSession(): User | null {
     return JSON.parse(raw) as User
   } catch {
     return null
+  }
+}
+
+function buildSpaceFromInput(id: string, hostId: string, input: SpaceInput, prev?: Space): Space {
+  return {
+    id,
+    hostId,
+    name: input.name,
+    description: input.description,
+    address: input.address,
+    city: input.city,
+    state: input.state,
+    lat: prev?.lat ?? -23.55,
+    lng: prev?.lng ?? -46.63,
+    capacityStanding: input.capacityStanding,
+    capacitySeated: input.capacitySeated,
+    parkingSpots: input.parkingSpots,
+    cleaningFee: input.cleaningFee,
+    depositAmount: input.depositAmount,
+    status: input.status,
+    rating: prev?.rating ?? 0,
+    reviewCount: prev?.reviewCount ?? 0,
+    photos: input.photos.map((url, i) => ({ id: `${id}-p${i}`, url, order: i, isCover: i === 0 })),
+    pricing: input.pricing,
+    rules: input.rules.map((r, i) => ({ id: `${id}-r${i}`, description: r.description, isAllowed: r.isAllowed })),
+    infra: input.infra,
+    eventTypes: input.eventTypes,
+    addons: input.addons.map((a, i) => ({
+      id: `${id}-a${i}`,
+      name: a.name,
+      pricingType: a.pricingType,
+      price: a.price,
+      isMandatory: a.isMandatory,
+      stock: a.stock,
+    })),
+    createdAt: prev?.createdAt ?? new Date().toISOString(),
   }
 }
 
@@ -179,6 +215,23 @@ export const mockApi: Api = {
     },
     async blockedDates(spaceId) {
       return delay(db.blocked.filter((b) => b.spaceId === spaceId).map((b) => b.date))
+    },
+    async create(input: SpaceInput) {
+      const current = loadSession()
+      const space = buildSpaceFromInput(`sp-${Date.now()}`, current?.id ?? 'user-3', input)
+      db.spaces.push(space)
+      return delay(clone(space))
+    },
+    async update(id, input: SpaceInput) {
+      const idx = db.spaces.findIndex((s) => s.id === id)
+      if (idx < 0) throw new Error('Espaço não encontrado')
+      const updated = buildSpaceFromInput(id, db.spaces[idx].hostId, input, db.spaces[idx])
+      db.spaces[idx] = updated
+      return delay(clone(updated))
+    },
+    async uploadPhoto(file: File) {
+      // Mock: usa um object URL local para pré-visualizar a imagem escolhida.
+      return delay(URL.createObjectURL(file), 200)
     },
   },
 

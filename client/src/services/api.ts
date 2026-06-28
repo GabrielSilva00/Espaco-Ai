@@ -39,12 +39,39 @@ export interface AuthService {
   updateProfile(patch: Partial<User>): Promise<User>
 }
 
+/** Payload de criação/edição de espaço (vindo do wizard do anfitrião). */
+export interface SpaceInput {
+  name: string
+  description: string
+  address: string
+  city: string
+  state: string
+  capacityStanding: number
+  capacitySeated: number
+  parkingSpots: number
+  cleaningFee: number
+  depositAmount: number
+  status: Space['status']
+  photos: string[]
+  pricing: { period: Space['pricing'][number]['period']; price: number; weekendMultiplier: number }[]
+  rules: { description: string; isAllowed: boolean }[]
+  infra: Space['infra']
+  eventTypes: Space['eventTypes']
+  addons: { name: string; pricingType: SpaceAddonInput['pricingType']; price: number; isMandatory: boolean; stock: number | null }[]
+}
+
+type SpaceAddonInput = Space['addons'][number]
+
 export interface SpaceService {
   search(filters: SearchFilters): Promise<Paginated<Space>>
   featured(): Promise<Space[]>
   getById(id: string): Promise<Space | null>
   byHost(hostId: string): Promise<Space[]>
   blockedDates(spaceId: string): Promise<string[]>
+  create(input: SpaceInput): Promise<Space>
+  update(id: string, input: SpaceInput): Promise<Space>
+  /** Faz upload de uma foto e retorna a URL pública. */
+  uploadPhoto(file: File): Promise<string>
 }
 
 export interface CreateBookingInput {

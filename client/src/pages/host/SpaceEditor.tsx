@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Check, ImagePlus, Plus, Trash2 } from 'lucide-react'
+import { Check, ImagePlus, Loader2, Plus, Trash2 } from 'lucide-react'
 import type { EventType, InfraType, SpacePeriod, SpaceRule } from '@/types'
 import { Button, Checkbox, Input, Textarea } from '@/components/ui'
 import { LucideIcon } from '@/components/shared/LucideIcon'
 import { useAsync } from '@/hooks/useAsync'
-import { api } from '@/services'
+import { api, type SpaceInput } from '@/services'
 import {
   EVENT_TYPE_LABELS,
   INFRA_ICONS,
@@ -64,6 +64,10 @@ export default function SpaceEditor() {
   const isEdit = !!id
   const [step, setStep] = useState(0)
   const [s, setS] = useState<EditorState>(emptyState)
+  const [saving, setSaving] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const { data: existing } = useAsync(() => (id ? api.spaces.getById(id) : Promise.resolve(null)), [id])
   useEffect(() => {
@@ -96,9 +100,50 @@ export default function SpaceEditor() {
   const update = (patch: Partial<EditorState>) => setS((prev) => ({ ...prev, ...patch }))
   const last = step === STEPS.length - 1
 
-  const finish = () => {
-    // Demo: persistência real entra na Fase Supabase. Aqui apenas voltamos à lista.
-    navigate('/anfitriao/espacos')
+  const handleFiles = async (files: FileList | null) => {
+    if (!files?.length) return
+    setUploading(true)
+    setError(null)
+    try {
+      const urls = await Promise.all(Array.from(files).map((f) => api.spaces.uploadPhoto(f)))
+      setS((prev) => ({ ...prev, photos: [...prev.photos, ...urls] }))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Falha ao enviar a foto')
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  const finish = async () => {
+    setSaving(true)
+    setError(null)
+    const input: SpaceInput = {
+      name: s.name,
+      description: s.description,
+      address: s.address,
+      city: s.city,
+      state: s.state,
+      capacityStanding: s.capacityStanding,
+      capacitySeated: Math.round(s.capacityStanding * 0.7),
+      parkingSpots: 0,
+      cleaningFee: s.cleaningFee,
+      depositAmount: s.depositAmount,
+      status: 'ACTIVE',
+      photos: s.photos,
+      pricing: PERIODS.map((p) => ({ period: p, price: s.prices[p], weekendMultiplier: s.weekendMultiplier })),
+      rules: s.rules.map((r) => ({ description: r.description, isAllowed: r.isAllowed })),
+      infra: s.infra,
+      eventTypes: s.eventTypes,
+      addons: s.addons.map((a) => ({ name: a.name, pricingType: 'FLAT' as const, price: a.price, isMandatory: false, stock: null })),
+    }
+    try {
+      if (isEdit && id) await api.spaces.update(id, input)
+      else await api.spaces.create(input)
+      navigate('/anfitriao/espacos')
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Não foi possível salvar o espaço')
+      setSaving(false)
+    }
   }
 
   return (
@@ -182,16 +227,25 @@ export default function SpaceEditor() {
                 </div>
               ))}
               <button
-                onClick={() =>
-                  update({
-                    photos: [...s.photos, `https://picsum.photos/seed/${Date.now()}/600/600`],
-                  })
-                }
-                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-input border-2 border-dashed border-line text-content-muted hover:border-accent"
+                type="button"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-input border-2 border-dashed border-line text-content-muted hover:border-accent disabled:opacity-60"
               >
-                <ImagePlus className="h-6 w-6" />
-                <span className="text-xs">Adicionar</span>
+                {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}
+                <span className="text-xs">{uploading ? 'Enviando…' : 'Adicionar'}</span>
               </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  void handleFiles(e.target.files)
+                  e.target.value = ''
+                }}
+              />
             </div>
           </div>
         )}
@@ -323,13 +377,17 @@ export default function SpaceEditor() {
         )}
       </div>
 
+      {error && (
+        <p className="mt-4 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{error}</p>
+      )}
+
       {/* Navegação */}
       <div className="mt-5 flex justify-between">
-        <Button variant="secondary" onClick={() => (step === 0 ? navigate(-1) : setStep((p) => p - 1))}>
+        <Button variant="secondary" disabled={saving} onClick={() => (step === 0 ? navigate(-1) : setStep((p) => p - 1))}>
           {step === 0 ? 'Cancelar' : 'Voltar'}
         </Button>
         {last ? (
-          <Button onClick={finish}>
+          <Button onClick={finish} loading={saving}>
             <Check className="h-4 w-4" /> {isEdit ? 'Salvar alterações' : 'Publicar espaço'}
           </Button>
         ) : (

@@ -1,6 +1,13 @@
 import type { PostgrestError } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
-import type { Api, CreateBookingInput, HostMetrics, LoginInput, RegisterInput } from '@/services/api'
+import type {
+  Api,
+  CreateBookingInput,
+  HostMetrics,
+  LoginInput,
+  RegisterInput,
+  SpaceInput,
+} from '@/services/api'
 import type { Booking, ContractTemplate, SearchFilters, User } from '@/types'
 import { computePriceBreakdown, startingPrice } from '@/utils/pricing'
 import {
@@ -49,6 +56,74 @@ async function hostSpaceIds(hostId: string): Promise<string[]> {
 async function templateForHost(hostId: string): Promise<ContractTemplate | null> {
   const { data } = await supabase.from('contract_templates').select('*').eq('host_id', hostId).maybeSingle()
   return data ? toContractTemplate(data as ContractTemplateRow) : null
+}
+
+/** Insere as tabelas-filhas (fotos/preços/regras/add-ons) de um espaço. */
+async function insertSpaceChildren(spaceId: string, input: SpaceInput): Promise<void> {
+  if (input.photos.length) {
+    unwrap(
+      await supabase.from('space_photos').insert(
+        input.photos.map((url, i) => ({ space_id: spaceId, url, order: i, is_cover: i === 0 })),
+      ),
+    )
+  }
+  if (input.pricing.length) {
+    unwrap(
+      await supabase.from('space_pricing').insert(
+        input.pricing.map((p) => ({
+          space_id: spaceId,
+          period: p.period,
+          price: p.price,
+          weekend_multiplier: p.weekendMultiplier,
+        })),
+      ),
+    )
+  }
+  if (input.rules.length) {
+    unwrap(
+      await supabase.from('space_rules').insert(
+        input.rules.map((r) => ({ space_id: spaceId, description: r.description, is_allowed: r.isAllowed })),
+      ),
+    )
+  }
+  if (input.addons.length) {
+    unwrap(
+      await supabase.from('space_addons').insert(
+        input.addons.map((a) => ({
+          space_id: spaceId,
+          name: a.name,
+          pricing_type: a.pricingType,
+          price: a.price,
+          is_mandatory: a.isMandatory,
+          stock: a.stock,
+        })),
+      ),
+    )
+  }
+}
+
+function spaceRowFromInput(input: SpaceInput, hostId: string) {
+  return {
+    host_id: hostId,
+    name: input.name,
+    description: input.description,
+    address: input.address,
+    city: input.city,
+    state: input.state,
+    capacity_standing: input.capacityStanding,
+    capacity_seated: input.capacitySeated,
+    parking_spots: input.parkingSpots,
+    cleaning_fee: input.cleaningFee,
+    deposit_amount: input.depositAmount,
+    status: input.status,
+    infra: input.infra,
+    event_types: input.eventTypes,
+  }
+}
+
+async function spaceById(id: string) {
+  const data = unwrap(await supabase.from('spaces').select(SPACE_SELECT).eq('id', id).single())
+  return toSpace(data as SpaceRow)
 }
 
 /** Anexa o contractId a uma reserva (a relação vive na tabela contracts). */
@@ -171,6 +246,43 @@ export const supabaseApi: Api = {
     async blockedDates(spaceId) {
       const rows = unwrap(await supabase.from('blocked_dates').select('date').eq('space_id', spaceId))
       return (rows as { date: string }[]).map((r) => r.date)
+    },
+    async create(input: SpaceInput) {
+      const { data: session } = await supabase.auth.getSession()
+      const hostId = session.session?.user.id
+      if (!hostId) throw new Error('Sessão expirada')
+      const row = unwrap(
+        await supabase.from('spaces').insert(spaceRowFromInput(input, hostId)).select('id').single(),
+      )
+      const id = (row as { id: string }).id
+      await insertSpaceChildren(id, input)
+      return spaceById(id)
+    },
+    async update(id, input: SpaceInput) {
+      const { data: session } = await supabase.auth.getSession()
+      const hostId = session.session?.user.id
+      if (!hostId) throw new Error('Sessão expirada')
+      unwrap(await supabase.from('spaces').update(spaceRowFromInput(input, hostId)).eq('id', id).select('id'))
+      // Substitui as tabelas-filhas
+      await Promise.all([
+        supabase.from('space_photos').delete().eq('space_id', id),
+        supabase.from('space_pricing').delete().eq('space_id', id),
+        supabase.from('space_rules').delete().eq('space_id', id),
+        supabase.from('space_addons').delete().eq('space_id', id),
+      ])
+      await insertSpaceChildren(id, input)
+      return spaceById(id)
+    },
+    async uploadPhoto(file: File) {
+      const ext = file.name.split('.').pop() || 'jpg'
+      const path = `${crypto.randomUUID()}.${ext}`
+      const { error } = await supabase.storage.from('space-photos').upload(path, file, {
+        cacheControl: '3600',
+        upsert: false,
+      })
+      if (error) throw new Error(error.message)
+      const { data } = supabase.storage.from('space-photos').getPublicUrl(path)
+      return data.publicUrl
     },
   },
 

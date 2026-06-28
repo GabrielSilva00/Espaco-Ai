@@ -127,10 +127,11 @@ A troca é transparente: `services/index.ts` seleciona `supabaseApi` (em `servic
 em vez de `mockApi`, ambos implementando a mesma interface `Api`. O chat passa a usar
 **Supabase Realtime** (via `api.messages.subscribe`).
 
-## Próximos passos (Fase 3+)
+## Próximos passos (Fase 4+)
 
-- **Persistência de espaços/fotos**: `SpaceEditor` ainda navega sem gravar; falta expor
-  `spaces.create/update` + upload no bucket `space-photos` (Storage).
+- ✅ **Persistência de espaços/fotos** (Fase 3): `SpaceEditor` grava via
+  `api.spaces.create/update` e faz upload real no bucket `space-photos` (Supabase Storage);
+  no mock usa object URLs locais.
 - **Pagamento (Mercado Pago split)**: a UI do anfitrião (`/anfitriao/configuracoes`) já tem
   os campos de conexão; falta o backend criar o pagamento com `marketplace_fee` (conta
   principal sua + repasse ao anfitrião). Requer credenciais da aplicação MP (server-side).
