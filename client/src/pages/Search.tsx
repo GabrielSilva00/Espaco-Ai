@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { SlidersHorizontal, SearchX } from 'lucide-react'
+import { ChevronDown, SlidersHorizontal, SearchX } from 'lucide-react'
 import type { EventType, InfraType, SearchFilters } from '@/types'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { LucideIcon } from '@/components/shared/LucideIcon'
@@ -168,8 +168,8 @@ interface FilterPanelProps {
 
 function FilterPanel({ filters, onToggleEvent, onToggleInfra, onChange }: FilterPanelProps) {
   return (
-    <div className="space-y-6">
-      <FilterGroup title="Tipo de evento">
+    <div className="divide-y divide-line rounded-card border border-line bg-white">
+      <FilterGroup title="Tipo de evento" defaultOpen={false}>
         <div className="space-y-2">
           {ALL_EVENTS.map((type) => (
             <Checkbox
@@ -215,7 +215,7 @@ function FilterPanel({ filters, onToggleEvent, onToggleInfra, onChange }: Filter
         />
       </FilterGroup>
 
-      <FilterGroup title="Infraestrutura">
+      <FilterGroup title="Infraestrutura" defaultOpen={false}>
         <div className="space-y-2">
           {ALL_INFRA.map((type) => (
             <Checkbox
@@ -252,11 +252,30 @@ function FilterPanel({ filters, onToggleEvent, onToggleInfra, onChange }: Filter
   )
 }
 
-function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function FilterGroup({
+  title,
+  children,
+  defaultOpen = true,
+}: {
+  title: string
+  children: React.ReactNode
+  defaultOpen?: boolean
+}) {
+  const [open, setOpen] = useState(defaultOpen)
   return (
-    <div>
-      <h3 className="mb-2.5 font-sans text-sm font-semibold text-content">{title}</h3>
-      {children}
+    <div className="px-4">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between py-3.5 text-left font-sans text-sm font-semibold text-content"
+      >
+        {title}
+        <ChevronDown
+          className={`h-4 w-4 flex-shrink-0 text-content-muted transition-transform ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      {open && <div className="pb-4">{children}</div>}
     </div>
   )
 }

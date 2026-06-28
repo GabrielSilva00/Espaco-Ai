@@ -23,21 +23,22 @@ export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorP
   const periods = space.pricing.filter((p) => p.period !== 'HOURLY')
   const [period, setPeriod] = useState<SpacePeriod>(periods[0]?.period ?? 'EVENING')
   const [eventType, setEventType] = useState<EventType>(space.eventTypes[0])
-  const [guests, setGuests] = useState<number>(Math.min(50, space.capacityStanding))
+  const [guests, setGuests] = useState<number | ''>('')
 
   const breakdown = useMemo(
-    () => computePriceBreakdown({ space, period, date, guests }),
+    () => computePriceBreakdown({ space, period, date, guests: guests || 0 }),
     [space, period, date, guests],
   )
 
-  const overCapacity = guests > space.capacityStanding
+  const overCapacity = guests !== '' && guests > space.capacityStanding
+  const guestsMissing = guests === '' || guests < 1
 
   const reserve = () => {
-    if (!date) {
-      onRequestDate?.()
+    if (!date || guestsMissing || overCapacity) {
+      if (!date) onRequestDate?.()
       return
     }
-    setDraft({ space, eventType, date, period, guestsCount: guests })
+    setDraft({ space, eventType, date, period, guestsCount: guests as number })
     navigate(isAuthenticated ? '/checkout' : '/entrar', {
       state: isAuthenticated ? undefined : { from: { pathname: '/checkout' } },
     })
@@ -81,10 +82,16 @@ export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorP
           <input
             type="number"
             min={1}
+            max={space.capacityStanding}
+            required
+            placeholder={`Informe o nº de convidados (máx. ${space.capacityStanding})`}
             value={guests}
-            onChange={(e) => setGuests(Number(e.target.value))}
+            onChange={(e) => setGuests(e.target.value === '' ? '' : Number(e.target.value))}
             className="h-11 w-full rounded-input border border-line px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
           />
+          <span className="text-xs text-content-muted">
+            Capacidade máxima deste espaço: {space.capacityStanding} convidados
+          </span>
         </div>
       </div>
 
@@ -111,9 +118,12 @@ export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorP
         </p>
       </div>
 
-      <Button fullWidth size="lg" className="mt-4" onClick={reserve} disabled={overCapacity}>
+      <Button fullWidth size="lg" className="mt-4" onClick={reserve} disabled={overCapacity || guestsMissing}>
         Reservar agora
       </Button>
+      {guestsMissing && (
+        <p className="mt-2 text-center text-xs text-content-muted">Informe a quantidade de convidados para reservar.</p>
+      )}
     </div>
   )
 }

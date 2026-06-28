@@ -6,6 +6,7 @@ import {
   format,
   isBefore,
   isSameDay,
+  parseISO,
   startOfMonth,
   startOfToday,
 } from 'date-fns'
@@ -32,7 +33,7 @@ export function Calendar({
   onSelect,
   selectableStates = ['available'],
 }: CalendarProps) {
-  const [cursor, setCursor] = useState(() => startOfMonth(selected ? new Date(selected) : new Date()))
+  const [cursor, setCursor] = useState(() => startOfMonth(selected ? parseISO(selected) : new Date()))
   const today = startOfToday()
 
   const days = useMemo(() => {
@@ -81,7 +82,7 @@ export function Calendar({
           const iso = format(day, 'yyyy-MM-dd')
           const isPast = isBefore(day, today)
           const state: DayState = dayStates[iso] ?? 'available'
-          const isSelected = selected ? isSameDay(day, new Date(selected)) : false
+          const isSelected = selected ? isSameDay(day, parseISO(selected)) : false
           const canSelect = !isPast && selectableStates.includes(state)
 
           return (
