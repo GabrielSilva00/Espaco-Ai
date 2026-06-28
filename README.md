@@ -127,14 +127,54 @@ A troca é transparente: `services/index.ts` seleciona `supabaseApi` (em `servic
 em vez de `mockApi`, ambos implementando a mesma interface `Api`. O chat passa a usar
 **Supabase Realtime** (via `api.messages.subscribe`).
 
-## Próximos passos (Fase 4+)
+## Mercado Pago — split de pagamento (Fase 4)
 
-- ✅ **Persistência de espaços/fotos** (Fase 3): `SpaceEditor` grava via
-  `api.spaces.create/update` e faz upload real no bucket `space-photos` (Supabase Storage);
-  no mock usa object URLs locais.
-- **Pagamento (Mercado Pago split)**: a UI do anfitrião (`/anfitriao/configuracoes`) já tem
-  os campos de conexão; falta o backend criar o pagamento com `marketplace_fee` (conta
-  principal sua + repasse ao anfitrião). Requer credenciais da aplicação MP (server-side).
-- **E-mail transacional**: permanece em stub até definição de SMTP/provedor.
+Modelo marketplace: sua conta é a principal; o anfitrião conecta a conta dele por OAuth; ao
+pagar, o MP credita o aluguel na conta do anfitrião e repassa a sua taxa (`marketplace_fee`)
+automaticamente. Implementado via **Edge Functions** (Deno) em `supabase/functions/`:
+
+- `mp-oauth` — callback do OAuth: troca o `code` pelos tokens do vendedor e os guarda em
+  `mp_credentials` (tabela protegida, sem RLS pública).
+- `mp-create-preference` — cria a preferência (Checkout Pro) com `marketplace_fee`, usando o
+  token do anfitrião; retorna o `init_point`.
+- `mp-webhook` — recebe a notificação de pagamento, confirma a reserva e registra a transação.
+
+No frontend: `/anfitriao/configuracoes` conecta a conta (OAuth real) e o checkout redireciona
+para o MP quando configurado (senão segue no fluxo demo).
+
+### Setup
+
+1. Crie uma aplicação em [Mercado Pago Developers](https://www.mercadopago.com.br/developers)
+   → anote **Client ID**, **Client Secret** e o **Access Token** da aplicação.
+2. Rode a migration `supabase/migrations/0003_mercadopago.sql`.
+3. Deploy das functions (oauth/webhook são chamadas externamente, sem JWT):
+   ```
+   supabase functions deploy mp-create-preference
+   supabase functions deploy mp-oauth   --no-verify-jwt
+   supabase functions deploy mp-webhook --no-verify-jwt
+   ```
+4. Defina os secrets (SUPABASE_URL/ANON/SERVICE_ROLE são injetados automaticamente):
+   ```
+   supabase secrets set \
+     MP_CLIENT_ID=... MP_CLIENT_SECRET=... MP_ACCESS_TOKEN=... \
+     MP_REDIRECT_URI=https://SEU-REF.supabase.co/functions/v1/mp-oauth \
+     MP_WEBHOOK_URL=https://SEU-REF.supabase.co/functions/v1/mp-webhook \
+     APP_URL=http://localhost:5173
+   ```
+5. No painel da aplicação MP, configure a **Redirect URI** (= `MP_REDIRECT_URI`) e a
+   **URL de notificações/webhook** (= `MP_WEBHOOK_URL`).
+6. Em `client/.env`: `VITE_MP_CLIENT_ID=<seu client id>` e reinicie o dev server.
+
+Sem `VITE_MP_CLIENT_ID`, a tela de configurações usa um modo demo (conexão simulada) e o
+checkout segue direto para a confirmação.
+
+> Produção: valide a assinatura (`x-signature`) no `mp-webhook` e assine/valide o `state` do
+> OAuth. Em homologação, use credenciais de **teste** do MP.
+
+## Próximos passos
+
+- **E-mail transacional** (confirmação de reserva, contrato) — stub até definir SMTP/provedor.
+- Endurecer o webhook (validação de assinatura) e tornar a reserva `PENDING` até o pagamento
+  aprovado (hoje é criada como `CONFIRMED` para o fluxo demo).
 
 O vídeo do hero está em `client/public/videos/hero-espacoai.mp4`.

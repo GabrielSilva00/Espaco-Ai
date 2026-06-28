@@ -1,0 +1,64 @@
+// Edge Function: mp-webhook
+// Recebe notificações do Mercado Pago. Ao receber um pagamento aprovado,
+// confirma a reserva e registra a transação (com a comissão da plataforma).
+//
+// Variáveis: MP_ACCESS_TOKEN (token da SUA aplicação/marketplace),
+//            SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY
+//
+// Produção: valide a assinatura (header x-signature) do webhook do MP.
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { MP_API, json } from '../_shared/cors.ts'
+
+Deno.serve(async (req) => {
+  try {
+    const url = new URL(req.url)
+    const body = await req.json().catch(() => ({}))
+    // O MP envia o id do pagamento via query (?id=&topic=payment) ou no corpo (data.id)
+    const paymentId = url.searchParams.get('id') ?? body?.data?.id
+    const topic = url.searchParams.get('topic') ?? url.searchParams.get('type') ?? body?.type
+    if (topic !== 'payment' || !paymentId) return json({ ignored: true })
+
+    const payRes = await fetch(`${MP_API}/v1/payments/${paymentId}`, {
+      headers: { Authorization: `Bearer ${Deno.env.get('MP_ACCESS_TOKEN')}` },
+    })
+    if (!payRes.ok) return json({ error: 'payment fetch failed' }, 502)
+    const payment = await payRes.json()
+
+    const bookingId = payment.external_reference
+    if (!bookingId) return json({ ignored: 'sem external_reference' })
+
+    const admin = createClient(
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
+    )
+
+    if (payment.status === 'approved') {
+      const { data: booking } = await admin.from('bookings').select('*').eq('id', bookingId).single()
+      if (booking) {
+        await admin.from('bookings').update({ status: 'CONFIRMED' }).eq('id', bookingId)
+
+        const { data: space } = await admin.from('spaces').select('host_id, name').eq('id', booking.space_id).single()
+        const breakdown = booking.breakdown ?? {}
+        const fee = Number(breakdown.serviceFee ?? 0)
+        const amount = Number(booking.total_price)
+        if (space) {
+          // Evita duplicar transação para o mesmo pagamento
+          await admin.from('transactions').insert({
+            booking_id: bookingId,
+            host_id: space.host_id,
+            type: 'PAYMENT',
+            description: `Pagamento aprovado — ${space.name}`,
+            amount,
+            platform_fee: fee,
+            net_amount: amount - fee,
+            status: 'COMPLETED',
+          })
+        }
+      }
+    }
+
+    return json({ ok: true, status: payment.status })
+  } catch (e) {
+    return json({ error: e instanceof Error ? e.message : 'erro' }, 500)
+  }
+})

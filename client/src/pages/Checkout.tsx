@@ -11,6 +11,7 @@ import {
   PERIOD_LABELS,
 } from '@/utils/constants'
 import { api } from '@/services'
+import { createCheckoutPreference, isMercadoPagoConfigured } from '@/lib/payments'
 
 export default function Checkout() {
   const navigate = useNavigate()
@@ -46,6 +47,17 @@ export default function Checkout() {
         guestsCount: draft.guestsCount,
       })
       clearDraft()
+      // Se o Mercado Pago estiver configurado, vai para o Checkout Pro (split).
+      if (isMercadoPagoConfigured()) {
+        try {
+          const initPoint = await createCheckoutPreference(booking.id)
+          window.location.href = initPoint
+          return
+        } catch (err) {
+          // Falha ao criar preferência → segue para a confirmação (modo demo)
+          console.warn('Mercado Pago indisponível, seguindo para confirmação:', err)
+        }
+      }
       navigate(`/confirmacao/${booking.id}`, { replace: true })
     } finally {
       setSubmitting(false)

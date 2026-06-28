@@ -84,6 +84,9 @@ export interface HostProfile {
   memberSince: string
   eventCount: number
   contractTemplateId: string | null
+  /** Mercado Pago (split): preenchido quando o anfitrião conecta a conta. */
+  mpCollectorId?: string | null
+  mpEmail?: string | null
 }
 
 export interface SpacePhoto {

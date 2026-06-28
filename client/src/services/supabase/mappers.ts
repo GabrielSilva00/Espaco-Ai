@@ -49,6 +49,8 @@ export const toHostProfile = (r: HostProfileRow): HostProfile => ({
   memberSince: r.member_since,
   eventCount: r.event_count,
   contractTemplateId: r.contract_template_id,
+  mpCollectorId: r.mp_collector_id,
+  mpEmail: r.mp_email,
 })
 
 export const toSpace = (r: SpaceRow): Space => ({
