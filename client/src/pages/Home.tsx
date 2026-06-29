@@ -1,12 +1,11 @@
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarCheck, ChevronDown, PartyPopper, Search as SearchIcon } from 'lucide-react'
 import { SearchBar } from '@/components/shared/SearchBar'
-import { LucideIcon } from '@/components/shared/LucideIcon'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { SpaceCardSkeleton, Button } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
-import { EVENT_TYPE_ICONS, EVENT_TYPE_LABELS, HOME_CATEGORIES } from '@/utils/constants'
+import { EVENT_TYPE_IMAGES, EVENT_TYPE_LABELS, HOME_CATEGORIES } from '@/utils/constants'
 
 export default function Home() {
   const { data: featured, loading } = useAsync(() => api.spaces.featured(), [])
@@ -56,7 +55,14 @@ export default function Home() {
               to={`/buscar?tipo=${type}`}
               className="flex min-w-[5.25rem] flex-shrink-0 flex-col items-center justify-start gap-2 rounded-card border border-line bg-white px-2 py-4 text-center transition-colors hover:border-accent md:min-w-0 md:px-4 md:py-5"
             >
-              <LucideIcon name={EVENT_TYPE_ICONS[type]} className="h-6 w-6 flex-shrink-0 text-accent" />
+              <span className="flex h-14 w-14 flex-shrink-0 items-center justify-center rounded-full bg-surface-alt">
+                <img
+                  src={EVENT_TYPE_IMAGES[type]}
+                  alt={EVENT_TYPE_LABELS[type]}
+                  className="h-10 w-10"
+                  loading="lazy"
+                />
+              </span>
               <span className="break-words text-xs font-medium leading-tight text-content md:text-sm">
                 {EVENT_TYPE_LABELS[type]}
               </span>
