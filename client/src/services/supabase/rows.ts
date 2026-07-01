@@ -120,6 +120,8 @@ export interface BookingRow {
   breakdown: PriceBreakdown
   total_price: number
   created_at: string
+  is_manual: boolean
+  client_name: string | null
 }
 
 export interface ContractRow {

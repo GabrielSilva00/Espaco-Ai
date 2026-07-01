@@ -84,10 +84,23 @@ export interface CreateBookingInput {
   requiresPayment?: boolean
 }
 
+/** Aluguel registrado manualmente pelo anfitrião (fora da plataforma). */
+export interface CreateManualBookingInput {
+  spaceId: string
+  eventType: Booking['eventType']
+  date: string
+  period: Booking['period']
+  guestsCount: number
+  clientName: string
+  totalPrice: number
+}
+
 export interface BookingService {
   byUser(userId: string): Promise<Booking[]>
   getById(id: string): Promise<Booking | null>
   create(input: CreateBookingInput): Promise<Booking>
+  /** Registra um aluguel manual (dono do espaço). Nasce CONFIRMED e bloqueia a data. */
+  createManual(input: CreateManualBookingInput): Promise<Booking>
   upcomingForHost(hostId: string): Promise<Booking[]>
 }
 

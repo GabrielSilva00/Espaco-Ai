@@ -1,4 +1,12 @@
-import type { Api, CreateBookingInput, HostMetrics, LoginInput, RegisterInput, SpaceInput } from '@/services/api'
+import type {
+  Api,
+  CreateBookingInput,
+  CreateManualBookingInput,
+  HostMetrics,
+  LoginInput,
+  RegisterInput,
+  SpaceInput,
+} from '@/services/api'
 import type { Booking, Contract, ContractTemplate, Message, Space, User } from '@/types'
 import {
   blockedDates as seedBlocked,
@@ -214,7 +222,12 @@ export const mockApi: Api = {
       return delay(db.spaces.filter((s) => s.hostId === hostId).map(clone))
     },
     async blockedDates(spaceId) {
-      return delay(db.blocked.filter((b) => b.spaceId === spaceId).map((b) => b.date))
+      const blocked = db.blocked.filter((b) => b.spaceId === spaceId).map((b) => b.date)
+      // Aluguéis manuais também deixam a data indisponível para o público.
+      const manual = db.bookings
+        .filter((b) => b.spaceId === spaceId && b.isManual && b.status !== 'CANCELLED')
+        .map((b) => b.date)
+      return delay([...new Set([...blocked, ...manual])])
     },
     async create(input: SpaceInput) {
       const current = loadSession()
@@ -237,7 +250,8 @@ export const mockApi: Api = {
 
   bookings: {
     async byUser(userId) {
-      return delay(db.bookings.filter((b) => b.clientId === userId).map(clone))
+      // Aluguéis manuais não são "reservas do cliente" — não aparecem aqui.
+      return delay(db.bookings.filter((b) => b.clientId === userId && !b.isManual).map(clone))
     },
     async getById(id) {
       const booking = db.bookings.find((b) => b.id === id) ?? null
@@ -289,6 +303,37 @@ export const mockApi: Api = {
         hostDoc: hostProfile?.cpfCnpj ?? '',
       }
       db.contracts.push(contract)
+      return delay(clone(booking))
+    },
+    async createManual(input: CreateManualBookingInput) {
+      const space = db.spaces.find((s) => s.id === input.spaceId)
+      if (!space) throw new Error('Espaço não encontrado')
+      const total = input.totalPrice
+      const booking: Booking = {
+        id: `bk-${Date.now()}`,
+        spaceId: input.spaceId,
+        clientId: space.hostId, // sem cliente da plataforma: placeholder = anfitrião
+        eventType: input.eventType,
+        date: input.date,
+        period: input.period,
+        guestsCount: input.guestsCount,
+        status: 'CONFIRMED',
+        breakdown: {
+          base: total,
+          weekendAdjustment: 0,
+          cleaningFee: 0,
+          addonsTotal: 0,
+          serviceFee: 0,
+          total,
+        },
+        totalPrice: total,
+        addons: [],
+        contractId: null,
+        createdAt: new Date().toISOString(),
+        isManual: true,
+        clientName: input.clientName,
+      }
+      db.bookings.push(booking)
       return delay(clone(booking))
     },
     async upcomingForHost(hostId) {

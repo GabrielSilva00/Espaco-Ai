@@ -112,6 +112,8 @@ export const toBooking = (r: BookingRow): Booking => ({
   addons: [],
   contractId: null,
   createdAt: r.created_at,
+  isManual: r.is_manual ?? false,
+  clientName: r.client_name ?? null,
 })
 
 export const toContract = (r: ContractRow): Contract => ({

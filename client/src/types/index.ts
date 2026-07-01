@@ -174,6 +174,10 @@ export interface Booking {
   addons: BookingAddon[]
   contractId: string | null
   createdAt: string
+  /** true quando o anfitrião registrou um aluguel manual (fora da plataforma). */
+  isManual?: boolean
+  /** Nome do cliente offline (só em reservas manuais). */
+  clientName?: string | null
 }
 
 export interface ContractTemplate {

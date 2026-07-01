@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import type {
   Api,
   CreateBookingInput,
+  CreateManualBookingInput,
   HostMetrics,
   LoginInput,
   RegisterInput,
@@ -253,8 +254,21 @@ export const supabaseApi: Api = {
       return (rows as SpaceRow[]).map(toSpace)
     },
     async blockedDates(spaceId) {
-      const rows = unwrap(await supabase.from('blocked_dates').select('date').eq('space_id', spaceId))
-      return (rows as { date: string }[]).map((r) => r.date)
+      const [blockedRows, manualRows] = await Promise.all([
+        supabase.from('blocked_dates').select('date').eq('space_id', spaceId),
+        // Aluguéis manuais também deixam a data indisponível para o público.
+        supabase
+          .from('bookings')
+          .select('date')
+          .eq('space_id', spaceId)
+          .eq('is_manual', true)
+          .neq('status', 'CANCELLED'),
+      ])
+      const dates = [
+        ...(unwrap(blockedRows) as { date: string }[]),
+        ...(unwrap(manualRows) as { date: string }[]),
+      ].map((r) => r.date)
+      return [...new Set(dates)]
     },
     async create(input: SpaceInput) {
       const { data: session } = await supabase.auth.getSession()
@@ -364,6 +378,39 @@ export const supabaseApi: Api = {
           .single(),
       )
       return { ...booking, contractId: (contractRow as { id: string }).id }
+    },
+    async createManual(input: CreateManualBookingInput) {
+      const { data: session } = await supabase.auth.getSession()
+      const hostId = session.session?.user.id
+      if (!hostId) throw new Error('Sessão expirada')
+      const total = input.totalPrice
+      const bookingRow = unwrap(
+        await supabase
+          .from('bookings')
+          .insert({
+            space_id: input.spaceId,
+            client_id: hostId, // sem cliente da plataforma: placeholder = anfitrião
+            client_name: input.clientName,
+            event_type: input.eventType,
+            date: input.date,
+            period: input.period,
+            guests_count: input.guestsCount,
+            status: 'CONFIRMED',
+            is_manual: true,
+            total_price: total,
+            breakdown: {
+              base: total,
+              weekendAdjustment: 0,
+              cleaningFee: 0,
+              addonsTotal: 0,
+              serviceFee: 0,
+              total,
+            },
+          })
+          .select('*')
+          .single(),
+      )
+      return toBooking(bookingRow as BookingRow)
     },
     async upcomingForHost(hostId) {
       const ids = await hostSpaceIds(hostId)

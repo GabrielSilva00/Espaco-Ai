@@ -48,15 +48,15 @@ export default function Home() {
       {/* CATEGORIAS */}
       <section className="container-page py-14">
         <h2 className="text-2xl">Para cada tipo de evento</h2>
-        <div className="mt-6 flex gap-3 overflow-x-auto pb-2 no-scrollbar md:grid md:grid-cols-7 md:gap-4 md:overflow-visible">
+        <div className="mt-6 flex gap-2 overflow-x-auto pb-2 no-scrollbar md:grid md:grid-cols-7 md:gap-4 md:overflow-visible">
           {HOME_CATEGORIES.map((type) => (
             <Link
               key={type}
               to={`/buscar?tipo=${type}`}
-              className="group relative min-w-[7.5rem] flex-shrink-0 overflow-hidden rounded-card md:min-w-0"
+              className="group relative min-w-[5.5rem] flex-shrink-0 overflow-hidden rounded-card md:min-w-0"
             >
               {/* foto */}
-              <div className="aspect-[3/4]">
+              <div className="aspect-[4/5] md:aspect-[3/4]">
                 <img
                   src={EVENT_TYPE_IMAGES[type]}
                   alt={EVENT_TYPE_LABELS[type]}
@@ -65,7 +65,7 @@ export default function Home() {
                 />
               </div>
               {/* gradiente + label */}
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-3 pb-3 pt-10">
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-2 pb-2 pt-8 md:px-3 md:pb-3 md:pt-10">
                 <span className="text-xs font-semibold leading-tight text-white drop-shadow md:text-sm">
                   {EVENT_TYPE_LABELS[type]}
                 </span>
