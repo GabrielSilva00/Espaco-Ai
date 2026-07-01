@@ -53,7 +53,7 @@ export default function Home() {
             <Link
               key={type}
               to={`/buscar?tipo=${type}`}
-              className="group relative min-w-[5.5rem] flex-shrink-0 overflow-hidden rounded-card md:min-w-0"
+              className="group relative w-28 flex-shrink-0 overflow-hidden rounded-card md:w-auto"
             >
               {/* foto */}
               <div className="aspect-square md:aspect-[3/4]">
