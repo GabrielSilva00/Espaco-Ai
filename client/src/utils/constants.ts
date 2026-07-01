@@ -79,18 +79,18 @@ export const EVENT_TYPE_ICONS: Record<EventType, string> = {
   SHOW: 'Music',
 }
 
-/** Ilustração (imagem) correspondente a cada tipo de evento, usada na home. */
+/** Foto representativa de cada tipo de evento, usada nos cards da home. */
 export const EVENT_TYPE_IMAGES: Record<EventType, string> = {
-  WEDDING: '/images/event-types/wedding.svg',
-  CORPORATE: '/images/event-types/corporate.svg',
-  BIRTHDAY: '/images/event-types/birthday.svg',
-  GRADUATION: '/images/event-types/graduation.svg',
-  WORKSHOP: '/images/event-types/workshop.svg',
+  WEDDING: '/images/event-types/wedding.webp',
+  CORPORATE: '/images/event-types/corporate.webp',
+  BIRTHDAY: '/images/event-types/birthday.webp',
+  GRADUATION: '/images/event-types/graduation.webp',
+  WORKSHOP: '/images/event-types/workshop.webp',
   PHOTOSHOOT: '/images/event-types/photoshoot.svg',
   BABY_SHOWER: '/images/event-types/baby_shower.svg',
   QUINCEANERA: '/images/event-types/quinceanera.svg',
-  PARTY: '/images/event-types/party.svg',
-  SHOW: '/images/event-types/show.svg',
+  PARTY: '/images/event-types/party.webp',
+  SHOW: '/images/event-types/show.webp',
 }
 
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
@@ -128,12 +128,11 @@ export const CANCELLATION_POLICY_DAYS: Record<CancellationPolicy, number> = {
 
 /** Categorias exibidas na home (subset de eventos com destaque visual). */
 export const HOME_CATEGORIES: EventType[] = [
-  'CORPORATE',
-  'SHOW',
   'WEDDING',
+  'CORPORATE',
+  'BIRTHDAY',
   'GRADUATION',
   'WORKSHOP',
-  'BIRTHDAY',
-  'PHOTOSHOOT',
   'PARTY',
+  'SHOW',
 ]
