@@ -56,7 +56,7 @@ export default function Home() {
               className="group relative w-28 flex-shrink-0 overflow-hidden rounded-card md:w-auto"
             >
               {/* foto */}
-              <div className="aspect-square md:aspect-[3/4]">
+              <div className="aspect-[2/3] md:aspect-[3/4]">
                 <img
                   src={EVENT_TYPE_IMAGES[type]}
                   alt={EVENT_TYPE_LABELS[type]}
