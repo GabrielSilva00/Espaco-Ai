@@ -1,0 +1,14 @@
+{
+  "name": "EspaçoAI — Espaços para eventos",
+  "short_name": "EspaçoAI",
+  "description": "Encontre e reserve espaços para eventos em todo o Brasil.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#FAF6F1",
+  "theme_color": "#2C1810",
+  "icons": [
+    { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" },
+    { "src": "/apple-touch-icon.png", "type": "image/png", "sizes": "180x180" }
+  ]
+}
