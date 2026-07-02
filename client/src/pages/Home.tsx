@@ -25,14 +25,14 @@ export default function Home() {
           aria-hidden
         />
         <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-primary/40 to-primary/30" />
+        {/* Logotipo — só mobile, topo centralizado, revelado da direita para a esquerda */}
+        <img
+          src="/logo.png"
+          alt="EspaçoAI"
+          className="absolute left-1/2 top-8 z-10 h-16 w-auto -translate-x-1/2 animate-logo-reveal [filter:brightness(0)_invert(1)] md:hidden"
+        />
         <div className="container-page relative z-10 py-20">
           <div className="max-w-2xl">
-            {/* Logotipo — só mobile, revelado da direita para a esquerda */}
-            <img
-              src="/logo.png"
-              alt="EspaçoAI"
-              className="mb-6 h-10 w-auto animate-logo-reveal [filter:brightness(0)_invert(1)] md:hidden"
-            />
             <h1 className="font-display text-3xl font-semibold leading-[1.05] text-white sm:text-[3.5rem]">
               O espaço ideal para o seu evento
             </h1>

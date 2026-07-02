@@ -84,7 +84,7 @@ const config: Config = {
       },
       animation: {
         'fade-in': 'fade-in 200ms ease',
-        'logo-reveal': 'logo-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        'logo-reveal': 'logo-reveal 1600ms cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },
