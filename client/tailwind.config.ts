@@ -76,9 +76,15 @@ const config: Config = {
           from: { opacity: '0' },
           to: { opacity: '1' },
         },
+        // Revela o elemento da direita para a esquerda (wipe do logotipo no hero)
+        'logo-reveal': {
+          from: { clipPath: 'inset(0 0 0 100%)', opacity: '0' },
+          to: { clipPath: 'inset(0 0 0 0)', opacity: '1' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 200ms ease',
+        'logo-reveal': 'logo-reveal 900ms cubic-bezier(0.22, 1, 0.36, 1) both',
       },
     },
   },

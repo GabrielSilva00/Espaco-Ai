@@ -27,14 +27,21 @@ export default function Home() {
         <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-primary/40 to-primary/30" />
         <div className="container-page relative z-10 py-20">
           <div className="max-w-2xl">
-            <h1 className="font-display text-4xl font-semibold leading-[1.05] text-white sm:text-[3.5rem]">
+            {/* Logotipo — só mobile, revelado da direita para a esquerda */}
+            <img
+              src="/logo.png"
+              alt="EspaçoAI"
+              className="mb-6 h-10 w-auto animate-logo-reveal [filter:brightness(0)_invert(1)] md:hidden"
+            />
+            <h1 className="font-display text-3xl font-semibold leading-[1.05] text-white sm:text-[3.5rem]">
               O espaço ideal para o seu evento
             </h1>
-            <p className="mt-4 max-w-lg text-lg text-white/85">
+            <p className="mt-3 max-w-lg text-base text-white/85 sm:mt-4 sm:text-lg">
               Encontre e reserve espaços para eventos, shows e produções em todo o Brasil.
             </p>
           </div>
-          <div className="mt-8 max-w-3xl">
+          {/* Busca — oculta no mobile (a aba "Buscar" cobre esse fluxo) */}
+          <div className="mt-8 hidden max-w-3xl md:block">
             <SearchBar variant="hero" />
           </div>
         </div>
