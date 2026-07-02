@@ -76,15 +76,15 @@ const config: Config = {
           from: { opacity: '0' },
           to: { opacity: '1' },
         },
-        // Revela o elemento da direita para a esquerda (wipe do logotipo no hero)
+        // Revela o logotipo da esquerda para a direita, tipo máquina de escrever
         'logo-reveal': {
-          from: { clipPath: 'inset(0 0 0 100%)', opacity: '0' },
-          to: { clipPath: 'inset(0 0 0 0)', opacity: '1' },
+          from: { clipPath: 'inset(0 100% 0 0)' },
+          to: { clipPath: 'inset(0 0 0 0)' },
         },
       },
       animation: {
         'fade-in': 'fade-in 200ms ease',
-        'logo-reveal': 'logo-reveal 1600ms cubic-bezier(0.22, 1, 0.36, 1) both',
+        'logo-reveal': 'logo-reveal 1400ms steps(18, end) both',
       },
     },
   },
