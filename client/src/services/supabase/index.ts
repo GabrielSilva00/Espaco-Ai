@@ -231,6 +231,14 @@ export const supabaseApi: Api = {
       if (filters.sort === 'price_asc') list.sort((a, b) => startingPrice(a) - startingPrice(b))
       else if (filters.sort === 'price_desc') list.sort((a, b) => startingPrice(b) - startingPrice(a))
       else if (filters.sort === 'rating') list.sort((a, b) => b.rating - a.rating)
+      else {
+        // Relevância padrão: espaços mais alugados e acessados primeiro
+        list.sort((a, b) => {
+          const scoreA = a.bookingCount * 3 + a.viewCount * 0.01 + a.rating * 10
+          const scoreB = b.bookingCount * 3 + b.viewCount * 0.01 + b.rating * 10
+          return scoreB - scoreA
+        })
+      }
 
       const page = filters.page ?? 1
       const limit = filters.limit ?? 12
@@ -241,8 +249,14 @@ export const supabaseApi: Api = {
       }
     },
     async featured() {
+      // Espaços mais populares primeiro (por reservas e acessos)
       const rows = unwrap(
-        await supabase.from('spaces').select(SPACE_SELECT).eq('status', 'ACTIVE').limit(3),
+        await supabase
+          .from('spaces')
+          .select(SPACE_SELECT)
+          .eq('status', 'ACTIVE')
+          .order('booking_count', { ascending: false })
+          .limit(3),
       )
       return (rows as SpaceRow[]).map(toSpace)
     },

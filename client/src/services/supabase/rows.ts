@@ -102,6 +102,8 @@ export interface SpaceRow {
   infra: InfraType[]
   event_types: EventType[]
   allows_multi_day: boolean | null
+  booking_count: number
+  view_count: number
   created_at: string
   // Relações (quando incluídas no select)
   space_photos?: SpacePhotoRow[]

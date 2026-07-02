@@ -146,6 +146,10 @@ export interface Space {
   addons: SpaceAddon[]
   /** Permite reservar mais de um dia num único aluguel (intervalo de datas). */
   allowsMultiDay?: boolean
+  /** Total de reservas confirmadas (incrementado a cada booking). */
+  bookingCount: number
+  /** Total de visualizações da página do espaço. */
+  viewCount: number
   createdAt: string
 }
 

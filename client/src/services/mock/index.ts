@@ -100,6 +100,8 @@ function buildSpaceFromInput(id: string, hostId: string, input: SpaceInput, prev
       stock: a.stock,
     })),
     allowsMultiDay: input.allowsMultiDay,
+    bookingCount: prev?.bookingCount ?? 0,
+    viewCount: prev?.viewCount ?? 0,
     createdAt: prev?.createdAt ?? new Date().toISOString(),
   }
 }
@@ -200,6 +202,13 @@ export const mockApi: Api = {
           list = [...list].sort((a, b) => b.rating - a.rating)
           break
         default:
+          // Relevância: espaços mais alugados e acessados primeiro
+          // Score = bookingCount * 3 + viewCount * 0.01 + rating * 10
+          list = [...list].sort((a, b) => {
+            const scoreA = a.bookingCount * 3 + a.viewCount * 0.01 + a.rating * 10
+            const scoreB = b.bookingCount * 3 + b.viewCount * 0.01 + b.rating * 10
+            return scoreB - scoreA
+          })
           break
       }
 
@@ -215,10 +224,19 @@ export const mockApi: Api = {
       })
     },
     async featured() {
-      return delay(db.spaces.filter((s) => s.status === 'ACTIVE').slice(0, 3).map(clone))
+      // Retorna os 3 espaços mais populares (por aluguéis + acessos)
+      const active = db.spaces.filter((s) => s.status === 'ACTIVE')
+      const sorted = [...active].sort((a, b) => {
+        const scoreA = a.bookingCount * 3 + a.viewCount * 0.01 + a.rating * 10
+        const scoreB = b.bookingCount * 3 + b.viewCount * 0.01 + b.rating * 10
+        return scoreB - scoreA
+      })
+      return delay(sorted.slice(0, 3).map(clone))
     },
     async getById(id) {
       const space = db.spaces.find((s) => s.id === id) ?? null
+      // Incrementa viewCount (simula rastreamento de acessos)
+      if (space) space.viewCount += 1
       return delay(space ? clone(space) : null)
     },
     async byHost(hostId) {
@@ -288,6 +306,8 @@ export const mockApi: Api = {
         createdAt: new Date().toISOString(),
       }
       db.bookings.push(booking)
+      // Incrementa o contador de reservas do espaço (ranking de popularidade)
+      space.bookingCount += 1
       const seq = String(db.contracts.length + 1).padStart(4, '0')
       const hostUser = db.users.find((u) => u.id === space.hostId)
       const hostProfile = db.hosts.find((h) => h.userId === space.hostId)

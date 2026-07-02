@@ -159,6 +159,8 @@ export const spaces: Space[] = [
       { id: 'a3', name: 'Segurança (por profissional)', pricingType: 'PER_UNIT', price: 350, isMandatory: false, stock: 6 },
     ],
     allowsMultiDay: true,
+    bookingCount: 89,
+    viewCount: 3200,
     createdAt: '2022-02-01T10:00:00Z',
   },
   {
@@ -190,6 +192,8 @@ export const spaces: Space[] = [
       { id: 'a2', name: 'Aluguel de mesas e cadeiras', pricingType: 'PER_GUEST', price: 12, isMandatory: false, stock: null },
     ],
     allowsMultiDay: true,
+    bookingCount: 12,
+    viewCount: 480,
     createdAt: '2022-05-10T10:00:00Z',
   },
   {
@@ -220,6 +224,8 @@ export const spaces: Space[] = [
       { id: 'a1', name: 'Decoração floral do campo', pricingType: 'FLAT', price: 3500, isMandatory: false, stock: null },
       { id: 'a2', name: 'Transfer de convidados (van)', pricingType: 'PER_UNIT', price: 800, isMandatory: false, stock: 4 },
     ],
+    bookingCount: 45,
+    viewCount: 1850,
     createdAt: '2022-08-22T10:00:00Z',
   },
   {
@@ -250,6 +256,8 @@ export const spaces: Space[] = [
       { id: 'a1', name: 'Kit iluminação fotográfica', pricingType: 'FLAT', price: 400, isMandatory: false, stock: null },
       { id: 'a2', name: 'Coffee break (por pessoa)', pricingType: 'PER_GUEST', price: 35, isMandatory: false, stock: null },
     ],
+    bookingCount: 67,
+    viewCount: 2400,
     createdAt: '2023-01-18T10:00:00Z',
   },
   {
@@ -279,6 +287,8 @@ export const spaces: Space[] = [
     addons: [
       { id: 'a1', name: 'Estrutura de tenda para praia', pricingType: 'FLAT', price: 2200, isMandatory: false, stock: null },
     ],
+    bookingCount: 34,
+    viewCount: 1200,
     createdAt: '2023-04-09T10:00:00Z',
   },
   {
@@ -309,6 +319,8 @@ export const spaces: Space[] = [
       { id: 'a1', name: 'Bartender e open bar (por pessoa)', pricingType: 'PER_GUEST', price: 75, isMandatory: false, stock: null },
       { id: 'a2', name: 'DJ residente', pricingType: 'FLAT', price: 1500, isMandatory: false, stock: null },
     ],
+    bookingCount: 23,
+    viewCount: 920,
     createdAt: '2023-09-30T10:00:00Z',
   },
 ]

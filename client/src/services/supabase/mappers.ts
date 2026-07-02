@@ -96,6 +96,8 @@ export const toSpace = (r: SpaceRow): Space => ({
     stock: a.stock,
   })),
   allowsMultiDay: r.allows_multi_day ?? false,
+  bookingCount: r.booking_count ?? 0,
+  viewCount: r.view_count ?? 0,
   createdAt: r.created_at,
 })
 
