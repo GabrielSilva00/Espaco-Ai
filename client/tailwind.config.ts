@@ -76,15 +76,17 @@ const config: Config = {
           from: { opacity: '0' },
           to: { opacity: '1' },
         },
-        // Revela o logotipo da esquerda para a direita, tipo máquina de escrever
+        // "Digita" o logotipo da esquerda para a direita e mantém, repetindo a cada 8s.
+        // O trecho de digitação (~2,4s) ocupa 0→30% do ciclo; o resto segura o logo completo.
         'logo-reveal': {
-          from: { clipPath: 'inset(0 100% 0 0)' },
-          to: { clipPath: 'inset(0 0 0 0)' },
+          '0%': { clipPath: 'inset(0 100% 0 0)' },
+          '30%': { clipPath: 'inset(0 0 0 0)' },
+          '100%': { clipPath: 'inset(0 0 0 0)' },
         },
       },
       animation: {
         'fade-in': 'fade-in 200ms ease',
-        'logo-reveal': 'logo-reveal 1400ms steps(18, end) both',
+        'logo-reveal': 'logo-reveal 8s steps(20, end) infinite',
       },
     },
   },
