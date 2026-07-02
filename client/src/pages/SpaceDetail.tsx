@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Pagination } from 'swiper/modules'
-import { Check, ChevronRight, Grid3x3, MapPin, MessageCircle, X } from 'lucide-react'
+import { Check, ChevronRight, Grid3x3, MapPin, MessageCircle, Share2, X } from 'lucide-react'
 import type { DayState } from '@/components/shared/Calendar'
 import { Calendar } from '@/components/shared/Calendar'
 import { PriceCalculator } from '@/components/shared/PriceCalculator'
@@ -29,6 +29,8 @@ export default function SpaceDetail() {
   const [endDate, setEndDate] = useState<string | null>(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [reviewLimit, setReviewLimit] = useState(4)
+  const [shareOpen, setShareOpen] = useState(false)
+  const [shareCopied, setShareCopied] = useState(false)
 
   const { data, loading } = useAsync(
     async () => {
@@ -116,7 +118,107 @@ export default function SpaceDetail() {
       <div className="mt-8 flex flex-col gap-10 lg:flex-row">
         {/* Conteúdo principal */}
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl sm:text-3xl">{space.name}</h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-2xl sm:text-3xl">{space.name}</h1>
+            <div className="relative flex-shrink-0">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setShareOpen((o) => !o)}
+                aria-label="Compartilhar espaço"
+              >
+                <Share2 className="h-4 w-4" />
+                <span className="hidden sm:inline">Compartilhar</span>
+              </Button>
+
+              {/* Dropdown de compartilhamento */}
+              {shareOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setShareOpen(false)} />
+                  <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-card border border-line bg-white p-4 shadow-lift">
+                    <p className="text-sm font-medium">Compartilhar este espaço</p>
+                    <p className="mt-1 text-xs text-content-muted">
+                      Envie o link para seus clientes reservarem direto pelo site.
+                    </p>
+
+                    <div className="mt-3 flex items-center gap-2">
+                      <input
+                        readOnly
+                        value={`${window.location.origin}/espaco/${space.id}`}
+                        className="flex-1 truncate rounded-input border border-line bg-surface px-3 py-2 text-xs"
+                      />
+                      <Button
+                        size="sm"
+                        onClick={async () => {
+                          const url = `${window.location.origin}/espaco/${space.id}`
+                          try {
+                            await navigator.clipboard.writeText(url)
+                          } catch {
+                            const input = document.createElement('input')
+                            input.value = url
+                            document.body.appendChild(input)
+                            input.select()
+                            document.execCommand('copy')
+                            document.body.removeChild(input)
+                          }
+                          setShareCopied(true)
+                          setTimeout(() => setShareCopied(false), 2500)
+                        }}
+                      >
+                        {shareCopied ? (
+                          <><Check className="h-3.5 w-3.5" /> Copiado</>
+                        ) : (
+                          'Copiar'
+                        )}
+                      </Button>
+                    </div>
+
+                    <div className="mt-3 flex gap-2">
+                      <a
+                        href={`https://wa.me/?text=${encodeURIComponent(
+                          `Confira este espaço para eventos: ${space.name}\n${window.location.origin}/espaco/${space.id}`,
+                        )}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="flex-1"
+                      >
+                        <Button variant="secondary" size="sm" className="w-full text-xs">
+                          WhatsApp
+                        </Button>
+                      </a>
+                      <a
+                        href={`mailto:?subject=${encodeURIComponent(`Espaço para eventos: ${space.name}`)}&body=${encodeURIComponent(
+                          `Olá!\n\nConfira este espaço para eventos:\n${space.name}\n${window.location.origin}/espaco/${space.id}`,
+                        )}`}
+                        className="flex-1"
+                      >
+                        <Button variant="secondary" size="sm" className="w-full text-xs">
+                          E-mail
+                        </Button>
+                      </a>
+                      {typeof navigator.share === 'function' && (
+                        <Button
+                          variant="secondary"
+                          size="sm"
+                          className="flex-1 text-xs"
+                          onClick={() => {
+                            void navigator.share({
+                              title: space.name,
+                              text: `Confira este espaço para eventos: ${space.name}`,
+                              url: `${window.location.origin}/espaco/${space.id}`,
+                            })
+                            setShareOpen(false)
+                          }}
+                        >
+                          Mais…
+                        </Button>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
+            </div>
+          </div>
           <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-content-muted">
             <span className="flex items-center gap-1">
               <MapPin className="h-4 w-4" />

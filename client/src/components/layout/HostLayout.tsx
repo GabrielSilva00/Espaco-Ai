@@ -4,6 +4,7 @@ import {
   CalendarDays,
   FileText,
   LayoutDashboard,
+  Link as LinkIcon,
   Wallet,
   Settings as SettingsIcon,
   Building2,
@@ -22,6 +23,7 @@ const menu = [
   { to: '/anfitriao/financeiro', label: 'Financeiro', icon: Wallet },
   { to: '/anfitriao/espacos', label: 'Meus espaços', icon: Building2 },
   { to: '/anfitriao/contratos', label: 'Contratos', icon: FileText },
+  { to: '/anfitriao/link-pagamento', label: 'Link de Pagamento', icon: LinkIcon },
   { to: '/anfitriao/configuracoes', label: 'Configurações', icon: SettingsIcon },
 ]
 

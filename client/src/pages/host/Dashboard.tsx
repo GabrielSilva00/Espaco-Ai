@@ -1,5 +1,17 @@
 import { useState } from 'react'
-import { CalendarDays, Star, TrendingUp, Users } from 'lucide-react'
+import { Link } from 'react-router-dom'
+import {
+  CalendarDays,
+  ChevronRight,
+  FileText,
+  Link as LinkIcon,
+  Megaphone,
+  Share2,
+  Shield,
+  Star,
+  TrendingUp,
+  Users,
+} from 'lucide-react'
 import {
   Area,
   AreaChart,
@@ -112,6 +124,92 @@ export default function Dashboard() {
         spaceName={selected?.space?.name}
         clientName={selected?.client?.name}
       />
+
+      {/* Maximize suas reservas — vantagens de trazer clientes para o site */}
+      <section className="mt-8">
+        <h2 className="text-xl">Maximize suas reservas</h2>
+        <p className="mt-1 text-sm text-content-muted">
+          Traga seus clientes para o EspaçoAI e ganhe mais com cada evento.
+        </p>
+
+        <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <AdvantageCard
+            icon={<Shield className="h-5 w-5" />}
+            title="Pagamento garantido"
+            description="O valor é processado pelo Mercado Pago antes do evento. Sem risco de calote ou cancelamento sem aviso."
+          />
+          <AdvantageCard
+            icon={<FileText className="h-5 w-5" />}
+            title="Contrato digital automático"
+            description="Contrato gerado na hora com dados da reserva, assinatura eletrônica e validade jurídica. Zero burocracia."
+          />
+          <AdvantageCard
+            icon={<Star className="h-5 w-5" />}
+            title="Avaliações verificadas"
+            description="Clientes que reservam pelo site podem avaliar seu espaço. Mais avaliações = mais confiança = mais reservas."
+          />
+          <AdvantageCard
+            icon={<TrendingUp className="h-5 w-5" />}
+            title="Ranking de busca"
+            description="Espaços com mais reservas pelo site ficam melhor posicionados nas buscas. Cada reserva conta pontos."
+          />
+        </div>
+
+        {/* CTAs de ação */}
+        <div className="mt-6 grid gap-4 sm:grid-cols-2">
+          <div className="flex items-center gap-4 rounded-card border border-line bg-white p-5">
+            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+              <LinkIcon className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Link de pagamento</p>
+              <p className="text-sm text-content-muted">
+                Cliente veio por fora? Gere um link e ele paga pelo site com segurança.
+              </p>
+            </div>
+            <Link to="/anfitriao/link-pagamento">
+              <Button variant="secondary" size="sm">
+                Gerar <ChevronRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+
+          <div className="flex items-center gap-4 rounded-card border border-line bg-white p-5">
+            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+              <Share2 className="h-5 w-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-medium">Compartilhe seu espaço</p>
+              <p className="text-sm text-content-muted">
+                Divulgue o link do seu espaço para clientes reservarem direto pelo site.
+              </p>
+            </div>
+            <Link to="/anfitriao/espacos">
+              <Button variant="secondary" size="sm">
+                Ver espaços <ChevronRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+
+        {/* Dica educacional */}
+        <div className="mt-4 rounded-card border border-accent/20 bg-accent/5 p-5">
+          <div className="flex items-start gap-3">
+            <Megaphone className="mt-0.5 h-5 w-5 flex-shrink-0 text-accent" />
+            <div>
+              <p className="font-medium text-content">
+                Dica: cadastro e publicação são 100% gratuitos
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-content-muted">
+                Você só paga a taxa de 12% quando efetivamente alugar seu espaço por aqui.
+                Sem mensalidade, sem taxa de publicação, sem surpresas.
+                Quanto mais reservas pelo site, maior sua visibilidade e suas chances de
+                receber novos clientes organicamente.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
@@ -175,6 +273,26 @@ function BookingRow({
           </Button>
         </div>
       )}
+    </div>
+  )
+}
+
+function AdvantageCard({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ReactNode
+  title: string
+  description: string
+}) {
+  return (
+    <div className="rounded-card border border-line bg-white p-4">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent">
+        {icon}
+      </span>
+      <p className="mt-3 text-sm font-medium">{title}</p>
+      <p className="mt-1 text-xs leading-relaxed text-content-muted">{description}</p>
     </div>
   )
 }

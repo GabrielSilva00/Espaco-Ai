@@ -28,6 +28,7 @@ const HostContracts = lazy(() => import('@/pages/host/Contracts'))
 const HostContractConfig = lazy(() => import('@/pages/host/ContractConfig'))
 const HostSettings = lazy(() => import('@/pages/host/Settings'))
 const AdminContactSettings = lazy(() => import('@/pages/admin/ContactSettings'))
+const HostPaymentLink = lazy(() => import('@/pages/host/PaymentLink'))
 const PrivacyPolicy = lazy(() => import('@/pages/legal/PrivacyPolicy'))
 const TermsOfUse = lazy(() => import('@/pages/legal/TermsOfUse'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
@@ -90,6 +91,7 @@ export default function App() {
             <Route path="/anfitriao/espacos/:id/editar" element={<HostSpaceEditor />} />
             <Route path="/anfitriao/contratos" element={<HostContracts />} />
             <Route path="/anfitriao/contrato-modelo" element={<HostContractConfig />} />
+            <Route path="/anfitriao/link-pagamento" element={<HostPaymentLink />} />
             <Route path="/anfitriao/configuracoes" element={<HostSettings />} />
           </Route>
         </Route>

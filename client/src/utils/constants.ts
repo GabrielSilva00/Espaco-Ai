@@ -8,8 +8,8 @@ import type {
   SpacePeriod,
 } from '@/types'
 
-/** Taxa de serviço da plataforma (comissão), aplicada sobre o subtotal. */
-export const PLATFORM_FEE_RATE = 0.05
+/** Taxa de serviço da plataforma (comissão de 12%), aplicada sobre o subtotal. */
+export const PLATFORM_FEE_RATE = 0.12
 
 export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   WEDDING: 'Casamento',
