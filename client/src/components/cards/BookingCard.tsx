@@ -5,7 +5,7 @@ import { Button, Img } from '@/components/ui'
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES, EVENT_TYPE_LABELS, PERIOD_LABELS } from '@/utils/constants'
 import { formatBRL, formatLongDate } from '@/utils/format'
 
-export function BookingCard({ booking, space }: { booking: Booking; space: Space }) {
+export function BookingCard({ booking, space, onDetails }: { booking: Booking; space: Space; onDetails?: () => void }) {
   return (
     <div className="flex flex-col gap-4 rounded-card border border-line bg-white p-4 sm:flex-row">
       <Link to={`/espaco/${space.id}`} className="block sm:w-40 sm:flex-shrink-0">
@@ -42,6 +42,9 @@ export function BookingCard({ booking, space }: { booking: Booking; space: Space
         <div className="mt-3 flex items-center justify-between gap-2">
           <span className="font-display text-lg font-semibold">{formatBRL(booking.totalPrice)}</span>
           <div className="flex gap-2">
+            {onDetails && (
+              <Button variant="secondary" size="sm" onClick={onDetails}>Detalhes</Button>
+            )}
             {booking.contractId && (
               <Link to={`/contrato/${booking.contractId}`}>
                 <Button variant="secondary" size="sm">Ver contrato</Button>

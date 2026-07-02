@@ -56,8 +56,17 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
 
       <Clause n="3" title="Da Data e do Período">
         <p>
-          O evento ocorrerá em <strong>{formatLongDate(booking.date)}</strong>, no período{' '}
-          <strong>{PERIOD_LABELS[booking.period]}</strong> ({PERIOD_HOURS[booking.period]}), com{' '}
+          {booking.endDate && booking.endDate !== booking.date ? (
+            <>
+              O evento ocorrerá de <strong>{formatLongDate(booking.date)}</strong> a{' '}
+              <strong>{formatLongDate(booking.endDate)}</strong>
+            </>
+          ) : (
+            <>
+              O evento ocorrerá em <strong>{formatLongDate(booking.date)}</strong>
+            </>
+          )}
+          , no período <strong>{PERIOD_LABELS[booking.period]}</strong> ({PERIOD_HOURS[booking.period]}), com{' '}
           {booking.guestsCount} convidados previstos. Tolerância de {t.toleranceMinutes}{' '}
           minutos. Horário de entrada às {t.checkInTime} e saída até {t.checkOutTime}.
         </p>

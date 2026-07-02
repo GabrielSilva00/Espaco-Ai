@@ -7,6 +7,7 @@ import type {
   HostProfile,
   Message,
   Review,
+  SiteContact,
   Space,
   Transaction,
   User,
@@ -61,6 +62,19 @@ export const users: User[] = [
     isVerified: true,
     createdAt: '2022-01-15T10:00:00Z',
   },
+  {
+    id: 'user-dev',
+    name: 'Desenvolvedor',
+    email: 'dev@espacoai.com.br',
+    cpf: '000.000.000-00',
+    phone: '(11) 90000-0000',
+    avatar: null,
+    city: 'São Paulo',
+    state: 'SP',
+    role: 'ADMIN',
+    isVerified: true,
+    createdAt: '2022-01-01T10:00:00Z',
+  },
 ]
 
 export const hostProfiles: HostProfile[] = [
@@ -81,6 +95,16 @@ export const hostProfiles: HostProfile[] = [
 
 export const CURRENT_USER_ID = 'user-1'
 export const HOST_USER_ID = 'user-3'
+
+// ----------------------------------------------------------------------------
+// Configurações globais do site (contato) — editáveis pelo admin/desenvolvedor
+// ----------------------------------------------------------------------------
+
+export const siteContact: SiteContact = {
+  email: 'contato@espacoai.com.br',
+  phone: '(11) 4000-0000',
+  whatsapp: '(11) 90000-0000',
+}
 
 // ----------------------------------------------------------------------------
 // Espaços
@@ -134,6 +158,7 @@ export const spaces: Space[] = [
       { id: 'a2', name: 'DJ e som profissional', pricingType: 'FLAT', price: 1800, isMandatory: false, stock: null },
       { id: 'a3', name: 'Segurança (por profissional)', pricingType: 'PER_UNIT', price: 350, isMandatory: false, stock: 6 },
     ],
+    allowsMultiDay: true,
     createdAt: '2022-02-01T10:00:00Z',
   },
   {
@@ -164,6 +189,7 @@ export const spaces: Space[] = [
       { id: 'a1', name: 'Churrasqueiro', pricingType: 'FLAT', price: 450, isMandatory: false, stock: null },
       { id: 'a2', name: 'Aluguel de mesas e cadeiras', pricingType: 'PER_GUEST', price: 12, isMandatory: false, stock: null },
     ],
+    allowsMultiDay: true,
     createdAt: '2022-05-10T10:00:00Z',
   },
   {
@@ -375,6 +401,7 @@ export const contractTemplates: ContractTemplate[] = [
   {
     id: 'ctpl-1',
     hostId: 'user-3',
+    name: 'Modelo padrão',
     cancellationPolicy: 'MODERATE',
     depositAmount: 500,
     depositReleaseDays: 2,
@@ -385,6 +412,21 @@ export const contractTemplates: ContractTemplate[] = [
       'O LOCATÁRIO responde integralmente por quaisquer danos causados ao imóvel, mobiliário e equipamentos durante o período de locação, autorizando a retenção do valor da caução para cobertura dos prejuízos apurados.',
     additionalClauses:
       'É proibida a realização de atividades que excedam a capacidade máxima do espaço. O LOCATÁRIO compromete-se a respeitar a legislação de ruído do município.',
+  },
+  {
+    id: 'ctpl-2',
+    hostId: 'user-3',
+    name: 'Eventos corporativos',
+    cancellationPolicy: 'STRICT',
+    depositAmount: 1500,
+    depositReleaseDays: 5,
+    checkInTime: '08:00',
+    checkOutTime: '22:00',
+    toleranceMinutes: 15,
+    damageClause:
+      'O LOCATÁRIO responde por danos ao imóvel e equipamentos audiovisuais, com vistoria de entrada e saída registrada em laudo assinado pelas partes.',
+    additionalClauses:
+      'Cobertura de seguro de responsabilidade civil obrigatória para eventos com mais de 100 participantes.',
   },
 ]
 

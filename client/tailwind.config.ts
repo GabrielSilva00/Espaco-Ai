@@ -76,10 +76,10 @@ const config: Config = {
           from: { opacity: '0' },
           to: { opacity: '1' },
         },
-        // Revela o logotipo da direita para a esquerda com fade, repetindo a cada 8s.
+        // Revela o logotipo da esquerda para a direita com fade, repetindo a cada 8s.
         // O reveal (~2,4s) ocupa 0→30% do ciclo; o resto segura o logo completo.
         'logo-reveal': {
-          '0%': { clipPath: 'inset(0 0 0 100%)', opacity: '0' },
+          '0%': { clipPath: 'inset(0 100% 0 0)', opacity: '0' },
           '30%': { clipPath: 'inset(0 0 0 0)', opacity: '1' },
           '100%': { clipPath: 'inset(0 0 0 0)', opacity: '1' },
         },

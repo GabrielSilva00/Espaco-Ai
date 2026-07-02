@@ -31,6 +31,7 @@ interface EditorState {
   weekendMultiplier: number
   cleaningFee: number
   depositAmount: number
+  allowsMultiDay: boolean
   infra: InfraType[]
   eventTypes: EventType[]
   rules: SpaceRule[]
@@ -49,6 +50,7 @@ const emptyState: EditorState = {
   weekendMultiplier: 1.2,
   cleaningFee: 300,
   depositAmount: 500,
+  allowsMultiDay: false,
   infra: [],
   eventTypes: [],
   rules: [
@@ -90,6 +92,7 @@ export default function SpaceEditor() {
       weekendMultiplier: existing.pricing[0]?.weekendMultiplier ?? 1.2,
       cleaningFee: existing.cleaningFee,
       depositAmount: existing.depositAmount,
+      allowsMultiDay: existing.allowsMultiDay ?? false,
       infra: existing.infra,
       eventTypes: existing.eventTypes,
       rules: existing.rules,
@@ -129,6 +132,7 @@ export default function SpaceEditor() {
       cleaningFee: s.cleaningFee,
       depositAmount: s.depositAmount,
       status: 'ACTIVE',
+      allowsMultiDay: s.allowsMultiDay,
       photos: s.photos,
       pricing: PERIODS.map((p) => ({ period: p, price: s.prices[p], weekendMultiplier: s.weekendMultiplier })),
       rules: s.rules.map((r) => ({ description: r.description, isAllowed: r.isAllowed })),
@@ -275,6 +279,20 @@ export default function SpaceEditor() {
               <Input label="Taxa de limpeza" type="number" value={s.cleaningFee} onChange={(e) => update({ cleaningFee: Number(e.target.value) })} />
               <Input label="Caução" type="number" value={s.depositAmount} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
             </div>
+            <div className="rounded-input border border-line p-3">
+              <Checkbox
+                checked={s.allowsMultiDay}
+                onChange={(e) => update({ allowsMultiDay: e.target.checked })}
+                label={
+                  <span>
+                    <span className="font-medium">Permitir aluguel de múltiplos dias</span>
+                    <span className="mt-0.5 block text-xs text-content-muted">
+                      O cliente poderá selecionar um intervalo de datas; o valor é somado por dia.
+                    </span>
+                  </span>
+                }
+              />
+            </div>
           </div>
         )}
 
@@ -282,7 +300,7 @@ export default function SpaceEditor() {
           <div className="space-y-5">
             <div>
               <p className="mb-2 text-sm font-medium">Infraestrutura disponível</p>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {ALL_INFRA.map((t) => (
                   <Checkbox
                     key={t}
@@ -302,7 +320,7 @@ export default function SpaceEditor() {
               <p className="mb-2 text-sm font-medium">Regras da casa</p>
               <div className="space-y-2">
                 {s.rules.map((rule, i) => (
-                  <div key={rule.id} className="flex items-center gap-2">
+                  <div key={rule.id} className="flex flex-col gap-2 sm:flex-row sm:items-center">
                     <input
                       value={rule.description}
                       onChange={(e) => {
@@ -310,21 +328,23 @@ export default function SpaceEditor() {
                         rules[i] = { ...rule, description: e.target.value }
                         update({ rules })
                       }}
-                      className="h-10 flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
+                      className="h-10 w-full flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
                     />
-                    <button
-                      onClick={() => {
-                        const rules = [...s.rules]
-                        rules[i] = { ...rule, isAllowed: !rule.isAllowed }
-                        update({ rules })
-                      }}
-                      className={cn('rounded-input px-3 py-2 text-xs font-medium', rule.isAllowed ? 'bg-success/10 text-success' : 'bg-error/10 text-error')}
-                    >
-                      {rule.isAllowed ? 'Permitido' : 'Proibido'}
-                    </button>
-                    <button onClick={() => update({ rules: s.rules.filter((_, j) => j !== i) })} aria-label="Remover regra" className="text-content-muted hover:text-error">
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => {
+                          const rules = [...s.rules]
+                          rules[i] = { ...rule, isAllowed: !rule.isAllowed }
+                          update({ rules })
+                        }}
+                        className={cn('h-10 flex-1 rounded-input px-3 text-xs font-medium sm:flex-none', rule.isAllowed ? 'bg-success/10 text-success' : 'bg-error/10 text-error')}
+                      >
+                        {rule.isAllowed ? 'Permitido' : 'Proibido'}
+                      </button>
+                      <button onClick={() => update({ rules: s.rules.filter((_, j) => j !== i) })} aria-label="Remover regra" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input text-content-muted hover:text-error">
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   </div>
                 ))}
                 <Button
@@ -343,7 +363,7 @@ export default function SpaceEditor() {
           <div className="space-y-3">
             <p className="text-sm text-content-muted">Serviços adicionais opcionais.</p>
             {s.addons.map((a, i) => (
-              <div key={a.id} className="flex items-center gap-2">
+              <div key={a.id} className="flex flex-col gap-2 sm:flex-row sm:items-center">
                 <input
                   placeholder="Nome do serviço"
                   value={a.name}
@@ -352,22 +372,24 @@ export default function SpaceEditor() {
                     addons[i] = { ...a, name: e.target.value }
                     update({ addons })
                   }}
-                  className="h-10 flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
+                  className="h-10 w-full flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
                 />
-                <input
-                  type="number"
-                  placeholder="R$"
-                  value={a.price}
-                  onChange={(e) => {
-                    const addons = [...s.addons]
-                    addons[i] = { ...a, price: Number(e.target.value) }
-                    update({ addons })
-                  }}
-                  className="h-10 w-24 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
-                />
-                <button onClick={() => update({ addons: s.addons.filter((_, j) => j !== i) })} aria-label="Remover" className="text-content-muted hover:text-error">
-                  <Trash2 className="h-4 w-4" />
-                </button>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="number"
+                    placeholder="R$"
+                    value={a.price}
+                    onChange={(e) => {
+                      const addons = [...s.addons]
+                      addons[i] = { ...a, price: Number(e.target.value) }
+                      update({ addons })
+                    }}
+                    className="h-10 w-full flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none sm:w-24 sm:flex-none"
+                  />
+                  <button onClick={() => update({ addons: s.addons.filter((_, j) => j !== i) })} aria-label="Remover" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input text-content-muted hover:text-error">
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
               </div>
             ))}
             <Button variant="ghost" size="sm" onClick={() => update({ addons: [...s.addons, { id: `a${Date.now()}`, name: '', price: 0 }] })}>

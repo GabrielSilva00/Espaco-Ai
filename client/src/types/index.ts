@@ -7,7 +7,7 @@
 // Enums / unions de domínio
 // ----------------------------------------------------------------------------
 
-export type UserRole = 'CLIENT' | 'HOST' | 'BOTH'
+export type UserRole = 'CLIENT' | 'HOST' | 'BOTH' | 'ADMIN'
 
 export type EventType =
   | 'WEDDING'
@@ -46,6 +46,9 @@ export type CancellationPolicy = 'FLEXIBLE' | 'MODERATE' | 'STRICT'
 export type TransactionType = 'PAYMENT' | 'PAYOUT' | 'REFUND'
 
 export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED'
+
+/** Forma de pagamento informada em aluguéis manuais (fora da plataforma). */
+export type PaymentMethod = 'PIX' | 'CASH' | 'CARD' | 'TRANSFER' | 'OTHER'
 
 export type SpaceStatus = 'ACTIVE' | 'PAUSED' | 'DRAFT'
 
@@ -141,6 +144,8 @@ export interface Space {
   infra: InfraType[]
   eventTypes: EventType[]
   addons: SpaceAddon[]
+  /** Permite reservar mais de um dia num único aluguel (intervalo de datas). */
+  allowsMultiDay?: boolean
   createdAt: string
 }
 
@@ -165,7 +170,9 @@ export interface Booking {
   spaceId: string
   clientId: string
   eventType: EventType
-  date: string // ISO yyyy-MM-dd
+  date: string // ISO yyyy-MM-dd (início, quando há intervalo)
+  /** Data final do intervalo (reservas de múltiplos dias). Ausente = 1 dia. */
+  endDate?: string | null
   period: SpacePeriod
   guestsCount: number
   status: BookingStatus
@@ -176,13 +183,21 @@ export interface Booking {
   createdAt: string
   /** true quando o anfitrião registrou um aluguel manual (fora da plataforma). */
   isManual?: boolean
-  /** Nome do cliente offline (só em reservas manuais). */
+  /** Dados do cliente offline (só em reservas manuais). */
   clientName?: string | null
+  clientCpf?: string | null
+  clientPhone?: string | null
+  clientEmail?: string | null
+  /** Forma de pagamento combinada e se já foi pago (só em reservas manuais). */
+  paymentMethod?: PaymentMethod | null
+  isPaid?: boolean
 }
 
 export interface ContractTemplate {
   id: string
   hostId: string
+  /** Nome do modelo, exibido na lista de modelos do anfitrião. */
+  name: string
   cancellationPolicy: CancellationPolicy
   depositAmount: number
   depositReleaseDays: number
@@ -191,6 +206,8 @@ export interface ContractTemplate {
   toleranceMinutes: number
   damageClause: string
   additionalClauses: string
+  /** Corpo livre de um modelo importado (parsing real pendente de backend). */
+  bodyMarkdown?: string
 }
 
 export interface Contract {
@@ -256,6 +273,13 @@ export interface BlockedDate {
   id: string
   spaceId: string
   date: string
+}
+
+/** Configurações globais de contato do site (editáveis pelo desenvolvedor/admin). */
+export interface SiteContact {
+  email: string
+  phone: string
+  whatsapp: string
 }
 
 // ----------------------------------------------------------------------------

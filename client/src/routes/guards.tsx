@@ -10,13 +10,20 @@ function FullScreenLoader() {
 }
 
 /** Exige autenticação; redireciona para /entrar preservando o destino. */
-export function ProtectedRoute({ requireHost = false }: { requireHost?: boolean }) {
-  const { status, isAuthenticated, isHost } = useAuth()
+export function ProtectedRoute({
+  requireHost = false,
+  requireAdmin = false,
+}: {
+  requireHost?: boolean
+  requireAdmin?: boolean
+}) {
+  const { status, isAuthenticated, isHost, isAdmin } = useAuth()
   const location = useLocation()
 
   if (status === 'loading') return <FullScreenLoader />
   if (!isAuthenticated) return <Navigate to="/entrar" state={{ from: location }} replace />
   if (requireHost && !isHost) return <Navigate to="/seja-anfitriao" replace />
+  if (requireAdmin && !isAdmin) return <Navigate to="/" replace />
   return <Outlet />
 }
 

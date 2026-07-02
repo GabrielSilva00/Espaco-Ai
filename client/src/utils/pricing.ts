@@ -1,4 +1,4 @@
-import { getDay, parseISO } from 'date-fns'
+import { eachDayOfInterval, format, getDay, parseISO } from 'date-fns'
 import type { BookingAddon, PriceBreakdown, Space, SpacePeriod } from '@/types'
 import { PLATFORM_FEE_RATE } from './constants'
 
@@ -6,6 +6,13 @@ import { PLATFORM_FEE_RATE } from './constants'
 export function isWeekend(iso: string): boolean {
   const day = getDay(parseISO(iso))
   return day === 0 || day === 6
+}
+
+/** Lista de datas ISO (yyyy-MM-dd) de `start` até `end` (inclusive). */
+export function datesInRange(start: string, end: string | null | undefined): string[] {
+  if (!end || end === start) return [start]
+  const [a, b] = [start, end].sort()
+  return eachDayOfInterval({ start: parseISO(a), end: parseISO(b) }).map((d) => format(d, 'yyyy-MM-dd'))
 }
 
 interface PriceInput {
@@ -47,6 +54,43 @@ export function computePriceBreakdown({
 
   void guests // capacidade é validada na UI, não altera preço aqui
   return { base, weekendAdjustment, cleaningFee, addonsTotal, serviceFee, total }
+}
+
+interface RangePriceInput {
+  space: Space
+  period: SpacePeriod
+  /** Data inicial. */
+  date: string | null
+  /** Data final (inclusive); ausente = mesmo dia. */
+  endDate?: string | null
+  addons?: BookingAddon[]
+}
+
+/**
+ * Detalhamento de preço para 1 ou mais dias. Cada dia soma a base do período
+ * (com ajuste de FDS quando aplicável); a taxa de limpeza é cobrada uma vez.
+ */
+export function computeRangeBreakdown({
+  space,
+  period,
+  date,
+  endDate,
+  addons = [],
+}: RangePriceInput): PriceBreakdown {
+  if (!date) return computePriceBreakdown({ space, period, date, addons })
+  const dates = datesInRange(date, endDate)
+  let base = 0
+  let weekendAdjustment = 0
+  for (const d of dates) {
+    const day = computePriceBreakdown({ space, period, date: d })
+    base += day.base
+    weekendAdjustment += day.weekendAdjustment
+  }
+  const cleaningFee = space.cleaningFee
+  const addonsTotal = addons.reduce((sum, a) => sum + a.price * a.quantity, 0)
+  const subtotal = base + weekendAdjustment + cleaningFee + addonsTotal
+  const serviceFee = Math.round(subtotal * PLATFORM_FEE_RATE)
+  return { base, weekendAdjustment, cleaningFee, addonsTotal, serviceFee, total: subtotal + serviceFee }
 }
 
 /** Preço "a partir de" exibido em cards (menor período disponível). */

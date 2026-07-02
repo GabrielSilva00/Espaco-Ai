@@ -5,17 +5,18 @@ import type { EventType, Space, SpacePeriod } from '@/types'
 import { Button, Select } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useBookingStore } from '@/stores/bookingStore'
-import { computePriceBreakdown } from '@/utils/pricing'
+import { computeRangeBreakdown, datesInRange } from '@/utils/pricing'
 import { formatBRL, formatLongDate } from '@/utils/format'
 import { EVENT_TYPE_LABELS, PERIOD_HOURS, PERIOD_LABELS } from '@/utils/constants'
 
 interface PriceCalculatorProps {
   space: Space
   date: string | null
+  endDate?: string | null
   onRequestDate?: () => void
 }
 
-export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorProps) {
+export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCalculatorProps) {
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
   const setDraft = useBookingStore((s) => s.setDraft)
@@ -26,9 +27,10 @@ export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorP
   const [guests, setGuests] = useState<number | ''>('')
 
   const breakdown = useMemo(
-    () => computePriceBreakdown({ space, period, date, guests: guests || 0 }),
-    [space, period, date, guests],
+    () => computeRangeBreakdown({ space, period, date, endDate }),
+    [space, period, date, endDate],
   )
+  const dayCount = date ? datesInRange(date, endDate).length : 0
 
   const overCapacity = guests !== '' && guests > space.capacityStanding
   const guestsMissing = guests === '' || guests < 1
@@ -38,16 +40,18 @@ export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorP
       if (!date) onRequestDate?.()
       return
     }
-    setDraft({ space, eventType, date, period, guestsCount: guests as number })
+    setDraft({ space, eventType, date, endDate, period, guestsCount: guests as number })
     navigate(isAuthenticated ? '/checkout' : '/entrar', {
       state: isAuthenticated ? undefined : { from: { pathname: '/checkout' } },
     })
   }
 
+  const periodPrice = periods.find((p) => p.period === period)?.price ?? 0
+
   return (
     <div className="rounded-card border border-line bg-white p-5">
       <p className="font-display text-2xl">
-        {formatBRL(breakdown.base)}
+        {formatBRL(periodPrice)}
         <span className="text-sm font-sans text-content-muted"> / {PERIOD_LABELS[period].toLowerCase()}</span>
       </p>
 
@@ -74,7 +78,15 @@ export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorP
             onClick={onRequestDate}
             className="h-11 rounded-input border border-line px-3 text-left text-base text-content hover:border-primary"
           >
-            {date ? formatLongDate(date) : <span className="text-content-muted/70">Selecione no calendário</span>}
+            {date ? (
+              endDate && endDate !== date ? (
+                <span className="text-sm">{formatLongDate(date)} → {formatLongDate(endDate)}</span>
+              ) : (
+                formatLongDate(date)
+              )
+            ) : (
+              <span className="text-content-muted/70">Selecione no calendário</span>
+            )}
           </button>
         </div>
         <div className="flex flex-col gap-1.5">
@@ -103,7 +115,10 @@ export function PriceCalculator({ space, date, onRequestDate }: PriceCalculatorP
       )}
 
       <div className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-        <Row label={`${PERIOD_LABELS[period]}`} value={formatBRL(breakdown.base)} />
+        <Row
+          label={dayCount > 1 ? `${PERIOD_LABELS[period]} × ${dayCount} dias` : PERIOD_LABELS[period]}
+          value={formatBRL(breakdown.base)}
+        />
         {breakdown.weekendAdjustment > 0 && (
           <Row label="Acréscimo de fim de semana" value={formatBRL(breakdown.weekendAdjustment)} />
         )}

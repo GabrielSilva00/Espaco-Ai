@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { HostLayout } from '@/components/layout/HostLayout'
+import { AdminLayout } from '@/components/layout/AdminLayout'
 import { GuestRoute, ProtectedRoute } from '@/routes/guards'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -26,6 +27,7 @@ const HostSpaceEditor = lazy(() => import('@/pages/host/SpaceEditor'))
 const HostContracts = lazy(() => import('@/pages/host/Contracts'))
 const HostContractConfig = lazy(() => import('@/pages/host/ContractConfig'))
 const HostSettings = lazy(() => import('@/pages/host/Settings'))
+const AdminContactSettings = lazy(() => import('@/pages/admin/ContactSettings'))
 const PrivacyPolicy = lazy(() => import('@/pages/legal/PrivacyPolicy'))
 const TermsOfUse = lazy(() => import('@/pages/legal/TermsOfUse'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
@@ -89,6 +91,14 @@ export default function App() {
             <Route path="/anfitriao/contratos" element={<HostContracts />} />
             <Route path="/anfitriao/contrato-modelo" element={<HostContractConfig />} />
             <Route path="/anfitriao/configuracoes" element={<HostSettings />} />
+          </Route>
+        </Route>
+
+        {/* Painel do desenvolvedor/admin (layout próprio, exige papel ADMIN) */}
+        <Route element={<ProtectedRoute requireAdmin />}>
+          <Route element={<AdminLayout />}>
+            <Route path="/admin" element={<Navigate to="/admin/contato" replace />} />
+            <Route path="/admin/contato" element={<AdminContactSettings />} />
           </Route>
         </Route>
       </Routes>

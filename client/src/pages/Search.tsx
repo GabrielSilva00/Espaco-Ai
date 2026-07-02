@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronDown, SlidersHorizontal, SearchX } from 'lucide-react'
+import { ChevronDown, LayoutGrid, LayoutList, SlidersHorizontal, SearchX } from 'lucide-react'
 import type { EventType, InfraType, SearchFilters } from '@/types'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { LucideIcon } from '@/components/shared/LucideIcon'
@@ -28,6 +28,7 @@ const sortOptions = [
 export default function Search() {
   const [params] = useSearchParams()
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [cols, setCols] = useState<1 | 2>(2)
 
   const [filters, setFilters] = useState<SearchFilters>(() => ({
     query: params.get('q') ?? undefined,
@@ -75,6 +76,7 @@ export default function Search() {
   )
 
   const results = data?.data ?? []
+  const gridClass = cols === 1 ? 'grid gap-5 grid-cols-1' : 'grid gap-5 grid-cols-1 sm:grid-cols-2'
 
   return (
     <div className="container-page py-6">
@@ -97,18 +99,34 @@ export default function Search() {
 
         <div className="min-w-0 flex-1">
           <div className="mb-4 flex items-center justify-between gap-3">
-            <p className="text-sm text-content-muted">
-              {loading ? 'Buscando…' : `${data?.meta.total ?? 0} espaços encontrados`}
-            </p>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setSheetOpen(true)}
-                className="inline-flex items-center gap-2 rounded-input border border-line px-3 py-2 text-sm font-medium lg:hidden"
-              >
-                <SlidersHorizontal className="h-4 w-4" />
-                Filtros
-                {activeCount > 0 && <Badge tone="accent">{activeCount}</Badge>}
-              </button>
+            <button
+              onClick={() => setSheetOpen(true)}
+              className="inline-flex items-center gap-2 rounded-input border border-line px-3 py-2 text-sm font-medium lg:hidden"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Filtros
+              {activeCount > 0 && <Badge tone="accent">{activeCount}</Badge>}
+            </button>
+            <div className="ml-auto flex items-center gap-2">
+              {/* Alternador de colunas (1 ou 2) */}
+              <div className="hidden items-center rounded-input border border-line p-0.5 sm:flex" role="group" aria-label="Colunas">
+                <button
+                  onClick={() => setCols(1)}
+                  aria-label="Uma coluna"
+                  aria-pressed={cols === 1}
+                  className={`flex h-8 w-8 items-center justify-center rounded-[3px] ${cols === 1 ? 'bg-primary text-white' : 'text-content-muted hover:bg-surface-alt'}`}
+                >
+                  <LayoutList className="h-4 w-4" />
+                </button>
+                <button
+                  onClick={() => setCols(2)}
+                  aria-label="Duas colunas"
+                  aria-pressed={cols === 2}
+                  className={`flex h-8 w-8 items-center justify-center rounded-[3px] ${cols === 2 ? 'bg-primary text-white' : 'text-content-muted hover:bg-surface-alt'}`}
+                >
+                  <LayoutGrid className="h-4 w-4" />
+                </button>
+              </div>
               <div className="w-44">
                 <Select
                   options={sortOptions}
@@ -123,7 +141,7 @@ export default function Search() {
           </div>
 
           {loading ? (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className={gridClass}>
               {Array.from({ length: 4 }).map((_, i) => (
                 <SpaceCardSkeleton key={i} />
               ))}
@@ -140,7 +158,7 @@ export default function Search() {
               }
             />
           ) : (
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className={gridClass}>
               {results.map((s) => (
                 <SpaceCard key={s.id} space={s} />
               ))}

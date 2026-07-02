@@ -11,32 +11,45 @@ import {
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { ChevronLeft, ChevronRight, Lock, Plus } from 'lucide-react'
-import { Badge, Button, Input, Modal, Select } from '@/components/ui'
+import { Badge, Button, Checkbox, Input, Modal, Select } from '@/components/ui'
+import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
-import type { Booking, EventType, Space, SpacePeriod } from '@/types'
-import { EVENT_TYPE_LABELS, PERIOD_LABELS } from '@/utils/constants'
-import { formatBRLShort, formatLongDate } from '@/utils/format'
+import type { Booking, EventType, PaymentMethod, Space, SpacePeriod } from '@/types'
+import { EVENT_TYPE_LABELS, PAYMENT_METHOD_LABELS, PERIOD_LABELS } from '@/utils/constants'
+import { formatBRLShort, formatLongDate, maskCPF, maskPhone } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
 type DayInfo = { state: 'available' | 'blocked' | 'confirmed' | 'pending'; booking?: Booking }
 
 type ManualForm = {
+  spaceId: string
   date: string
   period: SpacePeriod | ''
   eventType: EventType
   guests: string
   clientName: string
+  clientCpf: string
+  clientPhone: string
+  clientEmail: string
+  paymentMethod: PaymentMethod
+  isPaid: boolean
   value: string
 }
 
 const emptyManualForm: ManualForm = {
+  spaceId: '',
   date: '',
   period: '',
   eventType: 'PARTY',
   guests: '',
   clientName: '',
+  clientCpf: '',
+  clientPhone: '',
+  clientEmail: '',
+  paymentMethod: 'PIX',
+  isPaid: false,
   value: '',
 }
 
@@ -45,16 +58,22 @@ const EVENT_TYPE_OPTIONS = (Object.keys(EVENT_TYPE_LABELS) as EventType[]).map((
   label: EVENT_TYPE_LABELS[t],
 }))
 
+const PAYMENT_METHOD_OPTIONS = (Object.keys(PAYMENT_METHOD_LABELS) as PaymentMethod[]).map((m) => ({
+  value: m,
+  label: PAYMENT_METHOD_LABELS[m],
+}))
+
 export default function CalendarManager() {
   const { user } = useAuth()
   const hostId = user?.id ?? ''
   const [cursor, setCursor] = useState(startOfMonth(new Date('2026-07-01')))
   const [spaceId, setSpaceId] = useState<string>('')
-  const [dragStart, setDragStart] = useState<string | null>(null)
-  const [dragEnd, setDragEnd] = useState<string | null>(null)
-  const [dragging, setDragging] = useState(false)
+  const [blockStart, setBlockStart] = useState<string | null>(null)
+  const [blockEnd, setBlockEnd] = useState<string | null>(null)
+  const [popoverIso, setPopoverIso] = useState<string | null>(null)
   const [manualBlocks, setManualBlocks] = useState<Set<string>>(new Set())
   const [selectedBooking, setSelectedBooking] = useState<{ booking: Booking; space?: Space; client?: string } | null>(null)
+  const [detailsOpen, setDetailsOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const [manualSaving, setManualSaving] = useState(false)
   const [manualError, setManualError] = useState<string | null>(null)
@@ -70,49 +89,67 @@ export default function CalendarManager() {
         blockedBySpace[s.id] = await api.spaces.blockedDates(s.id)
       }),
     )
-    return { spaces, bookings, blockedBySpace }
+    // Resolve o nome dos clientes da plataforma (reservas não manuais) uma vez.
+    const clientIds = [...new Set(bookings.filter((b) => !b.isManual).map((b) => b.clientId))]
+    const clients = await Promise.all(clientIds.map((id) => api.users.getById(id)))
+    const clientNames: Record<string, string> = {}
+    clientIds.forEach((id, i) => {
+      if (clients[i]) clientNames[id] = clients[i]!.name
+    })
+    return { spaces, bookings, blockedBySpace, clientNames }
   }, [hostId])
 
   const activeSpaceId = spaceId || data?.spaces[0]?.id || ''
   const activeSpace = data?.spaces.find((s) => s.id === activeSpaceId)
-  const periodOptions = (activeSpace?.pricing ?? []).map((p) => ({
+
+  // Espaço escolhido dentro do modal de aluguel manual (pode diferir do calendário).
+  const manualSpace = data?.spaces.find((s) => s.id === manual.spaceId)
+  const manualPeriodOptions = (manualSpace?.pricing ?? []).map((p) => ({
     value: p.period,
     label: PERIOD_LABELS[p.period],
   }))
 
-  const suggestedValue = (period: SpacePeriod | ''): string =>
-    String(activeSpace?.pricing.find((p) => p.period === period)?.price ?? '')
+  const suggestedValue = (space: Space | undefined, period: SpacePeriod | ''): string =>
+    String(space?.pricing.find((p) => p.period === period)?.price ?? '')
 
   const openManual = (date?: string) => {
-    const firstPeriod = activeSpace?.pricing[0]?.period ?? ''
+    const startSpace = activeSpace ?? data?.spaces[0]
+    const firstPeriod = startSpace?.pricing[0]?.period ?? ''
     setManualError(null)
     setManual({
+      ...emptyManualForm,
+      spaceId: startSpace?.id ?? '',
       date: date ?? format(today, 'yyyy-MM-dd'),
       period: firstPeriod,
-      eventType: 'PARTY',
-      guests: '',
-      clientName: '',
-      value: suggestedValue(firstPeriod),
+      value: suggestedValue(startSpace, firstPeriod),
     })
     setManualOpen(true)
   }
 
   const submitManual = async () => {
-    if (!activeSpace) return
+    if (!manual.spaceId) {
+      setManualError('Selecione o espaço.')
+      return
+    }
     if (!manual.period || !manual.clientName.trim() || !manual.value) {
-      setManualError('Preencha período, cliente e valor.')
+      setManualError('Preencha espaço, período, cliente e valor.')
       return
     }
     setManualSaving(true)
     setManualError(null)
     try {
       await api.bookings.createManual({
-        spaceId: activeSpace.id,
+        spaceId: manual.spaceId,
         eventType: manual.eventType,
         date: manual.date,
         period: manual.period,
         guestsCount: Number(manual.guests) || 0,
         clientName: manual.clientName.trim(),
+        clientCpf: manual.clientCpf.trim() || undefined,
+        clientPhone: manual.clientPhone.trim() || undefined,
+        clientEmail: manual.clientEmail.trim() || undefined,
+        paymentMethod: manual.paymentMethod,
+        isPaid: manual.isPaid,
         totalPrice: Number(manual.value),
       })
       setManualOpen(false)
@@ -144,35 +181,58 @@ export default function CalendarManager() {
     return { all: eachDayOfInterval({ start, end: endOfMonth(cursor) }), blanks: start.getDay() }
   }, [cursor])
 
-  const inDragRange = (iso: string) => {
-    if (!dragStart || !dragEnd) return false
-    const [a, b] = [dragStart, dragEnd].sort()
+  const inBlockRange = (iso: string) => {
+    if (!blockStart || !blockEnd) return false
+    const [a, b] = [blockStart, blockEnd].sort()
     return isWithinInterval(new Date(iso), { start: new Date(a), end: new Date(b) })
   }
 
+  // Clique num dia livre: 1º define o início, 2º define o fim (intervalo). Reinicia depois.
+  const pickBlockDay = (iso: string) => {
+    if (!blockStart || (blockStart && blockEnd)) {
+      setBlockStart(iso)
+      setBlockEnd(iso)
+    } else {
+      setBlockEnd(iso)
+    }
+  }
+
+  const clearBlockSelection = () => {
+    setBlockStart(null)
+    setBlockEnd(null)
+  }
+
   const pendingBlockCount = useMemo(() => {
-    if (!dragStart || !dragEnd) return 0
-    const [a, b] = [dragStart, dragEnd].sort()
+    if (!blockStart || !blockEnd) return 0
+    const [a, b] = [blockStart, blockEnd].sort()
     return eachDayOfInterval({ start: new Date(a), end: new Date(b) }).filter(
       (d) => !isBefore(d, today) && (dayMap[format(d, 'yyyy-MM-dd')]?.state ?? 'available') === 'available',
     ).length
-  }, [dragStart, dragEnd, dayMap, today])
+  }, [blockStart, blockEnd, dayMap, today])
 
   const confirmBlock = () => {
-    if (!dragStart || !dragEnd) return
-    const [a, b] = [dragStart, dragEnd].sort()
+    if (!blockStart || !blockEnd) return
+    const [a, b] = [blockStart, blockEnd].sort()
     const next = new Set(manualBlocks)
     eachDayOfInterval({ start: new Date(a), end: new Date(b) }).forEach((d) => {
       const iso = format(d, 'yyyy-MM-dd')
       if (!isBefore(d, today) && (dayMap[iso]?.state ?? 'available') === 'available') next.add(iso)
     })
     setManualBlocks(next)
-    setDragStart(null)
-    setDragEnd(null)
+    clearBlockSelection()
+  }
+
+  const openBookingPopover = (iso: string, bk: Booking) => {
+    setSelectedBooking({
+      booking: bk,
+      space: data?.spaces.find((s) => s.id === bk.spaceId),
+      client: bk.isManual ? bk.clientName ?? undefined : data?.clientNames[bk.clientId],
+    })
+    setPopoverIso((cur) => (cur === iso ? null : iso))
   }
 
   return (
-    <div onMouseUp={() => setDragging(false)}>
+    <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl">Calendário</h1>
@@ -217,40 +277,60 @@ export default function CalendarManager() {
               const iso = format(day, 'yyyy-MM-dd')
               const isPast = isBefore(day, today)
               const info = dayMap[iso] ?? { state: 'available' as const }
-              const selecting = inDragRange(iso)
+              const selecting = inBlockRange(iso)
+              const bk = info.booking
+              const bkClient = bk
+                ? bk.isManual
+                  ? bk.clientName ?? 'Cliente'
+                  : data?.clientNames[bk.clientId] ?? 'Cliente'
+                : ''
               return (
-                <button
-                  key={iso}
-                  disabled={isPast}
-                  onMouseDown={() => {
-                    if (isPast) return
-                    if (info.booking) {
-                      setSelectedBooking({
-                        booking: info.booking,
-                        space: data?.spaces.find((s) => s.id === activeSpaceId),
-                      })
-                      return
-                    }
-                    setDragging(true)
-                    setDragStart(iso)
-                    setDragEnd(iso)
-                  }}
-                  onMouseEnter={() => dragging && setDragEnd(iso)}
-                  className={cn(
-                    'relative flex aspect-square items-center justify-center rounded-input text-sm transition-colors',
-                    isPast && 'cursor-not-allowed text-content-muted/40',
-                    !isPast && info.state === 'available' && 'hover:bg-surface-alt',
-                    info.state === 'blocked' && 'bg-error/10 text-error',
-                    info.state === 'confirmed' && 'bg-success/15 text-success',
-                    info.state === 'pending' && 'bg-accent/15 text-accent-hover',
-                    selecting && 'bg-primary text-white',
+                <div key={iso} className="relative">
+                  <button
+                    disabled={isPast}
+                    onClick={() => {
+                      if (isPast) return
+                      if (bk) {
+                        openBookingPopover(iso, bk)
+                        return
+                      }
+                      setPopoverIso(null)
+                      pickBlockDay(iso)
+                    }}
+                    className={cn(
+                      'relative flex aspect-square w-full items-center justify-center rounded-input text-sm transition-colors',
+                      isPast && 'cursor-not-allowed text-content-muted/40',
+                      !isPast && info.state === 'available' && 'hover:bg-surface-alt',
+                      info.state === 'blocked' && 'bg-error/10 text-error',
+                      info.state === 'confirmed' && 'bg-success/15 text-success',
+                      info.state === 'pending' && 'bg-accent/15 text-accent-hover',
+                      selecting && 'bg-primary text-white',
+                    )}
+                  >
+                    {day.getDate()}
+                    {bk?.isManual && (
+                      <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
+                    )}
+                  </button>
+
+                  {/* Popover da reserva, ancorado abaixo do dia */}
+                  {popoverIso === iso && bk && (
+                    <div className="absolute left-1/2 top-full z-20 mt-1 w-44 -translate-x-1/2 rounded-card border border-line bg-white p-3 text-left shadow-modal">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setDetailsOpen(true)
+                          setPopoverIso(null)
+                        }}
+                        className="w-full text-left"
+                      >
+                        <p className="truncate text-sm font-medium text-content">{bkClient}</p>
+                        <p className="text-xs text-content-muted">{EVENT_TYPE_LABELS[bk.eventType]}</p>
+                        <span className="mt-1 inline-block text-xs font-medium text-primary">Ver detalhes →</span>
+                      </button>
+                    </div>
                   )}
-                >
-                  {day.getDate()}
-                  {info.booking?.isManual && (
-                    <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
-                  )}
-                </button>
+                </div>
               )
             })}
           </div>
@@ -266,7 +346,7 @@ export default function CalendarManager() {
             <div className="mt-4 flex items-center justify-between rounded-input bg-surface-alt px-4 py-3">
               <span className="text-sm">Bloquear {pendingBlockCount} dia(s) selecionado(s)?</span>
               <div className="flex gap-2">
-                <Button size="sm" variant="ghost" onClick={() => { setDragStart(null); setDragEnd(null) }}>
+                <Button size="sm" variant="ghost" onClick={clearBlockSelection}>
                   Cancelar
                 </Button>
                 <Button size="sm" onClick={confirmBlock}>
@@ -288,15 +368,16 @@ export default function CalendarManager() {
                 </Badge>
               )}
               <dl className="mt-3 space-y-2 text-sm">
-                {selectedBooking.booking.isManual && (
-                  <Detail label="Cliente" value={selectedBooking.booking.clientName ?? '—'} />
-                )}
+                <Detail label="Cliente" value={selectedBooking.client ?? '—'} />
                 <Detail label="Evento" value={EVENT_TYPE_LABELS[selectedBooking.booking.eventType]} />
                 <Detail label="Data" value={formatLongDate(selectedBooking.booking.date)} />
                 <Detail label="Período" value={PERIOD_LABELS[selectedBooking.booking.period]} />
                 <Detail label="Convidados" value={String(selectedBooking.booking.guestsCount)} />
                 <Detail label="Valor" value={formatBRLShort(selectedBooking.booking.totalPrice)} />
               </dl>
+              <Button variant="secondary" size="sm" className="mt-4 w-full" onClick={() => setDetailsOpen(true)}>
+                Ver detalhes completos
+              </Button>
             </>
           ) : (
             <p className="mt-3 text-sm text-content-muted">
@@ -313,6 +394,21 @@ export default function CalendarManager() {
             Para locações combinadas fora da plataforma. O dia fica reservado e indisponível para
             novos clientes.
           </p>
+          <Select
+            label="Espaço"
+            options={(data?.spaces ?? []).map((s) => ({ value: s.id, label: s.name }))}
+            value={manual.spaceId}
+            onChange={(e) => {
+              const nextSpace = data?.spaces.find((s) => s.id === e.target.value)
+              const firstPeriod = nextSpace?.pricing[0]?.period ?? ''
+              setManual((m) => ({
+                ...m,
+                spaceId: e.target.value,
+                period: firstPeriod,
+                value: suggestedValue(nextSpace, firstPeriod),
+              }))
+            }}
+          />
           <Input
             label="Data"
             type="date"
@@ -323,12 +419,12 @@ export default function CalendarManager() {
           <div className="grid grid-cols-2 gap-3">
             <Select
               label="Período"
-              options={periodOptions}
-              placeholder={periodOptions.length ? undefined : 'Sem preços'}
+              options={manualPeriodOptions}
+              placeholder={manualPeriodOptions.length ? undefined : 'Sem preços'}
               value={manual.period}
               onChange={(e) => {
                 const period = e.target.value as SpacePeriod
-                setManual((m) => ({ ...m, period, value: suggestedValue(period) }))
+                setManual((m) => ({ ...m, period, value: suggestedValue(manualSpace, period) }))
               }}
             />
             <Select
@@ -356,12 +452,58 @@ export default function CalendarManager() {
               onChange={(e) => setManual((m) => ({ ...m, value: e.target.value }))}
             />
           </div>
-          <Input
-            label="Nome do cliente"
-            placeholder="Quem alugou o espaço"
-            value={manual.clientName}
-            onChange={(e) => setManual((m) => ({ ...m, clientName: e.target.value }))}
-          />
+
+          {/* Dados do cliente */}
+          <div className="border-t border-line pt-4">
+            <p className="mb-3 text-sm font-medium">Dados do cliente</p>
+            <div className="space-y-3">
+              <Input
+                label="Nome"
+                placeholder="Quem alugou o espaço"
+                value={manual.clientName}
+                onChange={(e) => setManual((m) => ({ ...m, clientName: e.target.value }))}
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <Input
+                  label="CPF"
+                  placeholder="000.000.000-00"
+                  value={manual.clientCpf}
+                  onChange={(e) => setManual((m) => ({ ...m, clientCpf: maskCPF(e.target.value) }))}
+                />
+                <Input
+                  label="Telefone"
+                  placeholder="(00) 00000-0000"
+                  value={manual.clientPhone}
+                  onChange={(e) => setManual((m) => ({ ...m, clientPhone: maskPhone(e.target.value) }))}
+                />
+              </div>
+              <Input
+                label="E-mail (opcional)"
+                type="email"
+                value={manual.clientEmail}
+                onChange={(e) => setManual((m) => ({ ...m, clientEmail: e.target.value }))}
+              />
+            </div>
+          </div>
+
+          {/* Pagamento */}
+          <div className="border-t border-line pt-4">
+            <p className="mb-3 text-sm font-medium">Pagamento</p>
+            <Select
+              label="Forma de pagamento"
+              options={PAYMENT_METHOD_OPTIONS}
+              value={manual.paymentMethod}
+              onChange={(e) => setManual((m) => ({ ...m, paymentMethod: e.target.value as PaymentMethod }))}
+            />
+            <div className="mt-3">
+              <Checkbox
+                checked={manual.isPaid}
+                onChange={(e) => setManual((m) => ({ ...m, isPaid: e.target.checked }))}
+                label="Pagamento já recebido"
+              />
+            </div>
+          </div>
+
           {manualError && <p className="text-sm text-error">{manualError}</p>}
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="ghost" onClick={() => setManualOpen(false)} disabled={manualSaving}>
@@ -373,6 +515,14 @@ export default function CalendarManager() {
           </div>
         </div>
       </Modal>
+
+      <BookingDetailsModal
+        open={detailsOpen}
+        onClose={() => setDetailsOpen(false)}
+        booking={selectedBooking?.booking ?? null}
+        spaceName={selectedBooking?.space?.name}
+        clientName={selectedBooking?.client}
+      />
     </div>
   )
 }

@@ -45,3 +45,8 @@ export const useAuthStore = create<AuthState>((set) => ({
 export function isHostRole(user: User | null): boolean {
   return user?.role === 'HOST' || user?.role === 'BOTH'
 }
+
+/** Verdadeiro quando o usuário atual tem acesso de desenvolvedor/administrador. */
+export function isAdminRole(user: User | null): boolean {
+  return user?.role === 'ADMIN'
+}

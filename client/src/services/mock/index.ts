@@ -17,11 +17,12 @@ import {
   hostProfiles,
   messages as seedMessages,
   reviews as seedReviews,
+  siteContact as seedSiteContact,
   spaces as seedSpaces,
   transactions as seedTransactions,
   users,
 } from '@/data/mock'
-import { computePriceBreakdown, startingPrice } from '@/utils/pricing'
+import { computeRangeBreakdown, startingPrice } from '@/utils/pricing'
 
 /** Latência simulada para exercitar estados de loading. */
 const delay = <T>(value: T, ms = 350): Promise<T> =>
@@ -42,6 +43,7 @@ const db = {
   transactions: clone(seedTransactions),
   blocked: clone(seedBlocked),
   hosts: clone(hostProfiles),
+  siteContact: clone(seedSiteContact),
 }
 
 const STORAGE_KEY = 'espacoai.session'
@@ -97,6 +99,7 @@ function buildSpaceFromInput(id: string, hostId: string, input: SpaceInput, prev
       isMandatory: a.isMandatory,
       stock: a.stock,
     })),
+    allowsMultiDay: input.allowsMultiDay,
     createdAt: prev?.createdAt ?? new Date().toISOString(),
   }
 }
@@ -260,11 +263,11 @@ export const mockApi: Api = {
     async create(input: CreateBookingInput) {
       const space = db.spaces.find((s) => s.id === input.spaceId)
       if (!space) throw new Error('Espaço não encontrado')
-      const breakdown = computePriceBreakdown({
+      const breakdown = computeRangeBreakdown({
         space,
         period: input.period,
         date: input.date,
-        guests: input.guestsCount,
+        endDate: input.endDate,
       })
       const current = loadSession()
       const contractId = `ct-${Date.now()}`
@@ -274,6 +277,7 @@ export const mockApi: Api = {
         clientId: current?.id ?? 'user-1',
         eventType: input.eventType,
         date: input.date,
+        endDate: input.endDate ?? null,
         period: input.period,
         guestsCount: input.guestsCount,
         status: input.requiresPayment ? 'PENDING' : 'CONFIRMED',
@@ -332,6 +336,11 @@ export const mockApi: Api = {
         createdAt: new Date().toISOString(),
         isManual: true,
         clientName: input.clientName,
+        clientCpf: input.clientCpf ?? null,
+        clientPhone: input.clientPhone ?? null,
+        clientEmail: input.clientEmail ?? null,
+        paymentMethod: input.paymentMethod ?? null,
+        isPaid: input.isPaid ?? false,
       }
       db.bookings.push(booking)
       return delay(clone(booking))
@@ -432,10 +441,37 @@ export const mockApi: Api = {
       const tpl = db.templates.find((t) => t.hostId === hostId) ?? null
       return delay(tpl ? clone(tpl) : null)
     },
+    async listTemplates(hostId) {
+      return delay(db.templates.filter((t) => t.hostId === hostId).map(clone))
+    },
+    async getTemplateById(id) {
+      const tpl = db.templates.find((t) => t.id === id) ?? null
+      return delay(tpl ? clone(tpl) : null)
+    },
     async saveTemplate(template: ContractTemplate) {
       const idx = db.templates.findIndex((t) => t.id === template.id)
       if (idx >= 0) db.templates[idx] = clone(template)
       else db.templates.push(clone(template))
+      return delay(clone(template))
+    },
+    async importTemplate(hostId, fileName) {
+      // Stub: cria um modelo em branco com o nome do arquivo para edição posterior.
+      const name = fileName.replace(/\.(pdf|docx?|txt)$/i, '')
+      const template: ContractTemplate = {
+        id: `ctpl-${Date.now()}`,
+        hostId,
+        name: name || 'Contrato importado',
+        cancellationPolicy: 'MODERATE',
+        depositAmount: 0,
+        depositReleaseDays: 2,
+        checkInTime: '14:00',
+        checkOutTime: '02:00',
+        toleranceMinutes: 30,
+        damageClause: '',
+        additionalClauses: '',
+        bodyMarkdown: `Modelo importado de "${fileName}". Edite o conteúdo abaixo.`,
+      }
+      db.templates.push(clone(template))
       return delay(clone(template))
     },
   },
@@ -478,6 +514,16 @@ export const mockApi: Api = {
     async transactions(hostId) {
       void hostId
       return delay(db.transactions.map(clone))
+    },
+  },
+
+  settings: {
+    async getSiteContact() {
+      return delay(clone(db.siteContact))
+    },
+    async saveSiteContact(contact) {
+      db.siteContact = clone(contact)
+      return delay(clone(db.siteContact))
     },
   },
 }

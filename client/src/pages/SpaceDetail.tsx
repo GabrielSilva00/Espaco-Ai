@@ -26,6 +26,7 @@ import 'swiper/css/pagination'
 export default function SpaceDetail() {
   const { id = '' } = useParams()
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
+  const [endDate, setEndDate] = useState<string | null>(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [reviewLimit, setReviewLimit] = useState(4)
 
@@ -154,12 +155,37 @@ export default function SpaceDetail() {
 
           <Section title="Disponibilidade">
             <div className="max-w-md">
-              <Calendar selected={selectedDate} dayStates={dayStates} onSelect={setSelectedDate} />
+              {space.allowsMultiDay ? (
+                <Calendar
+                  mode="range"
+                  rangeStart={selectedDate}
+                  rangeEnd={endDate}
+                  dayStates={dayStates}
+                  onSelectRange={(start, end) => {
+                    setSelectedDate(start)
+                    setEndDate(end)
+                  }}
+                />
+              ) : (
+                <Calendar
+                  selected={selectedDate}
+                  dayStates={dayStates}
+                  onSelect={(iso) => {
+                    setSelectedDate(iso)
+                    setEndDate(null)
+                  }}
+                />
+              )}
               <div className="mt-3 flex flex-wrap gap-4 text-xs text-content-muted">
                 <Legend className="bg-white border border-line" label="Disponível" />
                 <Legend className="bg-error/20" label="Ocupado" />
                 <Legend className="bg-primary" label="Selecionado" />
               </div>
+              {space.allowsMultiDay && (
+                <p className="mt-2 text-xs text-content-muted">
+                  Este espaço permite reservar mais de um dia: clique na data de início e depois na de fim.
+                </p>
+              )}
             </div>
           </Section>
 
@@ -240,6 +266,7 @@ export default function SpaceDetail() {
             <PriceCalculator
               space={space}
               date={selectedDate}
+              endDate={endDate}
               onRequestDate={() =>
                 document.querySelector('#reservar')?.scrollIntoView({ behavior: 'smooth' })
               }

@@ -8,6 +8,7 @@ import type {
   Paginated,
   Review,
   SearchFilters,
+  SiteContact,
   Space,
   Transaction,
   User,
@@ -52,6 +53,7 @@ export interface SpaceInput {
   cleaningFee: number
   depositAmount: number
   status: Space['status']
+  allowsMultiDay: boolean
   photos: string[]
   pricing: { period: Space['pricing'][number]['period']; price: number; weekendMultiplier: number }[]
   rules: { description: string; isAllowed: boolean }[]
@@ -78,6 +80,8 @@ export interface CreateBookingInput {
   spaceId: string
   eventType: Booking['eventType']
   date: string
+  /** Data final do intervalo (reservas de múltiplos dias). */
+  endDate?: string | null
   period: Booking['period']
   guestsCount: number
   /** Quando true, a reserva nasce PENDING e só é confirmada pelo webhook de pagamento. */
@@ -92,6 +96,11 @@ export interface CreateManualBookingInput {
   period: Booking['period']
   guestsCount: number
   clientName: string
+  clientCpf?: string
+  clientPhone?: string
+  clientEmail?: string
+  paymentMethod?: Booking['paymentMethod']
+  isPaid?: boolean
   totalPrice: number
 }
 
@@ -120,8 +129,17 @@ export interface ContractService {
   getById(id: string): Promise<Contract | null>
   byHost(hostId: string): Promise<Contract[]>
   sign(id: string, role: 'CLIENT' | 'HOST'): Promise<Contract>
+  /** Modelo padrão do anfitrião (usado na geração automática de contratos). */
   getTemplate(hostId: string): Promise<ContractTemplate | null>
+  /** Todos os modelos cadastrados pelo anfitrião. */
+  listTemplates(hostId: string): Promise<ContractTemplate[]>
+  getTemplateById(id: string): Promise<ContractTemplate | null>
   saveTemplate(template: ContractTemplate): Promise<ContractTemplate>
+  /**
+   * Importa um modelo a partir de um arquivo. Stub: cria um modelo com o nome do
+   * arquivo e corpo em branco para edição posterior (parsing real pendente de backend).
+   */
+  importTemplate(hostId: string, fileName: string): Promise<ContractTemplate>
 }
 
 export interface HostService {
@@ -144,6 +162,12 @@ export interface UserService {
   getById(id: string): Promise<User | null>
 }
 
+/** Configurações globais do site, editáveis pelo desenvolvedor/admin. */
+export interface SettingsService {
+  getSiteContact(): Promise<SiteContact>
+  saveSiteContact(contact: SiteContact): Promise<SiteContact>
+}
+
 export interface Api {
   auth: AuthService
   users: UserService
@@ -153,4 +177,5 @@ export interface Api {
   messages: MessageService
   contracts: ContractService
   host: HostService
+  settings: SettingsService
 }

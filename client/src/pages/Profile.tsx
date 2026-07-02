@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarX, Heart, LayoutDashboard, Sparkles } from 'lucide-react'
+import { CalendarX, Camera, Heart, LayoutDashboard, ShieldCheck, Sparkles } from 'lucide-react'
+import type { Booking, Space } from '@/types'
 import { Avatar, Button, Input, Modal, Tabs } from '@/components/ui'
 import { deleteAccount } from '@/lib/account'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { BookingCard } from '@/components/cards/BookingCard'
+import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
@@ -19,23 +21,56 @@ const TABS = [
 ]
 
 export default function Profile() {
-  const { user, isHost } = useAuth()
+  const { user, isHost, isAdmin, updateProfile } = useAuth()
   const [params, setParams] = useSearchParams()
+  const avatarInputRef = useRef<HTMLInputElement>(null)
   const tab = params.get('tab') ?? 'reservas'
 
   if (!user) return null
 
+  const changeAvatar = async (file: File | undefined) => {
+    if (!file) return
+    // Demo: usa object URL local; upload real para Storage fica para a fase Supabase.
+    await updateProfile({ avatar: URL.createObjectURL(file) })
+  }
+
   return (
     <div className="container-page py-8">
       <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
-        <Avatar name={user.name} src={user.avatar} size="xl" />
+        <div className="relative">
+          <Avatar name={user.name} src={user.avatar} size="xl" />
+          <button
+            type="button"
+            onClick={() => avatarInputRef.current?.click()}
+            aria-label="Alterar foto de perfil"
+            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-content shadow-lift hover:bg-surface-alt"
+          >
+            <Camera className="h-4 w-4" />
+          </button>
+          <input
+            ref={avatarInputRef}
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => {
+              void changeAvatar(e.target.files?.[0])
+              e.target.value = ''
+            }}
+          />
+        </div>
         <div className="flex-1">
           <h1 className="text-2xl">{user.name}</h1>
           <p className="text-content-muted">
             {user.email} · {user.city}, {user.state}
           </p>
         </div>
-        {isHost ? (
+        {isAdmin ? (
+          <Link to="/admin/contato">
+            <Button variant="secondary">
+              <ShieldCheck className="h-4 w-4" /> Painel do desenvolvedor
+            </Button>
+          </Link>
+        ) : isHost ? (
           <Link to="/anfitriao/painel">
             <Button variant="secondary">
               <LayoutDashboard className="h-4 w-4" /> Painel do anfitrião
@@ -63,6 +98,8 @@ export default function Profile() {
 }
 
 function ReservasTab({ userId }: { userId: string }) {
+  const { user } = useAuth()
+  const [selected, setSelected] = useState<{ booking: Booking; space: Space } | null>(null)
   const { data, loading } = useAsync(async () => {
     const bookings = await api.bookings.byUser(userId)
     const spaces = await Promise.all(bookings.map((b) => api.spaces.getById(b.spaceId)))
@@ -95,7 +132,7 @@ function ReservasTab({ userId }: { userId: string }) {
           <h2 className="mb-3 text-lg">Próximas</h2>
           <div className="space-y-4">
             {upcoming.map((x) => (
-              <BookingCard key={x.booking.id} booking={x.booking} space={x.space} />
+              <BookingCard key={x.booking.id} booking={x.booking} space={x.space} onDetails={() => setSelected(x)} />
             ))}
           </div>
         </div>
@@ -105,11 +142,19 @@ function ReservasTab({ userId }: { userId: string }) {
           <h2 className="mb-3 text-lg">Anteriores</h2>
           <div className="space-y-4">
             {past.map((x) => (
-              <BookingCard key={x.booking.id} booking={x.booking} space={x.space} />
+              <BookingCard key={x.booking.id} booking={x.booking} space={x.space} onDetails={() => setSelected(x)} />
             ))}
           </div>
         </div>
       )}
+
+      <BookingDetailsModal
+        open={!!selected}
+        onClose={() => setSelected(null)}
+        booking={selected?.booking ?? null}
+        spaceName={selected?.space.name}
+        clientName={user?.name}
+      />
     </div>
   )
 }
@@ -133,6 +178,7 @@ function DadosTab() {
   const { user, updateProfile } = useAuth()
   const [form, setForm] = useState({
     name: user?.name ?? '',
+    email: user?.email ?? '',
     cpf: user?.cpf ?? '',
     phone: user?.phone ?? '',
     city: user?.city ?? '',
@@ -156,6 +202,7 @@ function DadosTab() {
   return (
     <form onSubmit={save} className="max-w-lg space-y-4">
       <Input label="Nome completo" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+      <Input label="E-mail" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
       <Input label="CPF" value={form.cpf} onChange={(e) => setForm({ ...form, cpf: maskCPF(e.target.value) })} />
       <Input label="Telefone" value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })} />
       <div className="grid grid-cols-[1fr_120px] gap-3">

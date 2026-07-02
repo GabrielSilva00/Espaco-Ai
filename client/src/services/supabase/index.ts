@@ -10,7 +10,7 @@ import type {
   SpaceInput,
 } from '@/services/api'
 import type { Booking, ContractTemplate, SearchFilters, User } from '@/types'
-import { computePriceBreakdown, startingPrice } from '@/utils/pricing'
+import { computeRangeBreakdown, startingPrice } from '@/utils/pricing'
 import {
   SPACE_SELECT,
   toBooking,
@@ -33,6 +33,7 @@ import type {
   MessageRow,
   ProfileRow,
   ReviewRow,
+  SiteSettingsRow,
   SpaceRow,
   TransactionRow,
 } from './rows'
@@ -119,6 +120,7 @@ function spaceRowFromInput(input: SpaceInput, hostId: string) {
     status: input.status,
     infra: input.infra,
     event_types: input.eventTypes,
+    allows_multi_day: input.allowsMultiDay,
   }
 }
 
@@ -332,11 +334,11 @@ export const supabaseApi: Api = {
         await supabase.from('spaces').select(SPACE_SELECT).eq('id', input.spaceId).single(),
       )
       const mappedSpace = toSpace(space as SpaceRow)
-      const breakdown = computePriceBreakdown({
+      const breakdown = computeRangeBreakdown({
         space: mappedSpace,
         period: input.period,
         date: input.date,
-        guests: input.guestsCount,
+        endDate: input.endDate,
       })
       const { data: session } = await supabase.auth.getSession()
       const clientId = session.session?.user.id
@@ -350,6 +352,7 @@ export const supabaseApi: Api = {
             client_id: clientId,
             event_type: input.eventType,
             date: input.date,
+            end_date: input.endDate ?? null,
             period: input.period,
             guests_count: input.guestsCount,
             status: input.requiresPayment ? 'PENDING' : 'CONFIRMED',
@@ -391,6 +394,11 @@ export const supabaseApi: Api = {
             space_id: input.spaceId,
             client_id: hostId, // sem cliente da plataforma: placeholder = anfitrião
             client_name: input.clientName,
+            client_cpf: input.clientCpf ?? null,
+            client_phone: input.clientPhone ?? null,
+            client_email: input.clientEmail ?? null,
+            payment_method: input.paymentMethod ?? null,
+            is_paid: input.isPaid ?? false,
             event_type: input.eventType,
             date: input.date,
             period: input.period,
@@ -519,13 +527,34 @@ export const supabaseApi: Api = {
       return toContract(updated as ContractRow)
     },
     async getTemplate(hostId) {
-      const { data } = await supabase.from('contract_templates').select('*').eq('host_id', hostId).maybeSingle()
+      const { data } = await supabase
+        .from('contract_templates')
+        .select('*')
+        .eq('host_id', hostId)
+        .order('created_at', { ascending: true })
+        .limit(1)
+        .maybeSingle()
+      return data ? toContractTemplate(data as ContractTemplateRow) : null
+    },
+    async listTemplates(hostId) {
+      const rows = unwrap(
+        await supabase
+          .from('contract_templates')
+          .select('*')
+          .eq('host_id', hostId)
+          .order('created_at', { ascending: true }),
+      )
+      return (rows as ContractTemplateRow[]).map(toContractTemplate)
+    },
+    async getTemplateById(id) {
+      const { data } = await supabase.from('contract_templates').select('*').eq('id', id).maybeSingle()
       return data ? toContractTemplate(data as ContractTemplateRow) : null
     },
     async saveTemplate(template: ContractTemplate) {
       const row = {
         id: template.id,
         host_id: template.hostId,
+        name: template.name,
         cancellation_policy: template.cancellationPolicy,
         deposit_amount: template.depositAmount,
         deposit_release_days: template.depositReleaseDays,
@@ -534,9 +563,30 @@ export const supabaseApi: Api = {
         tolerance_minutes: template.toleranceMinutes,
         damage_clause: template.damageClause,
         additional_clauses: template.additionalClauses,
+        body_markdown: template.bodyMarkdown ?? null,
       }
       const saved = unwrap(
         await supabase.from('contract_templates').upsert(row).select('*').single(),
+      )
+      return toContractTemplate(saved as ContractTemplateRow)
+    },
+    async importTemplate(hostId, fileName) {
+      const name = fileName.replace(/\.(pdf|docx?|txt)$/i, '') || 'Contrato importado'
+      const row = {
+        host_id: hostId,
+        name,
+        cancellation_policy: 'MODERATE',
+        deposit_amount: 0,
+        deposit_release_days: 2,
+        check_in_time: '14:00',
+        check_out_time: '02:00',
+        tolerance_minutes: 30,
+        damage_clause: '',
+        additional_clauses: '',
+        body_markdown: `Modelo importado de "${fileName}". Edite o conteúdo abaixo.`,
+      }
+      const saved = unwrap(
+        await supabase.from('contract_templates').insert(row).select('*').single(),
       )
       return toContractTemplate(saved as ContractTemplateRow)
     },
@@ -597,6 +647,34 @@ export const supabaseApi: Api = {
         await supabase.from('transactions').select('*').eq('host_id', hostId).order('created_at', { ascending: false }),
       )
       return (rows as TransactionRow[]).map(toTransaction)
+    },
+  },
+
+  settings: {
+    async getSiteContact() {
+      const { data } = await supabase.from('site_settings').select('*').eq('id', 1).maybeSingle()
+      const row = data as SiteSettingsRow | null
+      return {
+        email: row?.contact_email ?? '',
+        phone: row?.contact_phone ?? '',
+        whatsapp: row?.contact_whatsapp ?? '',
+      }
+    },
+    async saveSiteContact(contact) {
+      const saved = unwrap(
+        await supabase
+          .from('site_settings')
+          .upsert({
+            id: 1,
+            contact_email: contact.email,
+            contact_phone: contact.phone,
+            contact_whatsapp: contact.whatsapp,
+          })
+          .select('*')
+          .single(),
+      )
+      const row = saved as SiteSettingsRow
+      return { email: row.contact_email, phone: row.contact_phone, whatsapp: row.contact_whatsapp }
     },
   },
 }

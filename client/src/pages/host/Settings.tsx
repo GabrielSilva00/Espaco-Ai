@@ -9,14 +9,30 @@ import { isMercadoPagoConfigured, startMercadoPagoConnect } from '@/lib/payments
 import { PLATFORM_FEE_RATE } from '@/utils/constants'
 
 export default function Settings() {
-  const { user } = useAuth()
+  const { user, updateProfile } = useAuth()
   const hostId = user?.id ?? ''
   const [params] = useSearchParams()
   const [saved, setSaved] = useState(false)
+  const [savingProfile, setSavingProfile] = useState(false)
   // Fallback de demo quando o MP não está configurado (sem client_id/Edge Functions)
   const [simConnected, setSimConnected] = useState(false)
 
+  // Perfil público (nome/e-mail de contato) — persiste no usuário.
+  const [pub, setPub] = useState({ name: user?.name ?? '', email: user?.email ?? '' })
+
   const { data: profile, loading } = useAsync(() => api.host.profile(hostId), [hostId])
+
+  const savePublicProfile = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setSavingProfile(true)
+    try {
+      await updateProfile({ name: pub.name, email: pub.email })
+      setSaved(true)
+      setTimeout(() => setSaved(false), 2500)
+    } finally {
+      setSavingProfile(false)
+    }
+  }
 
   const mpReturn = params.get('mp') // 'connected' | 'erro'
   const realConfigured = isMercadoPagoConfigured()
@@ -53,14 +69,7 @@ export default function Settings() {
         </p>
       )}
 
-      <form
-        className="mt-6 space-y-8"
-        onSubmit={(e) => {
-          e.preventDefault()
-          setSaved(true)
-          setTimeout(() => setSaved(false), 2500)
-        }}
-      >
+      <form className="mt-6 space-y-8" onSubmit={savePublicProfile}>
         {/* Mercado Pago — split de pagamento */}
         <section className="rounded-card border border-line bg-white p-5">
           <div className="flex items-center justify-between gap-3">
@@ -119,14 +128,23 @@ export default function Settings() {
         <section className="rounded-card border border-line bg-white p-5">
           <h2 className="mb-4 text-lg">Perfil público</h2>
           <div className="space-y-3">
-            <Input label="Nome de exibição" defaultValue={user?.name} />
-            <Input label="E-mail de contato" type="email" defaultValue={user?.email} />
-            <Input label="CPF / CNPJ" defaultValue={profile?.cpfCnpj} />
+            <Input
+              label="Nome de exibição"
+              value={pub.name}
+              onChange={(e) => setPub({ ...pub, name: e.target.value })}
+            />
+            <Input
+              label="E-mail de contato"
+              type="email"
+              value={pub.email}
+              onChange={(e) => setPub({ ...pub, email: e.target.value })}
+            />
+            <Input label="CPF / CNPJ" value={profile?.cpfCnpj ?? ''} readOnly disabled />
           </div>
         </section>
 
         <div className="flex items-center gap-3">
-          <Button type="submit">Salvar configurações</Button>
+          <Button type="submit" loading={savingProfile}>Salvar configurações</Button>
           {saved && <span className="text-sm text-success">Configurações salvas!</span>}
         </div>
       </form>

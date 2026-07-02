@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { FileText, Settings2, Upload } from 'lucide-react'
+import { FileText, Search, Settings2 } from 'lucide-react'
 import type { ContractStatus } from '@/types'
-import { Button, Skeleton } from '@/components/ui'
+import { Button, Input, Select, Skeleton } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -14,11 +14,20 @@ const statusMeta: Record<ContractStatus, { label: string; className: string }> =
   DRAFT: { label: 'Rascunho', className: 'bg-content/5 text-content-muted' },
 }
 
+type SortKey = 'date_desc' | 'date_asc' | 'status' | 'client'
+
+const sortOptions: { value: SortKey; label: string }[] = [
+  { value: 'date_desc', label: 'Mais recentes' },
+  { value: 'date_asc', label: 'Mais antigos' },
+  { value: 'status', label: 'Status' },
+  { value: 'client', label: 'Cliente (A–Z)' },
+]
+
 export default function Contracts() {
   const { user } = useAuth()
   const hostId = user?.id ?? ''
-  const fileInputRef = useRef<HTMLInputElement>(null)
-  const [imported, setImported] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
+  const [sort, setSort] = useState<SortKey>('date_desc')
 
   const { data, loading } = useAsync(async () => {
     const contracts = await api.contracts.byHost(hostId)
@@ -32,6 +41,33 @@ export default function Contracts() {
     return bundles
   }, [hostId])
 
+  const visible = useMemo(() => {
+    let list = data ?? []
+    const q = query.trim().toLowerCase()
+    if (q) {
+      list = list.filter(
+        (b) =>
+          b.contract.contractNumber.toLowerCase().includes(q) ||
+          b.clientName.toLowerCase().includes(q),
+      )
+    }
+    const sorted = [...list]
+    sorted.sort((a, b) => {
+      switch (sort) {
+        case 'date_asc':
+          return a.contract.createdAt.localeCompare(b.contract.createdAt)
+        case 'status':
+          return a.contract.status.localeCompare(b.contract.status)
+        case 'client':
+          return a.clientName.localeCompare(b.clientName)
+        case 'date_desc':
+        default:
+          return b.contract.createdAt.localeCompare(a.contract.createdAt)
+      }
+    })
+    return sorted
+  }, [data, query, sort])
+
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -39,43 +75,38 @@ export default function Contracts() {
           <h1 className="text-2xl">Contratos</h1>
           <p className="text-content-muted">Todos os contratos gerados para suas reservas.</p>
         </div>
-        <div className="flex gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf,.doc,.docx"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) setImported(file.name)
-              e.target.value = ''
-            }}
-          />
-          <Button variant="secondary" onClick={() => fileInputRef.current?.click()}>
-            <Upload className="h-4 w-4" /> Importar contrato
+        <Link to="/anfitriao/contrato-modelo">
+          <Button variant="secondary">
+            <Settings2 className="h-4 w-4" /> Configurar modelo
           </Button>
-          <Link to="/anfitriao/contrato-modelo">
-            <Button variant="secondary">
-              <Settings2 className="h-4 w-4" /> Configurar modelo
-            </Button>
-          </Link>
+        </Link>
+      </div>
+
+      {/* Busca + ordenação */}
+      <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+        <div className="flex-1">
+          <Input
+            leftIcon={<Search className="h-4 w-4" />}
+            placeholder="Buscar por número ou cliente"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <div className="sm:w-56">
+          <Select options={sortOptions} value={sort} onChange={(e) => setSort(e.target.value as SortKey)} />
         </div>
       </div>
 
-      {imported && (
-        <p className="mt-4 flex items-center gap-2 rounded-input bg-success/10 px-3 py-2 text-sm text-success">
-          <FileText className="h-4 w-4" /> Contrato "{imported}" importado com sucesso.
-        </p>
-      )}
-
-      <div className="mt-6 overflow-hidden rounded-card border border-line bg-white">
+      <div className="mt-4 overflow-hidden rounded-card border border-line bg-white">
         {loading ? (
           <Skeleton className="m-4 h-40" />
-        ) : !data?.length ? (
-          <p className="p-6 text-content-muted">Nenhum contrato gerado ainda.</p>
+        ) : !visible.length ? (
+          <p className="p-6 text-content-muted">
+            {query ? 'Nenhum contrato encontrado para a busca.' : 'Nenhum contrato gerado ainda.'}
+          </p>
         ) : (
           <ul className="divide-y divide-line">
-            {data.map(({ contract, clientName }) => {
+            {visible.map(({ contract, clientName }) => {
               const meta = statusMeta[contract.status]
               return (
                 <li key={contract.id} className="flex items-center gap-4 p-4">

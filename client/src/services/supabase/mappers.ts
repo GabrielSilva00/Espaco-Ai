@@ -95,6 +95,7 @@ export const toSpace = (r: SpaceRow): Space => ({
     isMandatory: a.is_mandatory,
     stock: a.stock,
   })),
+  allowsMultiDay: r.allows_multi_day ?? false,
   createdAt: r.created_at,
 })
 
@@ -104,6 +105,7 @@ export const toBooking = (r: BookingRow): Booking => ({
   clientId: r.client_id,
   eventType: r.event_type,
   date: r.date,
+  endDate: r.end_date ?? null,
   period: r.period,
   guestsCount: r.guests_count,
   status: r.status,
@@ -114,6 +116,11 @@ export const toBooking = (r: BookingRow): Booking => ({
   createdAt: r.created_at,
   isManual: r.is_manual ?? false,
   clientName: r.client_name ?? null,
+  clientCpf: r.client_cpf ?? null,
+  clientPhone: r.client_phone ?? null,
+  clientEmail: r.client_email ?? null,
+  paymentMethod: r.payment_method ?? null,
+  isPaid: r.is_paid ?? false,
 })
 
 export const toContract = (r: ContractRow): Contract => ({
@@ -135,6 +142,7 @@ export const toContract = (r: ContractRow): Contract => ({
 export const toContractTemplate = (r: ContractTemplateRow): ContractTemplate => ({
   id: r.id,
   hostId: r.host_id,
+  name: r.name,
   cancellationPolicy: r.cancellation_policy,
   depositAmount: Number(r.deposit_amount),
   depositReleaseDays: r.deposit_release_days,
@@ -143,6 +151,7 @@ export const toContractTemplate = (r: ContractTemplateRow): ContractTemplate => 
   toleranceMinutes: r.tolerance_minutes,
   damageClause: r.damage_clause,
   additionalClauses: r.additional_clauses,
+  bodyMarkdown: r.body_markdown ?? undefined,
 })
 
 export const toReview = (r: ReviewRow): Review => ({

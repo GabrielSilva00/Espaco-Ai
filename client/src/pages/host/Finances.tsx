@@ -1,11 +1,12 @@
 import { useState } from 'react'
-import { ArrowDownLeft, ArrowUpRight, Banknote, RefreshCcw } from 'lucide-react'
+import { ArrowDownLeft, ArrowUpRight, RefreshCcw } from 'lucide-react'
 import type { Transaction, TransactionType } from '@/types'
-import { Button, Select, Skeleton } from '@/components/ui'
+import { Modal, Select, Skeleton } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { formatBRL, formatBRLShort, formatShortDate } from '@/utils/format'
+import { cn } from '@/utils/cn'
 
 const typeMeta: Record<TransactionType, { label: string; icon: typeof ArrowDownLeft; tone: string }> = {
   PAYMENT: { label: 'Recebimento', icon: ArrowDownLeft, tone: 'text-success' },
@@ -23,11 +24,17 @@ export default function Finances() {
   const { user } = useAuth()
   const hostId = user?.id ?? ''
   const [filter, setFilter] = useState<string>('all')
+  const [detail, setDetail] = useState<Transaction | null>(null)
 
   const { data: metrics } = useAsync(() => api.host.metrics(hostId), [hostId])
   const { data: txs, loading } = useAsync(() => api.host.transactions(hostId), [hostId])
 
   const filtered = (txs ?? []).filter((t) => filter === 'all' || t.type === filter)
+
+  // Total efetivamente recebido = recebimentos concluídos (líquido, já sem comissão).
+  const totalReceived = (txs ?? [])
+    .filter((t) => t.type === 'PAYMENT' && t.status === 'COMPLETED')
+    .reduce((sum, t) => sum + t.netAmount, 0)
 
   return (
     <div>
@@ -39,19 +46,13 @@ export default function Finances() {
         {metrics ? (
           <>
             <SummaryCard label="Saldo disponível" value={formatBRL(metrics.availableBalance)} highlight />
-            <SummaryCard label="Recebido (total)" value={formatBRL(metrics.availableBalance)} />
+            <SummaryCard label="Recebido (total)" value={formatBRL(totalReceived)} />
             <SummaryCard label="A receber" value={formatBRL(metrics.pendingBalance)} />
             <SummaryCard label="Próximo pagamento" value={formatBRLShort(metrics.pendingBalance)} />
           </>
         ) : (
           Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)
         )}
-      </div>
-
-      <div className="mt-4 flex justify-end">
-        <Button>
-          <Banknote className="h-4 w-4" /> Solicitar saque
-        </Button>
       </div>
 
       {/* Transações */}
@@ -87,11 +88,16 @@ export default function Finances() {
                   <Th className="text-right">Comissão</Th>
                   <Th className="text-right">Líquido</Th>
                   <Th>Status</Th>
+                  <Th className="text-right">Detalhes</Th>
                 </tr>
               </thead>
               <tbody>
                 {filtered.map((t) => (
-                  <tr key={t.id} className="border-b border-line last:border-0">
+                  <tr
+                    key={t.id}
+                    onClick={() => setDetail(t)}
+                    className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-alt/60"
+                  >
                     <Td>{formatShortDate(t.createdAt)}</Td>
                     <Td>{t.description}</Td>
                     <Td>{typeMeta[t.type].label}</Td>
@@ -101,6 +107,7 @@ export default function Finances() {
                       {formatBRLShort(t.netAmount)}
                     </Td>
                     <Td>{statusLabel[t.status]}</Td>
+                    <Td className="text-right text-sm font-medium text-primary">Ver</Td>
                   </tr>
                 ))}
               </tbody>
@@ -111,17 +118,23 @@ export default function Finances() {
               {filtered.map((t) => {
                 const Meta = typeMeta[t.type]
                 return (
-                  <li key={t.id} className="flex items-center gap-3 p-4">
-                    <span className={`flex h-9 w-9 items-center justify-center rounded-full bg-surface-alt ${Meta.tone}`}>
-                      <Meta.icon className="h-4 w-4" />
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{t.description}</p>
-                      <p className="text-xs text-content-muted">{formatShortDate(t.createdAt)} · {statusLabel[t.status]}</p>
-                    </div>
-                    <span className={`text-sm font-medium ${t.netAmount < 0 ? 'text-error' : 'text-content'}`}>
-                      {formatBRLShort(t.netAmount)}
-                    </span>
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      onClick={() => setDetail(t)}
+                      className="flex w-full items-center gap-3 p-4 text-left hover:bg-surface-alt/60"
+                    >
+                      <span className={`flex h-9 w-9 items-center justify-center rounded-full bg-surface-alt ${Meta.tone}`}>
+                        <Meta.icon className="h-4 w-4" />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium">{t.description}</p>
+                        <p className="text-xs text-content-muted">{formatShortDate(t.createdAt)} · {statusLabel[t.status]}</p>
+                      </div>
+                      <span className={`text-sm font-medium ${t.netAmount < 0 ? 'text-error' : 'text-content'}`}>
+                        {formatBRLShort(t.netAmount)}
+                      </span>
+                    </button>
                   </li>
                 )
               })}
@@ -129,6 +142,38 @@ export default function Finances() {
           </>
         )}
       </div>
+
+      <Modal open={!!detail} onClose={() => setDetail(null)} title="Detalhes da transação">
+        {detail && (
+          <dl className="space-y-3 text-sm">
+            <DetailRow label="Descrição" value={detail.description} />
+            <DetailRow label="Tipo" value={typeMeta[detail.type].label} />
+            <DetailRow label="Data" value={formatShortDate(detail.createdAt)} />
+            <DetailRow label="Status" value={statusLabel[detail.status]} />
+            <div className="my-2 border-t border-line" />
+            <DetailRow label="Valor bruto" value={formatBRL(detail.amount)} />
+            <DetailRow
+              label="Comissão da plataforma"
+              value={detail.platformFee ? `– ${formatBRL(detail.platformFee)}` : '—'}
+            />
+            <DetailRow
+              label="Valor líquido"
+              value={formatBRL(detail.netAmount)}
+              strong
+              tone={detail.netAmount < 0 ? 'text-error' : undefined}
+            />
+          </dl>
+        )}
+      </Modal>
+    </div>
+  )
+}
+
+function DetailRow({ label, value, strong, tone }: { label: string; value: string; strong?: boolean; tone?: string }) {
+  return (
+    <div className="flex items-center justify-between gap-4">
+      <dt className="text-content-muted">{label}</dt>
+      <dd className={cn('text-right', strong && 'font-semibold', tone)}>{value}</dd>
     </div>
   )
 }

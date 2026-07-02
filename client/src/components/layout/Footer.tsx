@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Logo } from './Logo'
+import { useAsync } from '@/hooks/useAsync'
+import { api } from '@/services'
 
 /** Ícones de marca em SVG inline (lucide-react removeu os brand icons). */
 function IconInstagram(props: React.SVGProps<SVGSVGElement>) {
@@ -53,16 +55,14 @@ const columns = [
       { label: 'Carreiras', to: '/' },
     ],
   },
-  {
-    title: 'Contato',
-    links: [
-      { label: 'Fale conosco', to: '/' },
-      { label: 'contato@espacoai.com.br', to: '/' },
-    ],
-  },
 ]
 
+/** Só dígitos, para montar o link do WhatsApp (wa.me). */
+const digits = (v: string) => v.replace(/\D/g, '')
+
 export function Footer() {
+  const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])
+
   return (
     <footer className="mt-auto bg-primary text-surface/80">
       <div className="container-page py-12">
@@ -87,6 +87,37 @@ export function Footer() {
               </ul>
             </div>
           ))}
+          <div>
+            <h4 className="mb-3 font-sans text-sm font-semibold text-white">Contato</h4>
+            <ul className="space-y-2 text-sm text-surface/70">
+              {contact?.email && (
+                <li>
+                  <a href={`mailto:${contact.email}`} className="transition-colors hover:text-white">
+                    {contact.email}
+                  </a>
+                </li>
+              )}
+              {contact?.phone && (
+                <li>
+                  <a href={`tel:${digits(contact.phone)}`} className="transition-colors hover:text-white">
+                    {contact.phone}
+                  </a>
+                </li>
+              )}
+              {contact?.whatsapp && (
+                <li>
+                  <a
+                    href={`https://wa.me/55${digits(contact.whatsapp)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="transition-colors hover:text-white"
+                  >
+                    WhatsApp: {contact.whatsapp}
+                  </a>
+                </li>
+              )}
+            </ul>
+          </div>
         </div>
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">

@@ -25,7 +25,7 @@ export default function Home() {
           aria-hidden
         />
         <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-primary/40 to-primary/30" />
-        {/* Logotipo — só mobile, topo centralizado, revelado da direita para a esquerda */}
+        {/* Logotipo — só mobile, topo centralizado, revelado da esquerda para a direita */}
         <img
           src="/logo.png"
           alt="EspaçoAI"
@@ -114,21 +114,33 @@ export default function Home() {
       </section>
 
       {/* COMO FUNCIONA */}
-      <section id="como-funciona" className="bg-surface-alt py-16">
+      <section id="como-funciona" className="bg-surface-alt py-16 sm:py-20">
         <div className="container-page">
-          <h2 className="text-center text-2xl">Como funciona</h2>
-          <div className="mt-10 grid gap-8 md:grid-cols-3">
+          <p className="micro-label text-center">Simples e rápido</p>
+          <h2 className="mt-1 text-center text-2xl sm:text-3xl">Como funciona</h2>
+          <p className="mx-auto mt-3 max-w-xl text-center text-content-muted">
+            Do primeiro clique ao evento realizado, a EspaçoAI cuida de cada etapa por você.
+          </p>
+
+          <div className="relative mt-12 grid gap-6 md:grid-cols-3">
+            {/* Linha conectora entre os passos (desktop) */}
+            <div className="absolute inset-x-[16.666%] top-14 hidden h-px bg-line md:block" aria-hidden />
             {[
               { icon: SearchIcon, title: 'Busque o espaço ideal', text: 'Filtre por tipo de evento, data, número de convidados e infraestrutura.' },
               { icon: CalendarCheck, title: 'Reserve com contrato digital', text: 'Pague online com segurança e assine o contrato gerado automaticamente.' },
               { icon: PartyPopper, title: 'Realize seu evento', text: 'Do show à confraternização: cuidamos da burocracia para você focar no que importa.' },
             ].map((step, i) => (
-              <div key={step.title} className="flex flex-col items-start">
-                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white">
-                  <step.icon className="h-5 w-5" />
+              <div
+                key={step.title}
+                className="relative flex flex-col items-center rounded-card border border-line bg-white p-6 text-center transition-shadow hover:shadow-lift"
+              >
+                <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-primary text-white">
+                  <step.icon className="h-6 w-6" />
+                  <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
+                    {i + 1}
+                  </span>
                 </span>
-                <p className="mt-4 font-display text-sm text-accent">Passo {i + 1}</p>
-                <h3 className="mt-1 text-xl">{step.title}</h3>
+                <h3 className="mt-4 text-xl">{step.title}</h3>
                 <p className="mt-2 text-content-muted">{step.text}</p>
               </div>
             ))}

@@ -10,6 +10,7 @@ import type {
   ContractStatus,
   EventType,
   InfraType,
+  PaymentMethod,
   PriceBreakdown,
   SpacePeriod,
   SpaceStatus,
@@ -100,6 +101,7 @@ export interface SpaceRow {
   review_count: number
   infra: InfraType[]
   event_types: EventType[]
+  allows_multi_day: boolean | null
   created_at: string
   // Relações (quando incluídas no select)
   space_photos?: SpacePhotoRow[]
@@ -114,6 +116,7 @@ export interface BookingRow {
   client_id: string
   event_type: EventType
   date: string
+  end_date: string | null
   period: SpacePeriod
   guests_count: number
   status: BookingStatus
@@ -122,6 +125,18 @@ export interface BookingRow {
   created_at: string
   is_manual: boolean
   client_name: string | null
+  client_cpf: string | null
+  client_phone: string | null
+  client_email: string | null
+  payment_method: PaymentMethod | null
+  is_paid: boolean | null
+}
+
+export interface SiteSettingsRow {
+  id: number
+  contact_email: string
+  contact_phone: string
+  contact_whatsapp: string
 }
 
 export interface ContractRow {
@@ -143,6 +158,7 @@ export interface ContractRow {
 export interface ContractTemplateRow {
   id: string
   host_id: string
+  name: string
   cancellation_policy: CancellationPolicy
   deposit_amount: number
   deposit_release_days: number
@@ -151,6 +167,7 @@ export interface ContractTemplateRow {
   tolerance_minutes: number
   damage_clause: string
   additional_clauses: string
+  body_markdown: string | null
 }
 
 export interface ReviewRow {

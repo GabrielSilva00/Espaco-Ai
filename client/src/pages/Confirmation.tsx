@@ -59,7 +59,14 @@ export default function Confirmation() {
       <div className="mt-8 w-full rounded-card border border-line bg-white p-6 text-left">
         <dl className="space-y-2 text-sm">
           <Row label="Espaço" value={space.name} />
-          <Row label="Data" value={formatLongDate(booking.date)} />
+          <Row
+            label="Data"
+            value={
+              booking.endDate && booking.endDate !== booking.date
+                ? `${formatLongDate(booking.date)} → ${formatLongDate(booking.endDate)}`
+                : formatLongDate(booking.date)
+            }
+          />
           <Row label="Período" value={PERIOD_LABELS[booking.period]} />
           <Row label={booking.status === 'PENDING' ? 'Total' : 'Total pago'} value={formatBRL(booking.totalPrice)} />
           <Row label="Nº do contrato" value={contract.contractNumber} />

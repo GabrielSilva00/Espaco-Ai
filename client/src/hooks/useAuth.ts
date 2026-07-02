@@ -1,4 +1,4 @@
-import { useAuthStore, isHostRole } from '@/stores/authStore'
+import { useAuthStore, isHostRole, isAdminRole } from '@/stores/authStore'
 
 /** Acesso conveniente ao estado e ações de autenticação. */
 export function useAuth() {
@@ -8,6 +8,7 @@ export function useAuth() {
     status,
     isAuthenticated: status === 'authenticated',
     isHost: isHostRole(user),
+    isAdmin: isAdminRole(user),
     login,
     register,
     logout,

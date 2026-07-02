@@ -4,6 +4,7 @@ import type {
   CancellationPolicy,
   EventType,
   InfraType,
+  PaymentMethod,
   SpacePeriod,
 } from '@/types'
 
@@ -21,6 +22,14 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   QUINCEANERA: '15 Anos',
   PARTY: 'Confraternização',
   SHOW: 'Shows',
+}
+
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  PIX: 'Pix',
+  CASH: 'Dinheiro',
+  CARD: 'Cartão',
+  TRANSFER: 'Transferência',
+  OTHER: 'Outro',
 }
 
 export const PERIOD_LABELS: Record<SpacePeriod, string> = {

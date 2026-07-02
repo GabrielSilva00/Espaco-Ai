@@ -23,6 +23,11 @@ interface CalendarProps {
   onSelect?: (iso: string) => void
   /** Permite selecionar dias marcados como blocked/confirmed (modo anfitrião). */
   selectableStates?: DayState[]
+  /** Ativa a seleção de intervalo (dois cliques: início e fim). */
+  mode?: 'single' | 'range'
+  rangeStart?: string | null
+  rangeEnd?: string | null
+  onSelectRange?: (start: string, end: string | null) => void
 }
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
@@ -32,9 +37,36 @@ export function Calendar({
   dayStates = {},
   onSelect,
   selectableStates = ['available'],
+  mode = 'single',
+  rangeStart,
+  rangeEnd,
+  onSelectRange,
 }: CalendarProps) {
-  const [cursor, setCursor] = useState(() => startOfMonth(selected ? parseISO(selected) : new Date()))
+  const [cursor, setCursor] = useState(() => startOfMonth(selected ?? rangeStart ? parseISO((selected ?? rangeStart)!) : new Date()))
   const today = startOfToday()
+
+  const isSelectable = (iso: string, past: boolean) =>
+    !past && selectableStates.includes(dayStates[iso] ?? 'available')
+
+  /** Todos os dias entre a e b (exclusivo das pontas) são selecionáveis? */
+  const rangeIsClear = (a: string, b: string) => {
+    const [lo, hi] = [a, b].sort()
+    return eachDayOfInterval({ start: parseISO(lo), end: parseISO(hi) })
+      .map((d) => format(d, 'yyyy-MM-dd'))
+      .every((iso) => isSelectable(iso, isBefore(parseISO(iso), today)))
+  }
+
+  const handleRangeClick = (iso: string) => {
+    if (!onSelectRange) return
+    // Sem início, ou intervalo já completo → recomeça a seleção.
+    if (!rangeStart || (rangeStart && rangeEnd)) {
+      onSelectRange(iso, null)
+      return
+    }
+    // Segundo clique: fecha o intervalo se for depois do início e estiver livre.
+    if (iso > rangeStart && rangeIsClear(rangeStart, iso)) onSelectRange(rangeStart, iso)
+    else onSelectRange(iso, null) // clicou antes/igual ou com dia ocupado no meio → reinicia
+  }
 
   const days = useMemo(() => {
     const start = startOfMonth(cursor)
@@ -82,15 +114,25 @@ export function Calendar({
           const iso = format(day, 'yyyy-MM-dd')
           const isPast = isBefore(day, today)
           const state: DayState = dayStates[iso] ?? 'available'
-          const isSelected = selected ? isSameDay(day, parseISO(selected)) : false
           const canSelect = !isPast && selectableStates.includes(state)
+
+          // Seleção: modo único vs. intervalo
+          const isSingleSelected = mode === 'single' && selected ? isSameDay(day, parseISO(selected)) : false
+          const isRangeEdge = mode === 'range' && (iso === rangeStart || iso === rangeEnd)
+          const isInRange =
+            mode === 'range' && rangeStart && rangeEnd && iso > rangeStart && iso < rangeEnd
+          const isSelected = isSingleSelected || isRangeEdge
 
           return (
             <button
               key={iso}
               type="button"
               disabled={!canSelect}
-              onClick={() => canSelect && onSelect?.(iso)}
+              onClick={() => {
+                if (!canSelect) return
+                if (mode === 'range') handleRangeClick(iso)
+                else onSelect?.(iso)
+              }}
               className={cn(
                 'flex aspect-square items-center justify-center rounded-input text-sm transition-colors',
                 isPast && 'cursor-not-allowed text-content-muted/40',
@@ -98,6 +140,7 @@ export function Calendar({
                 state === 'blocked' && 'bg-error/10 text-error',
                 state === 'confirmed' && 'bg-success/15 text-success',
                 state === 'pending' && 'bg-accent/15 text-accent-hover',
+                isInRange && 'bg-primary/15 text-primary',
                 isSelected && 'bg-primary text-white hover:bg-primary',
               )}
             >

@@ -6,6 +6,8 @@ export interface BookingDraft {
   space: Space
   eventType: EventType
   date: string
+  /** Data final do intervalo (reservas de múltiplos dias). Ausente = 1 dia. */
+  endDate?: string | null
   period: SpacePeriod
   guestsCount: number
 }

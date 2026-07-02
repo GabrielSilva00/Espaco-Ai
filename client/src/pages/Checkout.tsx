@@ -1,41 +1,100 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { CreditCard, Lock, ShieldCheck } from 'lucide-react'
+import { CreditCard, Lock, QrCode, ShieldCheck } from 'lucide-react'
+import type { Booking, Contract } from '@/types'
 import { Button, Checkbox, Img, Input, Modal } from '@/components/ui'
+import { ContractDocument } from '@/components/shared/ContractDocument'
+import { useAuth } from '@/hooks/useAuth'
+import { useAsync } from '@/hooks/useAsync'
 import { useBookingStore } from '@/stores/bookingStore'
-import { computePriceBreakdown } from '@/utils/pricing'
+import { computeRangeBreakdown, datesInRange } from '@/utils/pricing'
 import { formatBRL, formatLongDate, maskCEP } from '@/utils/format'
-import {
-  CANCELLATION_POLICY_LABELS,
-  EVENT_TYPE_LABELS,
-  PERIOD_LABELS,
-} from '@/utils/constants'
+import { EVENT_TYPE_LABELS, PERIOD_LABELS } from '@/utils/constants'
 import { api } from '@/services'
 import { createCheckoutPreference, isMercadoPagoConfigured } from '@/lib/payments'
 import { sendBookingConfirmation } from '@/lib/notify'
+import { cn } from '@/utils/cn'
+
+type PaymentMethod = 'CARD' | 'PIX'
 
 export default function Checkout() {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const draft = useBookingStore((s) => s.draft)
   const clearDraft = useBookingStore((s) => s.clearDraft)
 
+  const [payment, setPayment] = useState<PaymentMethod>('CARD')
   const [acceptRules, setAcceptRules] = useState(false)
   const [acceptContract, setAcceptContract] = useState(false)
+  const [contractRead, setContractRead] = useState(false)
   const [contractOpen, setContractOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [cardCep, setCardCep] = useState('')
 
+  // Dados para pré-visualizar o contrato completo antes do aceite.
+  const { data: preview } = useAsync(async () => {
+    if (!draft) return null
+    const [template, hostUser] = await Promise.all([
+      api.contracts.getTemplate(draft.space.hostId),
+      api.users.getById(draft.space.hostId),
+    ])
+    return { template, hostUser }
+  }, [draft?.space.id])
+
   if (!draft) return <Navigate to="/buscar" replace />
 
   const { space } = draft
-  const breakdown = computePriceBreakdown({
+  const breakdown = computeRangeBreakdown({
     space,
     period: draft.period,
     date: draft.date,
-    guests: draft.guestsCount,
+    endDate: draft.endDate,
   })
+  const dayCount = datesInRange(draft.date, draft.endDate).length
+  const dateLabel =
+    draft.endDate && draft.endDate !== draft.date
+      ? `${formatLongDate(draft.date)} → ${formatLongDate(draft.endDate)}`
+      : formatLongDate(draft.date)
+
+  // Contrato de pré-visualização (não persistido) montado a partir do rascunho.
+  const previewBooking: Booking = {
+    id: 'preview',
+    spaceId: space.id,
+    clientId: user?.id ?? '',
+    eventType: draft.eventType,
+    date: draft.date,
+    endDate: draft.endDate ?? null,
+    period: draft.period,
+    guestsCount: draft.guestsCount,
+    status: 'PENDING',
+    breakdown,
+    totalPrice: breakdown.total,
+    addons: [],
+    contractId: null,
+    createdAt: new Date().toISOString(),
+  }
+  const previewContract: Contract = {
+    id: 'preview',
+    bookingId: 'preview',
+    contractNumber: '(gerado ao confirmar)',
+    status: 'DRAFT',
+    cancellationPolicy: preview?.template?.cancellationPolicy ?? 'MODERATE',
+    signedByClientAt: null,
+    signedByHostAt: null,
+    signatureHash: null,
+    createdAt: new Date().toISOString(),
+    hostName: preview?.hostUser?.name ?? 'Anfitrião',
+    hostDoc: '—',
+    clientName: user?.name ?? 'Locatário',
+    clientDoc: user?.cpf ?? '—',
+  }
 
   const canSubmit = acceptRules && acceptContract && !submitting
+
+  const openContract = () => {
+    setContractRead(true)
+    setContractOpen(true)
+  }
 
   const confirm = async () => {
     setSubmitting(true)
@@ -44,6 +103,7 @@ export default function Checkout() {
         spaceId: space.id,
         eventType: draft.eventType,
         date: draft.date,
+        endDate: draft.endDate,
         period: draft.period,
         guestsCount: draft.guestsCount,
         // Com Mercado Pago, a reserva nasce PENDING e o webhook confirma após o pagamento.
@@ -57,11 +117,10 @@ export default function Checkout() {
           window.location.href = initPoint
           return
         } catch (err) {
-          // Falha ao criar preferência → segue para a confirmação (modo demo)
           console.warn('Mercado Pago indisponível, seguindo para confirmação:', err)
         }
       }
-      // Sem redirecionamento ao MP: dispara o e-mail de confirmação aqui.
+      // Sem redirecionamento ao MP: dispara o e-mail de confirmação (contrato + reserva).
       void sendBookingConfirmation(booking.id)
       navigate(`/confirmacao/${booking.id}`, { replace: true })
     } finally {
@@ -78,23 +137,41 @@ export default function Checkout() {
         <div className="min-w-0 flex-1 space-y-8">
           <Card title="Pagamento" icon={<CreditCard className="h-5 w-5" />}>
             <p className="mb-4 text-sm text-content-muted">
-              Ambiente de demonstração — nenhum valor é cobrado. Integração com gateway de pagamento
-              (Pix / cartão) prevista para a próxima fase.
+              Ambiente de demonstração — nenhum valor é cobrado.
             </p>
-            <div className="space-y-3">
-              <Input label="Número do cartão" placeholder="0000 0000 0000 0000" inputMode="numeric" />
-              <div className="grid grid-cols-2 gap-3">
-                <Input label="Validade" placeholder="MM/AA" />
-                <Input label="CVV" placeholder="123" inputMode="numeric" />
-              </div>
-              <Input label="Nome no cartão" placeholder="Como impresso no cartão" />
-              <Input
-                label="CEP de cobrança"
-                placeholder="00000-000"
-                value={cardCep}
-                onChange={(e) => setCardCep(maskCEP(e.target.value))}
-              />
+
+            {/* Seletor de forma de pagamento */}
+            <div className="mb-4 grid grid-cols-2 gap-2">
+              <PaymentTab active={payment === 'CARD'} onClick={() => setPayment('CARD')} icon={<CreditCard className="h-4 w-4" />} label="Cartão de crédito" />
+              <PaymentTab active={payment === 'PIX'} onClick={() => setPayment('PIX')} icon={<QrCode className="h-4 w-4" />} label="Pix" />
             </div>
+
+            {payment === 'CARD' ? (
+              <div className="space-y-3">
+                <Input label="Número do cartão" placeholder="0000 0000 0000 0000" inputMode="numeric" />
+                <div className="grid grid-cols-2 gap-3">
+                  <Input label="Validade" placeholder="MM/AA" />
+                  <Input label="CVV" placeholder="123" inputMode="numeric" />
+                </div>
+                <Input label="Nome no cartão" placeholder="Como impresso no cartão" />
+                <Input
+                  label="CEP de cobrança"
+                  placeholder="00000-000"
+                  value={cardCep}
+                  onChange={(e) => setCardCep(maskCEP(e.target.value))}
+                />
+              </div>
+            ) : (
+              <div className="flex flex-col items-center gap-3 rounded-input border border-line bg-surface-alt/50 p-5 text-center">
+                <div className="flex h-32 w-32 items-center justify-center rounded-card border border-line bg-white text-content-muted">
+                  <QrCode className="h-16 w-16" />
+                </div>
+                <p className="text-sm text-content-muted">
+                  Ao confirmar, geramos o QR Code e o código copia-e-cola do Pix. A reserva é
+                  confirmada automaticamente após a compensação (segundos).
+                </p>
+              </div>
+            )}
           </Card>
 
           <Card title="Regras da casa" icon={<ShieldCheck className="h-5 w-5" />}>
@@ -114,21 +191,27 @@ export default function Checkout() {
 
           <Card title="Contrato de locação">
             <p className="mb-3 text-sm text-content-muted">
-              Um contrato será gerado automaticamente com a política de cancelamento{' '}
-              <strong>{CANCELLATION_POLICY_LABELS.MODERATE}</strong>.
+              Ao confirmar, o contrato é gerado com o seu nome (<strong>{user?.name}</strong>) e
+              enviado, junto da confirmação da reserva, para o seu e-mail.
             </p>
             <button
               type="button"
-              onClick={() => setContractOpen(true)}
+              onClick={openContract}
               className="mb-3 text-sm font-medium text-primary underline"
             >
-              Visualizar termos do contrato
+              Ler contrato completo
             </button>
             <Checkbox
               label="Li e aceito o contrato de locação"
               checked={acceptContract}
+              disabled={!contractRead}
               onChange={(e) => setAcceptContract(e.target.checked)}
             />
+            {!contractRead && (
+              <p className="mt-1 text-xs text-content-muted">
+                Leia o contrato completo para habilitar o aceite.
+              </p>
+            )}
           </Card>
         </div>
 
@@ -142,12 +225,12 @@ export default function Checkout() {
                 <p className="text-sm text-content-muted">{space.city} – {space.state}</p>
                 <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
                   <SummaryRow label="Evento" value={EVENT_TYPE_LABELS[draft.eventType]} />
-                  <SummaryRow label="Data" value={formatLongDate(draft.date)} />
+                  <SummaryRow label="Data" value={dateLabel} />
                   <SummaryRow label="Período" value={PERIOD_LABELS[draft.period]} />
                   <SummaryRow label="Convidados" value={String(draft.guestsCount)} />
                 </dl>
                 <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-                  <SummaryRow label="Locação" value={formatBRL(breakdown.base)} muted />
+                  <SummaryRow label={dayCount > 1 ? `Locação (${dayCount} dias)` : 'Locação'} value={formatBRL(breakdown.base)} muted />
                   {breakdown.weekendAdjustment > 0 && (
                     <SummaryRow label="Fim de semana" value={formatBRL(breakdown.weekendAdjustment)} muted />
                   )}
@@ -159,7 +242,7 @@ export default function Checkout() {
                   </div>
                 </dl>
                 <Button fullWidth size="lg" className="mt-5" disabled={!canSubmit} loading={submitting} onClick={confirm}>
-                  <Lock className="h-4 w-4" /> Confirmar e pagar
+                  <Lock className="h-4 w-4" /> {payment === 'PIX' ? 'Confirmar e gerar Pix' : 'Confirmar e pagar'}
                 </Button>
                 <p className="mt-2 text-center text-xs text-content-muted">
                   + caução de {formatBRL(space.depositAmount)} (pré-autorizada)
@@ -170,21 +253,44 @@ export default function Checkout() {
         </aside>
       </div>
 
-      <Modal open={contractOpen} onClose={() => setContractOpen(false)} title="Termos do contrato">
-        <div className="space-y-3 text-sm text-content-muted">
-          <p>
-            A EspaçoAI intermedia a locação entre o anfitrião e você, gerando o contrato e
-            processando o pagamento.
-          </p>
-          <p><strong>Política de cancelamento:</strong> {CANCELLATION_POLICY_LABELS.MODERATE}.</p>
-          <p>
-            <strong>Caução:</strong> {formatBRL(space.depositAmount)}, liberada após o evento,
-            descontados eventuais danos.
-          </p>
-          <p>O contrato completo, com assinatura digital, fica disponível após a confirmação.</p>
+      <Modal open={contractOpen} onClose={() => setContractOpen(false)} title="Contrato de locação" className="max-w-3xl">
+        <div className="max-h-[70vh] overflow-auto">
+          <ContractDocument
+            contract={previewContract}
+            booking={previewBooking}
+            space={space}
+            template={preview?.template ?? null}
+          />
+        </div>
+        <div className="mt-4 flex justify-end">
+          <Button
+            onClick={() => {
+              setAcceptContract(true)
+              setContractOpen(false)
+            }}
+          >
+            Li e aceito o contrato
+          </Button>
         </div>
       </Modal>
     </div>
+  )
+}
+
+function PaymentTab({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={active}
+      className={cn(
+        'flex items-center justify-center gap-2 rounded-input border px-3 py-2.5 text-sm font-medium transition-colors',
+        active ? 'border-primary bg-primary text-white' : 'border-line text-content hover:bg-surface-alt',
+      )}
+    >
+      {icon}
+      {label}
+    </button>
   )
 }
 

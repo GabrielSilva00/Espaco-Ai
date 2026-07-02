@@ -9,16 +9,21 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Skeleton } from '@/components/ui'
+import { Button, Skeleton } from '@/components/ui'
+import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
+import type { Booking } from '@/types'
 import { formatBRLShort, formatLongDate } from '@/utils/format'
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES, PERIOD_LABELS } from '@/utils/constants'
+
+type BookingBundle = { booking: Booking; space: Awaited<ReturnType<typeof api.spaces.getById>>; client: Awaited<ReturnType<typeof api.users.getById>> }
 
 export default function Dashboard() {
   const { user } = useAuth()
   const hostId = user?.id ?? ''
+  const [selected, setSelected] = useState<BookingBundle | null>(null)
 
   const { data: metrics } = useAsync(() => api.host.metrics(hostId), [hostId])
   const { data: bundle } = useAsync(async () => {
@@ -81,15 +86,16 @@ export default function Dashboard() {
           <div className="space-y-2">
             {bundle?.length ? (
               bundle.map((x) => (
-                <ExpandableBooking
+                <BookingRow
                   key={x.booking.id}
                   title={x.space?.name ?? 'Espaço'}
-                  client={x.client?.name ?? 'Cliente'}
                   date={formatLongDate(x.booking.date)}
                   period={PERIOD_LABELS[x.booking.period]}
+                  status={x.booking.status}
+                  client={x.client?.name ?? 'Cliente'}
                   guests={x.booking.guestsCount}
                   total={formatBRLShort(x.booking.totalPrice)}
-                  status={x.booking.status}
+                  onDetails={() => setSelected(x)}
                 />
               ))
             ) : (
@@ -98,6 +104,14 @@ export default function Dashboard() {
           </div>
         </section>
       </div>
+
+      <BookingDetailsModal
+        open={!!selected}
+        onClose={() => setSelected(null)}
+        booking={selected?.booking ?? null}
+        spaceName={selected?.space?.name}
+        clientName={selected?.client?.name}
+      />
     </div>
   )
 }
@@ -114,27 +128,33 @@ function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; val
   )
 }
 
-function ExpandableBooking({
+function BookingRow({
   title,
-  client,
   date,
   period,
+  status,
+  client,
   guests,
   total,
-  status,
+  onDetails,
 }: {
   title: string
-  client: string
   date: string
   period: string
+  status: keyof typeof BOOKING_STATUS_LABELS
+  client: string
   guests: number
   total: string
-  status: keyof typeof BOOKING_STATUS_LABELS
+  onDetails: () => void
 }) {
   const [open, setOpen] = useState(false)
   return (
     <div className="rounded-input border border-line">
-      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-2 p-3 text-left">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        className="flex w-full items-center justify-between gap-2 p-3 text-left hover:bg-surface-alt/60"
+      >
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{title}</p>
           <p className="text-xs text-content-muted">{date} · {period}</p>
@@ -144,11 +164,16 @@ function ExpandableBooking({
         </span>
       </button>
       {open && (
-        <dl className="space-y-1 border-t border-line p-3 text-sm">
-          <div className="flex justify-between"><dt className="text-content-muted">Cliente</dt><dd>{client}</dd></div>
-          <div className="flex justify-between"><dt className="text-content-muted">Convidados</dt><dd>{guests}</dd></div>
-          <div className="flex justify-between"><dt className="text-content-muted">Valor</dt><dd className="font-medium">{total}</dd></div>
-        </dl>
+        <div className="border-t border-line p-3">
+          <dl className="space-y-1 text-sm">
+            <div className="flex justify-between"><dt className="text-content-muted">Cliente</dt><dd>{client}</dd></div>
+            <div className="flex justify-between"><dt className="text-content-muted">Convidados</dt><dd>{guests}</dd></div>
+            <div className="flex justify-between"><dt className="text-content-muted">Valor</dt><dd className="font-medium">{total}</dd></div>
+          </dl>
+          <Button variant="secondary" size="sm" className="mt-3 w-full" onClick={onDetails}>
+            Detalhes
+          </Button>
+        </div>
       )}
     </div>
   )
