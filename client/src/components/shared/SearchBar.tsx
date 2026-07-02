@@ -18,14 +18,12 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
   const navigate = useNavigate()
   const [eventType, setEventType] = useState(initial?.eventType ?? '')
   const [date, setDate] = useState(initial?.date ?? '')
-  const [guests, setGuests] = useState(initial?.guests ?? '')
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
     const params = new URLSearchParams()
     if (eventType) params.set('tipo', eventType)
     if (date) params.set('data', date)
-    if (guests) params.set('convidados', guests)
     navigate(`/buscar?${params.toString()}`)
   }
 
@@ -35,7 +33,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
     <form
       onSubmit={submit}
       className={cn(
-        'grid w-full gap-2.5 rounded-modal p-2.5 sm:grid-cols-[1.3fr_1fr_0.8fr_auto] sm:items-end sm:gap-3 sm:p-3',
+        'grid w-full gap-2.5 rounded-modal p-2.5 sm:grid-cols-[1.5fr_1fr_auto] sm:items-end sm:gap-3 sm:p-3',
         isHero ? 'bg-white/95 shadow-modal backdrop-blur' : 'border border-line bg-white',
       )}
     >
@@ -58,16 +56,6 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
-        />
-      </Field>
-      <Field label="Convidados">
-        <input
-          type="number"
-          min={1}
-          placeholder="Nº"
-          value={guests}
-          onChange={(e) => setGuests(e.target.value)}
           className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
         />
       </Field>

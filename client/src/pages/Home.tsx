@@ -40,8 +40,7 @@ export default function Home() {
               Encontre e reserve espaços para eventos, shows e produções em todo o Brasil.
             </p>
           </div>
-          {/* Busca — oculta no mobile (a aba "Buscar" cobre esse fluxo) */}
-          <div className="mt-8 hidden max-w-3xl md:block">
+          <div className="mt-8 max-w-3xl">
             <SearchBar variant="hero" />
           </div>
         </div>

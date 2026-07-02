@@ -76,17 +76,17 @@ const config: Config = {
           from: { opacity: '0' },
           to: { opacity: '1' },
         },
-        // "Digita" o logotipo da esquerda para a direita e mantém, repetindo a cada 8s.
-        // O trecho de digitação (~2,4s) ocupa 0→30% do ciclo; o resto segura o logo completo.
+        // Revela o logotipo da direita para a esquerda com fade, repetindo a cada 8s.
+        // O reveal (~2,4s) ocupa 0→30% do ciclo; o resto segura o logo completo.
         'logo-reveal': {
-          '0%': { clipPath: 'inset(0 100% 0 0)' },
-          '30%': { clipPath: 'inset(0 0 0 0)' },
-          '100%': { clipPath: 'inset(0 0 0 0)' },
+          '0%': { clipPath: 'inset(0 0 0 100%)', opacity: '0' },
+          '30%': { clipPath: 'inset(0 0 0 0)', opacity: '1' },
+          '100%': { clipPath: 'inset(0 0 0 0)', opacity: '1' },
         },
       },
       animation: {
         'fade-in': 'fade-in 200ms ease',
-        'logo-reveal': 'logo-reveal 8s steps(20, end) infinite',
+        'logo-reveal': 'logo-reveal 8s cubic-bezier(0.22, 1, 0.36, 1) infinite',
       },
     },
   },
