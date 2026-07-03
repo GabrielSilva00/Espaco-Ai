@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import { Download, Printer, PenLine } from 'lucide-react'
 import { ContractDocument } from '@/components/shared/ContractDocument'
 import { Button, Checkbox, Skeleton } from '@/components/ui'
@@ -10,6 +10,8 @@ import { useAuth } from '@/hooks/useAuth'
 export default function ContractView() {
   const { id = '' } = useParams()
   const { user, isHost } = useAuth()
+  const location = useLocation()
+  const origin = (location.state as { from?: string; label?: string } | null) ?? null
   const { data, loading, reload } = useContractById(id)
   const [agreed, setAgreed] = useState(false)
   const [signing, setSigning] = useState(false)
@@ -25,7 +27,7 @@ export default function ContractView() {
     return (
       <div className="container-page py-24 text-center">
         <h1 className="text-2xl">Contrato não encontrado</h1>
-        <Link to="/perfil" className="mt-4 inline-block text-primary underline">
+        <Link to={origin?.from ?? '/perfil'} className="mt-4 inline-block text-primary underline">
           Voltar
         </Link>
       </div>
@@ -34,6 +36,9 @@ export default function ContractView() {
 
   const { contract } = data
   const role: 'CLIENT' | 'HOST' = isHost && user?.id === data.space.hostId ? 'HOST' : 'CLIENT'
+  // Volta para a origem informada (state); senão decide pelo papel do usuário.
+  const backTo = origin?.from ?? (role === 'HOST' ? '/anfitriao/contratos' : '/perfil')
+  const backLabel = origin?.label ?? (role === 'HOST' ? 'Contratos' : 'Minhas reservas')
   const alreadySigned =
     role === 'CLIENT' ? !!contract.signedByClientAt : !!contract.signedByHostAt
 
@@ -51,8 +56,8 @@ export default function ContractView() {
     <div className="bg-surface-alt py-8">
       {/* Barra de ações (oculta na impressão) */}
       <div className="container-page mb-6 flex flex-wrap items-center justify-between gap-3 print:hidden">
-        <Link to="/perfil" className="text-sm text-content-muted hover:text-content">
-          ← Minhas reservas
+        <Link to={backTo} className="text-sm text-content-muted hover:text-content">
+          ← {backLabel}
         </Link>
         <div className="flex gap-2">
           <Button variant="secondary" size="sm" onClick={() => window.print()}>

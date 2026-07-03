@@ -9,7 +9,10 @@ import type {
   CancellationPolicy,
   ContractStatus,
   EventType,
+  HostBookingPrefs,
+  HostNotificationPrefs,
   InfraType,
+  ManualPaymentType,
   PaymentMethod,
   PriceBreakdown,
   SpacePeriod,
@@ -47,6 +50,12 @@ export interface HostProfileRow {
   member_since: string
   event_count: number
   contract_template_id: string | null
+  phone?: string | null
+  whatsapp?: string | null
+  person_type?: 'PF' | 'PJ' | null
+  company_name?: string | null
+  notification_prefs?: HostNotificationPrefs | null
+  booking_prefs?: HostBookingPrefs | null
 }
 
 export interface SpacePhotoRow {
@@ -132,6 +141,8 @@ export interface BookingRow {
   client_email: string | null
   payment_method: PaymentMethod | null
   is_paid: boolean | null
+  manual_payment_type?: ManualPaymentType | null
+  payment_link_token?: string | null
 }
 
 export interface SiteSettingsRow {
@@ -139,6 +150,7 @@ export interface SiteSettingsRow {
   contact_email: string
   contact_phone: string
   contact_whatsapp: string
+  service_fee_rate?: number | null
 }
 
 export interface ContractRow {

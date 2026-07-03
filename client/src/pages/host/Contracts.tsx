@@ -122,7 +122,7 @@ export default function Contracts() {
                   <span className={`hidden rounded-badge px-2 py-0.5 text-xs font-medium sm:inline ${meta.className}`}>
                     {meta.label}
                   </span>
-                  <Link to={`/contrato/${contract.id}`}>
+                  <Link to={`/contrato/${contract.id}`} state={{ from: '/anfitriao/contratos', label: 'Contratos' }}>
                     <Button variant="secondary" size="sm">Abrir</Button>
                   </Link>
                 </li>

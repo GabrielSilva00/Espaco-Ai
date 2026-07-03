@@ -3,8 +3,10 @@ import type { Booking } from '@/types'
 import {
   BOOKING_STATUS_LABELS,
   EVENT_TYPE_LABELS,
+  MANUAL_PAYMENT_LABELS,
   PAYMENT_METHOD_LABELS,
   PERIOD_LABELS,
+  manualPaymentDisplay,
 } from '@/utils/constants'
 import { formatBRL, formatLongDate } from '@/utils/format'
 
@@ -34,6 +36,15 @@ export function BookingDetailsModal({ open, onClose, booking, spaceName, clientN
             {booking.isManual && <Badge tone="success">Aluguel manual</Badge>}
           </div>
 
+          {booking.isManual && (
+            <p className="text-xs text-content-muted">
+              Situação de pagamento:{' '}
+              <span className="font-medium text-content">
+                {MANUAL_PAYMENT_LABELS[manualPaymentDisplay(booking)]}
+              </span>
+            </p>
+          )}
+
           <Section title="Cliente">
             <Row label="Nome" value={(booking.isManual ? booking.clientName : clientName) || '—'} />
             {booking.isManual && (
@@ -57,8 +68,8 @@ export function BookingDetailsModal({ open, onClose, booking, spaceName, clientN
             <Section title="Pagamento">
               <Row label="Forma" value={booking.paymentMethod ? PAYMENT_METHOD_LABELS[booking.paymentMethod] : '—'} />
               <Row
-                label="Status"
-                value={booking.isPaid ? 'Pago' : 'Pendente'}
+                label="Situação"
+                value={MANUAL_PAYMENT_LABELS[manualPaymentDisplay(booking)]}
                 tone={booking.isPaid ? 'text-success' : 'text-error'}
               />
             </Section>

@@ -397,12 +397,56 @@ const buildBooking = (
   }
 }
 
+/** Aluguel manual de exemplo (fora da plataforma), sem taxa de serviço. */
+const buildManualBooking = (
+  id: string,
+  spaceId: string,
+  eventType: Booking['eventType'],
+  date: string,
+  period: Booking['period'],
+  guests: number,
+  clientName: string,
+  clientCpf: string,
+  clientPhone: string,
+  total: number,
+  isPaid: boolean,
+): Booking => {
+  const space = spaces.find((s) => s.id === spaceId)!
+  return {
+    id,
+    spaceId,
+    clientId: space.hostId,
+    eventType,
+    date,
+    period,
+    guestsCount: guests,
+    status: 'CONFIRMED',
+    breakdown: { base: total, weekendAdjustment: 0, cleaningFee: 0, addonsTotal: 0, serviceFee: 0, total },
+    totalPrice: total,
+    addons: [],
+    contractId: null,
+    createdAt: '2026-06-15T10:00:00Z',
+    isManual: true,
+    clientName,
+    clientCpf,
+    clientPhone,
+    clientEmail: null,
+    paymentMethod: 'PIX',
+    isPaid,
+    manualPaymentType: 'MANUAL',
+    paymentLinkToken: null,
+  }
+}
+
 export const bookings: Booking[] = [
   buildBooking('bk-1', 'sp-1', 'user-2', 'WEDDING', '2026-07-04', 'EVENING', 180, 'CONFIRMED', 'ct-1', '2026-05-01T10:00:00Z'),
   buildBooking('bk-2', 'sp-2', 'user-1', 'BIRTHDAY', '2026-08-15', 'AFTERNOON', 90, 'PENDING', null, '2026-06-10T10:00:00Z'),
   buildBooking('bk-3', 'sp-3', 'user-2', 'WEDDING', '2026-09-20', 'FULL_DAY', 250, 'CONFIRMED', 'ct-2', '2026-06-01T10:00:00Z'),
   buildBooking('bk-4', 'sp-4', 'user-1', 'WORKSHOP', '2026-03-12', 'MORNING', 40, 'COMPLETED', 'ct-3', '2026-02-01T10:00:00Z'),
   buildBooking('bk-5', 'sp-5', 'user-1', 'PARTY', '2026-05-10', 'EVENING', 70, 'CANCELLED', null, '2026-04-01T10:00:00Z'),
+  // Aluguéis manuais (registrados por fora da plataforma) — base para o link de pagamento.
+  buildManualBooking('bk-m1', 'sp-1', 'BIRTHDAY', '2026-07-18', 'AFTERNOON', 60, 'Fernanda Costa', '321.654.987-00', '(11) 98888-1122', 3200, false),
+  buildManualBooking('bk-m2', 'sp-2', 'PARTY', '2026-07-25', 'EVENING', 45, 'Carlos Menezes', '456.789.123-00', '(11) 97777-3344', 2600, true),
 ]
 
 // ----------------------------------------------------------------------------

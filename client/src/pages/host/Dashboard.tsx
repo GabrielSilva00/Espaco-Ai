@@ -95,7 +95,7 @@ export default function Dashboard() {
         {/* Próximas reservas */}
         <section className="rounded-card border border-line bg-white p-5 lg:col-span-2">
           <h2 className="mb-4 text-lg">Próximas reservas</h2>
-          <div className="space-y-2">
+          <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
             {bundle?.length ? (
               bundle.map((x) => (
                 <BookingRow

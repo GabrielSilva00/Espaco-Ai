@@ -22,7 +22,8 @@ import {
   transactions as seedTransactions,
   users,
 } from '@/data/mock'
-import { computeRangeBreakdown, startingPrice } from '@/utils/pricing'
+import { computeRangeBreakdown, datesInRange, startingPrice } from '@/utils/pricing'
+import { PLATFORM_FEE_RATE } from '@/utils/constants'
 
 /** Latência simulada para exercitar estados de loading. */
 const delay = <T>(value: T, ms = 350): Promise<T> =>
@@ -44,6 +45,7 @@ const db = {
   blocked: clone(seedBlocked),
   hosts: clone(hostProfiles),
   siteContact: clone(seedSiteContact),
+  platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE },
 }
 
 const STORAGE_KEY = 'espacoai.session'
@@ -150,6 +152,12 @@ export const mockApi: Api = {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
       return delay(clone(updated))
     },
+    async changePassword(currentPassword, newPassword) {
+      // Mock sem armazenamento de senha: valida apenas o formato básico.
+      if (!currentPassword) throw new Error('Informe a senha atual.')
+      if (newPassword.length < 8) throw new Error('A nova senha deve ter ao menos 8 caracteres.')
+      return delay(undefined)
+    },
   },
 
   users: {
@@ -244,10 +252,11 @@ export const mockApi: Api = {
     },
     async blockedDates(spaceId) {
       const blocked = db.blocked.filter((b) => b.spaceId === spaceId).map((b) => b.date)
-      // Aluguéis manuais também deixam a data indisponível para o público.
+      // Aluguéis manuais também deixam a(s) data(s) indisponível(is) para o público —
+      // expandindo intervalos de múltiplos dias.
       const manual = db.bookings
         .filter((b) => b.spaceId === spaceId && b.isManual && b.status !== 'CANCELLED')
-        .map((b) => b.date)
+        .flatMap((b) => datesInRange(b.date, b.endDate))
       return delay([...new Set([...blocked, ...manual])])
     },
     async create(input: SpaceInput) {
@@ -339,6 +348,7 @@ export const mockApi: Api = {
         clientId: space.hostId, // sem cliente da plataforma: placeholder = anfitrião
         eventType: input.eventType,
         date: input.date,
+        endDate: input.endDate ?? null,
         period: input.period,
         guestsCount: input.guestsCount,
         status: 'CONFIRMED',
@@ -361,6 +371,8 @@ export const mockApi: Api = {
         clientEmail: input.clientEmail ?? null,
         paymentMethod: input.paymentMethod ?? null,
         isPaid: input.isPaid ?? false,
+        manualPaymentType: 'MANUAL',
+        paymentLinkToken: null,
       }
       db.bookings.push(booking)
       return delay(clone(booking))
@@ -371,6 +383,32 @@ export const mockApi: Api = {
         .filter((b) => hostSpaceIds.includes(b.spaceId) && b.status !== 'CANCELLED')
         .sort((a, b) => a.date.localeCompare(b.date))
       return delay(list.map(clone))
+    },
+    async manualForHost(hostId) {
+      const hostSpaceIds = db.spaces.filter((s) => s.hostId === hostId).map((s) => s.id)
+      const list = db.bookings
+        .filter((b) => hostSpaceIds.includes(b.spaceId) && b.isManual && b.status !== 'CANCELLED')
+        .sort((a, b) => b.date.localeCompare(a.date))
+      return delay(list.map(clone))
+    },
+    async generatePaymentLink(bookingId) {
+      const booking = db.bookings.find((b) => b.id === bookingId)
+      if (!booking) throw new Error('Reserva não encontrada')
+      if (!booking.isManual) throw new Error('Só é possível gerar link para aluguéis manuais.')
+      const token = booking.paymentLinkToken ?? crypto.randomUUID()
+      booking.paymentLinkToken = token
+      return delay({ token, url: `${window.location.origin}/pagar/${token}` })
+    },
+    async getByPaymentToken(token) {
+      const booking = db.bookings.find((b) => b.paymentLinkToken === token) ?? null
+      return delay(booking ? clone(booking) : null)
+    },
+    async payByLink(token) {
+      const booking = db.bookings.find((b) => b.paymentLinkToken === token)
+      if (!booking) throw new Error('Link de pagamento inválido ou expirado.')
+      booking.isPaid = true
+      booking.manualPaymentType = 'PAYMENT_LINK'
+      return delay(clone(booking))
     },
   },
 
@@ -501,6 +539,12 @@ export const mockApi: Api = {
       const profile = db.hosts.find((h) => h.userId === hostId) ?? null
       return delay(profile ? clone(profile) : null)
     },
+    async updateProfile(hostId, patch) {
+      const idx = db.hosts.findIndex((h) => h.userId === hostId)
+      if (idx < 0) throw new Error('Perfil de anfitrião não encontrado')
+      db.hosts[idx] = { ...db.hosts[idx], ...patch }
+      return delay(clone(db.hosts[idx]))
+    },
     async metrics(hostId): Promise<HostMetrics> {
       const hostSpaceIds = db.spaces.filter((s) => s.hostId === hostId).map((s) => s.id)
       const hostBookings = db.bookings.filter((b) => hostSpaceIds.includes(b.spaceId))
@@ -544,6 +588,13 @@ export const mockApi: Api = {
     async saveSiteContact(contact) {
       db.siteContact = clone(contact)
       return delay(clone(db.siteContact))
+    },
+    async getPlatformSettings() {
+      return delay(clone(db.platformSettings))
+    },
+    async savePlatformSettings(settings) {
+      db.platformSettings = clone(settings)
+      return delay(clone(db.platformSettings))
     },
   },
 }

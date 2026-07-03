@@ -51,6 +51,12 @@ export const toHostProfile = (r: HostProfileRow): HostProfile => ({
   contractTemplateId: r.contract_template_id,
   mpCollectorId: r.mp_collector_id,
   mpEmail: r.mp_email,
+  phone: r.phone ?? null,
+  whatsapp: r.whatsapp ?? null,
+  personType: r.person_type ?? undefined,
+  companyName: r.company_name ?? null,
+  notificationPrefs: r.notification_prefs ?? undefined,
+  bookingPrefs: r.booking_prefs ?? undefined,
 })
 
 export const toSpace = (r: SpaceRow): Space => ({
@@ -123,6 +129,8 @@ export const toBooking = (r: BookingRow): Booking => ({
   clientEmail: r.client_email ?? null,
   paymentMethod: r.payment_method ?? null,
   isPaid: r.is_paid ?? false,
+  manualPaymentType: r.manual_payment_type ?? null,
+  paymentLinkToken: r.payment_link_token ?? null,
 })
 
 export const toContract = (r: ContractRow): Contract => ({

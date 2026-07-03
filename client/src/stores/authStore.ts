@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import type { User } from '@/types'
 import { api, type LoginInput, type RegisterInput } from '@/services'
+import { setPlatformFeeRate } from '@/utils/platformFee'
 
 type AuthStatus = 'loading' | 'authenticated' | 'guest'
 
@@ -18,6 +19,11 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   status: 'loading',
   async init() {
+    // Carrega a taxa de serviço configurada pelo desenvolvedor (não bloqueia o boot em caso de erro).
+    void api.settings
+      .getPlatformSettings()
+      .then((s) => setPlatformFeeRate(s.serviceFeeRate))
+      .catch(() => {})
     const user = await api.auth.me()
     set({ user, status: user ? 'authenticated' : 'guest' })
   },

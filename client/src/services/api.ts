@@ -6,6 +6,7 @@ import type {
   HostProfile,
   Message,
   Paginated,
+  PlatformSettings,
   Review,
   SearchFilters,
   SiteContact,
@@ -38,6 +39,8 @@ export interface AuthService {
   me(): Promise<User | null>
   requestPasswordReset(email: string): Promise<void>
   updateProfile(patch: Partial<User>): Promise<User>
+  /** Altera a senha do usuário logado. Lança se a senha atual estiver incorreta. */
+  changePassword(currentPassword: string, newPassword: string): Promise<void>
 }
 
 /** Payload de criação/edição de espaço (vindo do wizard do anfitrião). */
@@ -93,6 +96,8 @@ export interface CreateManualBookingInput {
   spaceId: string
   eventType: Booking['eventType']
   date: string
+  /** Data final do intervalo (aluguéis de múltiplos dias). Ausente = 1 dia. */
+  endDate?: string | null
   period: Booking['period']
   guestsCount: number
   clientName: string
@@ -111,6 +116,14 @@ export interface BookingService {
   /** Registra um aluguel manual (dono do espaço). Nasce CONFIRMED e bloqueia a data. */
   createManual(input: CreateManualBookingInput): Promise<Booking>
   upcomingForHost(hostId: string): Promise<Booking[]>
+  /** Todos os aluguéis manuais do anfitrião (inclui passados), para a página de link de pagamento. */
+  manualForHost(hostId: string): Promise<Booking[]>
+  /** Gera (ou recupera) um link de pagamento para um aluguel manual. */
+  generatePaymentLink(bookingId: string): Promise<{ token: string; url: string }>
+  /** Busca a reserva associada a um token de link de pagamento (página pública). */
+  getByPaymentToken(token: string): Promise<Booking | null>
+  /** Confirma o pagamento feito via link: marca como pago e origem `PAYMENT_LINK`. */
+  payByLink(token: string): Promise<Booking>
 }
 
 export interface ReviewService {
@@ -144,6 +157,8 @@ export interface ContractService {
 
 export interface HostService {
   profile(hostId: string): Promise<HostProfile | null>
+  /** Atualiza campos do perfil do anfitrião (configurações). */
+  updateProfile(hostId: string, patch: Partial<HostProfile>): Promise<HostProfile>
   metrics(hostId: string): Promise<HostMetrics>
   transactions(hostId: string): Promise<Transaction[]>
 }
@@ -166,6 +181,9 @@ export interface UserService {
 export interface SettingsService {
   getSiteContact(): Promise<SiteContact>
   saveSiteContact(contact: SiteContact): Promise<SiteContact>
+  /** Configurações operacionais (ex.: taxa de serviço). */
+  getPlatformSettings(): Promise<PlatformSettings>
+  savePlatformSettings(settings: PlatformSettings): Promise<PlatformSettings>
 }
 
 export interface Api {

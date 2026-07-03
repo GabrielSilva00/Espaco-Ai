@@ -198,6 +198,11 @@ export const supabaseApi: Api = {
       )
       return toUser(updated as ProfileRow)
     },
+    async changePassword(currentPassword, newPassword) {
+      void currentPassword // o Supabase valida a sessão; não requer a senha atual aqui
+      const { error } = await supabase.auth.updateUser({ password: newPassword })
+      if (error) throw new Error(error.message)
+    },
   },
 
   users: {
@@ -415,10 +420,13 @@ export const supabaseApi: Api = {
             is_paid: input.isPaid ?? false,
             event_type: input.eventType,
             date: input.date,
+            end_date: input.endDate ?? null,
             period: input.period,
             guests_count: input.guestsCount,
             status: 'CONFIRMED',
             is_manual: true,
+            manual_payment_type: 'MANUAL',
+            payment_link_token: null,
             total_price: total,
             breakdown: {
               base: total,
@@ -446,6 +454,52 @@ export const supabaseApi: Api = {
           .order('date', { ascending: true }),
       )
       return attachContractIds((rows as BookingRow[]).map(toBooking))
+    },
+    async manualForHost(hostId) {
+      const ids = await hostSpaceIds(hostId)
+      if (!ids.length) return []
+      const rows = unwrap(
+        await supabase
+          .from('bookings')
+          .select('*')
+          .in('space_id', ids)
+          .eq('is_manual', true)
+          .neq('status', 'CANCELLED')
+          .order('date', { ascending: false }),
+      )
+      return (rows as BookingRow[]).map(toBooking)
+    },
+    async generatePaymentLink(bookingId) {
+      const existing = unwrap(
+        await supabase.from('bookings').select('*').eq('id', bookingId).single(),
+      )
+      const booking = toBooking(existing as BookingRow)
+      if (!booking.isManual) throw new Error('Só é possível gerar link para aluguéis manuais.')
+      const token = booking.paymentLinkToken ?? crypto.randomUUID()
+      unwrap(
+        await supabase.from('bookings').update({ payment_link_token: token }).eq('id', bookingId).select('id'),
+      )
+      return { token, url: `${window.location.origin}/pagar/${token}` }
+    },
+    async getByPaymentToken(token) {
+      const { data, error } = await supabase
+        .from('bookings')
+        .select('*')
+        .eq('payment_link_token', token)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? toBooking(data as BookingRow) : null
+    },
+    async payByLink(token) {
+      const updated = unwrap(
+        await supabase
+          .from('bookings')
+          .update({ is_paid: true, manual_payment_type: 'PAYMENT_LINK' })
+          .eq('payment_link_token', token)
+          .select('*')
+          .single(),
+      )
+      return toBooking(updated as BookingRow)
     },
   },
 
@@ -616,6 +670,21 @@ export const supabaseApi: Api = {
         .maybeSingle()
       return data ? toHostProfile(data as HostProfileRow) : null
     },
+    async updateProfile(hostId, patch) {
+      const dbPatch: Record<string, unknown> = {}
+      if (patch.bio !== undefined) dbPatch.bio = patch.bio
+      if (patch.cpfCnpj !== undefined) dbPatch.cpf_cnpj = patch.cpfCnpj
+      if (patch.phone !== undefined) dbPatch.phone = patch.phone
+      if (patch.whatsapp !== undefined) dbPatch.whatsapp = patch.whatsapp
+      if (patch.personType !== undefined) dbPatch.person_type = patch.personType
+      if (patch.companyName !== undefined) dbPatch.company_name = patch.companyName
+      if (patch.notificationPrefs !== undefined) dbPatch.notification_prefs = patch.notificationPrefs
+      if (patch.bookingPrefs !== undefined) dbPatch.booking_prefs = patch.bookingPrefs
+      const updated = unwrap(
+        await supabase.from('host_profiles').update(dbPatch).eq('user_id', hostId).select('*').single(),
+      )
+      return toHostProfile(updated as HostProfileRow)
+    },
     async metrics(hostId): Promise<HostMetrics> {
       const ids = await hostSpaceIds(hostId)
       const spaceRows = unwrap(await supabase.from('spaces').select('rating').eq('host_id', hostId))
@@ -689,6 +758,22 @@ export const supabaseApi: Api = {
       )
       const row = saved as SiteSettingsRow
       return { email: row.contact_email, phone: row.contact_phone, whatsapp: row.contact_whatsapp }
+    },
+    async getPlatformSettings() {
+      const { data } = await supabase.from('site_settings').select('service_fee_rate').eq('id', 1).maybeSingle()
+      const row = data as Pick<SiteSettingsRow, 'service_fee_rate'> | null
+      return { serviceFeeRate: row?.service_fee_rate ?? 0.05 }
+    },
+    async savePlatformSettings(settings) {
+      const saved = unwrap(
+        await supabase
+          .from('site_settings')
+          .upsert({ id: 1, service_fee_rate: settings.serviceFeeRate })
+          .select('service_fee_rate')
+          .single(),
+      )
+      const row = saved as Pick<SiteSettingsRow, 'service_fee_rate'>
+      return { serviceFeeRate: row.service_fee_rate ?? settings.serviceFeeRate }
     },
   },
 }

@@ -46,7 +46,7 @@ export function BookingCard({ booking, space, onDetails }: { booking: Booking; s
               <Button variant="secondary" size="sm" onClick={onDetails}>Detalhes</Button>
             )}
             {booking.contractId && (
-              <Link to={`/contrato/${booking.contractId}`}>
+              <Link to={`/contrato/${booking.contractId}`} state={{ from: '/perfil', label: 'Minhas reservas' }}>
                 <Button variant="secondary" size="sm">Ver contrato</Button>
               </Link>
             )}

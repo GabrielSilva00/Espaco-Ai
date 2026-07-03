@@ -39,6 +39,12 @@ export type AddonPricingType = 'PER_UNIT' | 'PER_GUEST' | 'FLAT'
 
 export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
 
+/**
+ * Origem do pagamento de um aluguel manual. `MANUAL` = combinado por fora da
+ * plataforma; `PAYMENT_LINK` = pago pelo cliente via link de pagamento gerado.
+ */
+export type ManualPaymentType = 'MANUAL' | 'PAYMENT_LINK'
+
 export type ContractStatus = 'DRAFT' | 'PENDING_SIGNATURE' | 'SIGNED'
 
 export type CancellationPolicy = 'FLEXIBLE' | 'MODERATE' | 'STRICT'
@@ -90,6 +96,36 @@ export interface HostProfile {
   /** Mercado Pago (split): preenchido quando o anfitrião conecta a conta. */
   mpCollectorId?: string | null
   mpEmail?: string | null
+  /** Telefone de contato do anfitrião (edições nas configurações). */
+  phone?: string | null
+  /** WhatsApp de contato do anfitrião. */
+  whatsapp?: string | null
+  /** Tipo de pessoa (fiscal): física ou jurídica. */
+  personType?: 'PF' | 'PJ'
+  /** Razão social (quando PJ). */
+  companyName?: string | null
+  /** Preferências de notificação do anfitrião. */
+  notificationPrefs?: HostNotificationPrefs
+  /** Preferências de aceitação de reservas. */
+  bookingPrefs?: HostBookingPrefs
+}
+
+/** Canais/eventos que o anfitrião deseja ser notificado. */
+export interface HostNotificationPrefs {
+  bookings: boolean
+  messages: boolean
+  reminders: boolean
+  news: boolean
+}
+
+/** Regras de aceitação de reservas configuráveis pelo anfitrião. */
+export interface HostBookingPrefs {
+  /** Reservas confirmadas automaticamente (sem aprovação manual). */
+  autoApprove: boolean
+  /** Antecedência mínima (em dias) para aceitar uma reserva. */
+  minNoticeDays: number
+  /** Política de cancelamento padrão aplicada às novas reservas. */
+  defaultCancellationPolicy: CancellationPolicy
 }
 
 export interface SpacePhoto {
@@ -195,6 +231,13 @@ export interface Booking {
   /** Forma de pagamento combinada e se já foi pago (só em reservas manuais). */
   paymentMethod?: PaymentMethod | null
   isPaid?: boolean
+  /**
+   * Origem do pagamento de um aluguel manual. Nasce `MANUAL`; ao ser pago via
+   * link de pagamento, passa a `PAYMENT_LINK`.
+   */
+  manualPaymentType?: ManualPaymentType | null
+  /** Token do link de pagamento gerado (só em reservas manuais). */
+  paymentLinkToken?: string | null
 }
 
 export interface ContractTemplate {
@@ -284,6 +327,12 @@ export interface SiteContact {
   email: string
   phone: string
   whatsapp: string
+}
+
+/** Configurações operacionais da plataforma (editáveis pelo desenvolvedor/admin). */
+export interface PlatformSettings {
+  /** Taxa de serviço da plataforma como fração (ex.: 0.05 = 5%). */
+  serviceFeeRate: number
 }
 
 // ----------------------------------------------------------------------------

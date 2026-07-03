@@ -15,6 +15,7 @@ const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
 const Checkout = lazy(() => import('@/pages/Checkout'))
 const Confirmation = lazy(() => import('@/pages/Confirmation'))
 const ContractView = lazy(() => import('@/pages/ContractView'))
+const PayLink = lazy(() => import('@/pages/PayLink'))
 const Profile = lazy(() => import('@/pages/Profile'))
 const Messages = lazy(() => import('@/pages/Messages'))
 const HostPublicProfile = lazy(() => import('@/pages/HostPublicProfile'))
@@ -25,10 +26,11 @@ const HostFinances = lazy(() => import('@/pages/host/Finances'))
 const HostSpaces = lazy(() => import('@/pages/host/SpaceManager'))
 const HostSpaceEditor = lazy(() => import('@/pages/host/SpaceEditor'))
 const HostContracts = lazy(() => import('@/pages/host/Contracts'))
+const HostPaymentLinks = lazy(() => import('@/pages/host/PaymentLinks'))
 const HostContractConfig = lazy(() => import('@/pages/host/ContractConfig'))
 const HostSettings = lazy(() => import('@/pages/host/Settings'))
 const AdminContactSettings = lazy(() => import('@/pages/admin/ContactSettings'))
-const HostPaymentLink = lazy(() => import('@/pages/host/PaymentLink'))
+const AdminPlatformFee = lazy(() => import('@/pages/admin/PlatformFee'))
 const PrivacyPolicy = lazy(() => import('@/pages/legal/PrivacyPolicy'))
 const TermsOfUse = lazy(() => import('@/pages/legal/TermsOfUse'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
@@ -64,6 +66,7 @@ export default function App() {
           <Route path="/espaco/:id" element={<SpaceDetail />} />
           <Route path="/seja-anfitriao" element={<HostOnboarding />} />
           <Route path="/anfitriao/:id" element={<HostPublicProfile />} />
+          <Route path="/pagar/:token" element={<PayLink />} />
           <Route path="/privacidade" element={<PrivacyPolicy />} />
           <Route path="/termos" element={<TermsOfUse />} />
 
@@ -90,8 +93,8 @@ export default function App() {
             <Route path="/anfitriao/espacos/novo" element={<HostSpaceEditor />} />
             <Route path="/anfitriao/espacos/:id/editar" element={<HostSpaceEditor />} />
             <Route path="/anfitriao/contratos" element={<HostContracts />} />
+            <Route path="/anfitriao/link-pagamento" element={<HostPaymentLinks />} />
             <Route path="/anfitriao/contrato-modelo" element={<HostContractConfig />} />
-            <Route path="/anfitriao/link-pagamento" element={<HostPaymentLink />} />
             <Route path="/anfitriao/configuracoes" element={<HostSettings />} />
           </Route>
         </Route>
@@ -101,6 +104,7 @@ export default function App() {
           <Route element={<AdminLayout />}>
             <Route path="/admin" element={<Navigate to="/admin/contato" replace />} />
             <Route path="/admin/contato" element={<AdminContactSettings />} />
+            <Route path="/admin/taxa" element={<AdminPlatformFee />} />
           </Route>
         </Route>
       </Routes>

@@ -1,6 +1,6 @@
 import { eachDayOfInterval, format, getDay, parseISO } from 'date-fns'
 import type { BookingAddon, PriceBreakdown, Space, SpacePeriod } from '@/types'
-import { PLATFORM_FEE_RATE } from './constants'
+import { getPlatformFeeRate } from './platformFee'
 
 /** Sábado (6) ou domingo (0) aplicam o multiplicador de fim de semana. */
 export function isWeekend(iso: string): boolean {
@@ -49,7 +49,7 @@ export function computePriceBreakdown({
   }, 0)
 
   const subtotal = base + weekendAdjustment + cleaningFee + addonsTotal
-  const serviceFee = Math.round(subtotal * PLATFORM_FEE_RATE)
+  const serviceFee = Math.round(subtotal * getPlatformFeeRate())
   const total = subtotal + serviceFee
 
   void guests // capacidade é validada na UI, não altera preço aqui
@@ -89,7 +89,7 @@ export function computeRangeBreakdown({
   const cleaningFee = space.cleaningFee
   const addonsTotal = addons.reduce((sum, a) => sum + a.price * a.quantity, 0)
   const subtotal = base + weekendAdjustment + cleaningFee + addonsTotal
-  const serviceFee = Math.round(subtotal * PLATFORM_FEE_RATE)
+  const serviceFee = Math.round(subtotal * getPlatformFeeRate())
   return { base, weekendAdjustment, cleaningFee, addonsTotal, serviceFee, total: subtotal + serviceFee }
 }
 

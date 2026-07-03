@@ -1,5 +1,6 @@
 import type {
   AddonPricingType,
+  Booking,
   BookingStatus,
   CancellationPolicy,
   EventType,
@@ -8,7 +9,7 @@ import type {
   SpacePeriod,
 } from '@/types'
 
-/** Taxa de serviço da plataforma (comissão de 12%), aplicada sobre o subtotal. */
+/** Taxa de serviço padrão da plataforma (comissão de 12%). Configurável em runtime — ver `utils/platformFee.ts`. */
 export const PLATFORM_FEE_RATE = 0.12
 
 export const EVENT_TYPE_LABELS: Record<EventType, string> = {
@@ -145,3 +146,35 @@ export const HOME_CATEGORIES: EventType[] = [
   'PARTY',
   'SHOW',
 ]
+
+/**
+ * Situação de pagamento de um aluguel manual, exibida no painel/detalhes:
+ * - `MANUAL`: registrado por fora, ainda sem link nem pagamento.
+ * - `AWAITING_LINK`: link de pagamento gerado, aguardando pagamento do cliente.
+ * - `PAYMENT_LINK`: pago pelo cliente via link de pagamento.
+ * - `PAID`: marcado como pago manualmente (fora da plataforma).
+ */
+export type ManualPaymentDisplay = 'MANUAL' | 'AWAITING_LINK' | 'PAYMENT_LINK' | 'PAID'
+
+export const MANUAL_PAYMENT_LABELS: Record<ManualPaymentDisplay, string> = {
+  MANUAL: 'Manual',
+  AWAITING_LINK: 'Aguardando pagamento',
+  PAYMENT_LINK: 'Link de pagamento',
+  PAID: 'Pago',
+}
+
+/** Classes de cor (texto/fundo) por situação de pagamento manual. */
+export const MANUAL_PAYMENT_STYLES: Record<ManualPaymentDisplay, string> = {
+  MANUAL: 'bg-content/5 text-content-muted',
+  AWAITING_LINK: 'bg-accent/15 text-accent-hover',
+  PAYMENT_LINK: 'bg-success/10 text-success',
+  PAID: 'bg-success/10 text-success',
+}
+
+/** Deriva a situação de pagamento de um aluguel manual a partir da reserva. */
+export function manualPaymentDisplay(booking: Booking): ManualPaymentDisplay {
+  if (booking.isPaid && booking.manualPaymentType === 'PAYMENT_LINK') return 'PAYMENT_LINK'
+  if (booking.isPaid) return 'PAID'
+  if (booking.paymentLinkToken) return 'AWAITING_LINK'
+  return 'MANUAL'
+}
