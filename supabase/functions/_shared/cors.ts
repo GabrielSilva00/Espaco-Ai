@@ -1,3 +1,7 @@
+// CORS liberado (`*`) é seguro aqui: as functions autenticam por Bearer token
+// (Authorization), não por cookie. Sem credenciais automáticas, uma origem
+// externa não consegue agir em nome do usuário. NÃO adicione
+// 'Access-Control-Allow-Credentials: true' junto com '*'.
 export const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',

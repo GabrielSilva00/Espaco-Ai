@@ -19,8 +19,14 @@ import { hmacHex, safeEqual } from '../_shared/sign.ts'
 async function validSignature(req: Request, dataId: string): Promise<boolean> {
   const secret = Deno.env.get('MP_WEBHOOK_SECRET')
   if (!secret) {
-    console.warn('MP_WEBHOOK_SECRET não definido — assinatura do webhook NÃO validada')
-    return true
+    // Fail-closed: sem segredo configurado, NÃO confiamos no webhook.
+    // Para desenvolvimento local, defina MP_WEBHOOK_ALLOW_UNSIGNED=true.
+    if (Deno.env.get('MP_WEBHOOK_ALLOW_UNSIGNED') === 'true') {
+      console.warn('MP_WEBHOOK_ALLOW_UNSIGNED=true — assinatura NÃO validada (apenas dev)')
+      return true
+    }
+    console.error('MP_WEBHOOK_SECRET não definido — webhook rejeitado')
+    return false
   }
   const xSig = req.headers.get('x-signature') ?? ''
   const requestId = req.headers.get('x-request-id') ?? ''
@@ -72,6 +78,16 @@ Deno.serve(async (req) => {
     if (payment.status === 'approved') {
       const { data: booking } = await admin.from('bookings').select('*').eq('id', bookingId).single()
       if (booking) {
+        // Idempotência: se a reserva já foi confirmada ou já existe uma
+        // transação para ela, não reprocessa (evita duplicar em replays).
+        const { count: txCount } = await admin
+          .from('transactions')
+          .select('id', { count: 'exact', head: true })
+          .eq('booking_id', bookingId)
+        if (booking.status === 'CONFIRMED' || (txCount ?? 0) > 0) {
+          return json({ ok: true, duplicate: true })
+        }
+
         await admin.from('bookings').update({ status: 'CONFIRMED' }).eq('id', bookingId)
 
         const { data: space } = await admin.from('spaces').select('host_id, name').eq('id', booking.space_id).single()

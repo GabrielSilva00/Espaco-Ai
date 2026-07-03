@@ -27,7 +27,10 @@ type RpcClient = { rpc: (fn: string, args: Record<string, unknown>) => Promise<{
 
 /**
  * Rate limit via função SQL rl_hit. Retorna true se permitido.
- * Fail-open: se a checagem falhar, não bloqueia o fluxo.
+ * Fail-open POR ESCOLHA: se a checagem falhar (ex.: DB indisponível), preferimos
+ * disponibilidade a bloquear o usuário. É uma proteção contra abuso, não um
+ * controle de segurança crítico — a autorização real está nas policies/checagens
+ * de cada function. NÃO use este resultado como única barreira de acesso.
  */
 export async function rateLimitOk(
   client: RpcClient,

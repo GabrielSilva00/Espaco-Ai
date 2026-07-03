@@ -482,24 +482,22 @@ export const supabaseApi: Api = {
       return { token, url: `${window.location.origin}/pagar/${token}` }
     },
     async getByPaymentToken(token) {
+      // Página pública /pagar/:token — a tabela bookings está sob RLS; lemos via
+      // RPC security definer que devolve só os campos da tela (sem PII de contato).
       const { data, error } = await supabase
-        .from('bookings')
-        .select('*')
-        .eq('payment_link_token', token)
+        .rpc('get_booking_by_payment_token', { p_token: token })
         .maybeSingle()
       if (error) throw new Error(error.message)
       return data ? toBooking(data as BookingRow) : null
     },
     async payByLink(token) {
-      const updated = unwrap(
-        await supabase
-          .from('bookings')
-          .update({ is_paid: true, manual_payment_type: 'PAYMENT_LINK' })
-          .eq('payment_link_token', token)
-          .select('*')
-          .single(),
-      )
-      return toBooking(updated as BookingRow)
+      // Marca como pago via RPC (a tabela não é gravável pelo público sob RLS).
+      const { data: ok, error } = await supabase.rpc('pay_booking_by_token', { p_token: token })
+      if (error) throw new Error(error.message)
+      if (!ok) throw new Error('Link de pagamento inválido.')
+      const updated = await this.getByPaymentToken(token)
+      if (!updated) throw new Error('Reserva não encontrada.')
+      return updated
     },
   },
 

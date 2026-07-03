@@ -41,6 +41,11 @@ Deno.serve(async (req) => {
     if (!booking) return json({ error: 'Reserva não encontrada' }, 404)
     // Apenas o cliente da reserva pode iniciar o pagamento
     if (booking.client_id !== userData.user.id) return json({ error: 'Sem permissão' }, 403)
+    // Só reservas online pendentes e não pagas podem gerar cobrança
+    if (booking.is_manual) return json({ error: 'Reserva manual não usa checkout online' }, 400)
+    if (booking.is_paid || booking.status !== 'PENDING') {
+      return json({ error: 'Reserva não está pendente de pagamento' }, 409)
+    }
     const { data: space } = await admin.from('spaces').select('name, host_id').eq('id', booking.space_id).single()
     if (!space) return json({ error: 'Espaço não encontrado' }, 404)
 
@@ -52,9 +57,13 @@ Deno.serve(async (req) => {
       .single()
     if (!cred?.access_token) return json({ error: 'Anfitrião não conectou o Mercado Pago' }, 409)
 
+    // total_price e breakdown são calculados e CONGELADOS pelo servidor
+    // (trigger compute_booking_total + guard_booking_update). A taxa da
+    // plataforma vem do breakdown autoritativo, com clamp defensivo.
     const breakdown = booking.breakdown ?? {}
     const total = Number(booking.total_price)
-    const marketplaceFee = Number(breakdown.serviceFee ?? Math.round(total * 0.05))
+    let marketplaceFee = Number(breakdown.serviceFee ?? 0)
+    if (!(marketplaceFee > 0) || marketplaceFee >= total) marketplaceFee = 0
     const appUrl = Deno.env.get('APP_URL') ?? ''
 
     const prefRes = await fetch(`${MP_API}/checkout/preferences`, {
