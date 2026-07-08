@@ -60,11 +60,11 @@ const columns = [
 /** Só dígitos, para montar o link do WhatsApp (wa.me). */
 const digits = (v: string) => v.replace(/\D/g, '')
 
-export function Footer() {
+export function Footer({ className }: { className?: string }) {
   const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])
 
   return (
-    <footer className="mt-auto bg-primary text-surface/80">
+    <footer className={`mt-auto bg-primary text-surface/80 ${className ?? ''}`}>
       <div className="container-page py-12">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
           <div className="col-span-2 md:col-span-1">

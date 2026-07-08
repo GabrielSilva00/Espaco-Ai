@@ -19,7 +19,7 @@ export function RootLayout({ hideFooter = false }: { hideFooter?: boolean }) {
       <main className="flex flex-1 flex-col pb-16 md:pb-0">
         <Outlet />
       </main>
-      {!hideFooter && <Footer />}
+      {!hideFooter && <Footer className="pb-20 md:pb-0" />}
       <BottomTabBar />
     </div>
   )
