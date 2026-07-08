@@ -173,11 +173,12 @@ function OnboardingWizard() {
           <div className="space-y-4">
             <Select label="Tipo de pessoa" options={[{ value: 'PF', label: 'Pessoa Física' }, { value: 'PJ', label: 'Pessoa Jurídica' }]} />
             <Input label="CPF / CNPJ" placeholder="000.000.000-00" />
-            <div className="grid grid-cols-3 gap-3">
-              <Input label="Banco" placeholder="Ex.: Itaú" />
-              <Input label="Agência" placeholder="0000" />
-              <Input label="Conta" placeholder="00000-0" />
-            </div>
+            <Input label="Telefone / WhatsApp" placeholder="(11) 99999-9999" />
+            <p className="text-xs text-content-muted">
+              Os pagamentos dos clientes são processados pelo Mercado Pago. Você conectará
+              sua conta do Mercado Pago nas configurações do painel após o cadastro —
+              sem precisar informar dados bancários aqui.
+            </p>
           </div>
         )}
         {step === 1 && (

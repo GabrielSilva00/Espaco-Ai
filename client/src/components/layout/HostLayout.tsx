@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { NavLink, Outlet, Link } from 'react-router-dom'
+import { NavLink, Outlet, Link, useNavigate } from 'react-router-dom'
 import {
   CalendarDays,
   CreditCard,
   FileText,
   LayoutDashboard,
+  LogOut,
   Wallet,
   Settings as SettingsIcon,
   Building2,
@@ -28,7 +29,8 @@ const menu = [
 ]
 
 export function HostLayout() {
-  const { user } = useAuth()
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
   const [drawerOpen, setDrawerOpen] = useState(false)
 
   const sidebar = (
@@ -61,12 +63,23 @@ export function HostLayout() {
           </NavLink>
         ))}
       </nav>
-      <Link
-        to="/"
-        className="m-3 flex items-center gap-2 rounded-input px-3 py-2.5 text-sm text-content-muted hover:bg-surface-alt"
-      >
-        <ArrowLeft className="h-4 w-4" /> Voltar ao site
-      </Link>
+      <div className="m-3 space-y-1">
+        <Link
+          to="/"
+          className="flex items-center gap-2 rounded-input px-3 py-2.5 text-sm text-content-muted hover:bg-surface-alt"
+        >
+          <ArrowLeft className="h-4 w-4" /> Voltar ao site
+        </Link>
+        <button
+          onClick={async () => {
+            await logout()
+            navigate('/')
+          }}
+          className="flex w-full items-center gap-2 rounded-input px-3 py-2.5 text-sm text-content-muted hover:bg-surface-alt"
+        >
+          <LogOut className="h-4 w-4" /> Sair
+        </button>
+      </div>
     </div>
   )
 

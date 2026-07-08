@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarX, Camera, Heart, LayoutDashboard, ShieldCheck, Sparkles } from 'lucide-react'
+import { CalendarX, Camera, Heart, LayoutDashboard, LogOut, ShieldCheck, Sparkles } from 'lucide-react'
 import type { Booking, Space } from '@/types'
 import { Avatar, Button, Input, Modal, Tabs } from '@/components/ui'
 import { deleteAccount } from '@/lib/account'
@@ -21,7 +21,8 @@ const TABS = [
 ]
 
 export default function Profile() {
-  const { user, isHost, isAdmin, updateProfile } = useAuth()
+  const { user, isHost, isAdmin, updateProfile, logout } = useAuth()
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const avatarInputRef = useRef<HTMLInputElement>(null)
   const tab = params.get('tab') ?? 'reservas'
@@ -65,23 +66,47 @@ export default function Profile() {
           </p>
         </div>
         {isAdmin ? (
-          <Link to="/admin/contato">
-            <Button variant="secondary">
-              <ShieldCheck className="h-4 w-4" /> Painel do desenvolvedor
+          <div className="flex gap-2">
+            <Link to="/admin/contato">
+              <Button variant="secondary">
+                <ShieldCheck className="h-4 w-4" /> Painel do desenvolvedor
+              </Button>
+            </Link>
+            <Button
+              variant="ghost"
+              onClick={async () => { await logout(); navigate('/') }}
+            >
+              <LogOut className="h-4 w-4" /> Sair
             </Button>
-          </Link>
+          </div>
         ) : isHost ? (
-          <Link to="/anfitriao/painel">
-            <Button variant="secondary">
-              <LayoutDashboard className="h-4 w-4" /> Painel do anfitrião
+          <div className="flex gap-2">
+            <Link to="/anfitriao/painel">
+              <Button variant="secondary">
+                <LayoutDashboard className="h-4 w-4" /> Painel do anfitrião
+              </Button>
+            </Link>
+            <Button
+              variant="ghost"
+              onClick={async () => { await logout(); navigate('/') }}
+            >
+              <LogOut className="h-4 w-4" /> Sair
             </Button>
-          </Link>
+          </div>
         ) : (
-          <Link to="/seja-anfitriao">
-            <Button>
-              <Sparkles className="h-4 w-4" /> Torne-se anfitrião
+          <div className="flex gap-2">
+            <Link to="/seja-anfitriao">
+              <Button>
+                <Sparkles className="h-4 w-4" /> Torne-se anfitrião
+              </Button>
+            </Link>
+            <Button
+              variant="ghost"
+              onClick={async () => { await logout(); navigate('/') }}
+            >
+              <LogOut className="h-4 w-4" /> Sair
             </Button>
-          </Link>
+          </div>
         )}
       </div>
 
