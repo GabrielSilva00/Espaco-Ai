@@ -24,10 +24,20 @@ const roleOptions = [
 
 export default function Register() {
   const navigate = useNavigate()
-  const { register: registerUser } = useAuth()
+  const { register: registerUser, loginWithGoogle } = useAuth()
   const [step, setStep] = useState<1 | 2>(1)
   const [step1, setStep1] = useState<RegisterStep1Values | null>(null)
   const [termsOpen, setTermsOpen] = useState(false)
+  const [googleError, setGoogleError] = useState<string | null>(null)
+
+  const handleGoogle = async () => {
+    setGoogleError(null)
+    try {
+      await loginWithGoogle() // OAuth: cria a conta se não existir; retorno tratado no boot
+    } catch {
+      setGoogleError('Não foi possível iniciar o cadastro com Google.')
+    }
+  }
 
   return (
     <AuthLayout quote="“Anuncie seu espaço ou encontre o lugar ideal — tudo em um só lugar.”">
@@ -41,6 +51,20 @@ export default function Register() {
       <p className="mt-2 text-content-muted">
         {step === 1 ? 'Comece com seus dados pessoais.' : 'Quase lá! Conte-nos um pouco sobre você.'}
       </p>
+
+      {step === 1 && (
+        <>
+          <Button variant="secondary" type="button" fullWidth className="mt-6" onClick={handleGoogle}>
+            Cadastrar com Google
+          </Button>
+          {googleError && <p className="mt-2 text-xs text-error">{googleError}</p>}
+          <div className="my-6 flex items-center gap-3 text-xs text-content-muted">
+            <span className="h-px flex-1 bg-line" />
+            ou preencha seus dados
+            <span className="h-px flex-1 bg-line" />
+          </div>
+        </>
+      )}
 
       {step === 1 ? (
         <Step1

@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { HostLayout } from '@/components/layout/HostLayout'
 import { AdminLayout } from '@/components/layout/AdminLayout'
-import { GuestRoute, ProtectedRoute } from '@/routes/guards'
+import { GuestRoute, OnboardingRoute, ProtectedRoute } from '@/routes/guards'
 import { useAuthStore } from '@/stores/authStore'
 
 const Home = lazy(() => import('@/pages/Home'))
@@ -11,6 +11,7 @@ const Search = lazy(() => import('@/pages/Search'))
 const SpaceDetail = lazy(() => import('@/pages/SpaceDetail'))
 const Login = lazy(() => import('@/pages/Login'))
 const Register = lazy(() => import('@/pages/Register'))
+const CompleteProfile = lazy(() => import('@/pages/CompleteProfile'))
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
 const Checkout = lazy(() => import('@/pages/Checkout'))
 const Confirmation = lazy(() => import('@/pages/Confirmation'))
@@ -57,6 +58,11 @@ export default function App() {
           <Route path="/entrar" element={<Login />} />
           <Route path="/cadastrar" element={<Register />} />
           <Route path="/esqueci-senha" element={<ForgotPassword />} />
+        </Route>
+
+        {/* Completar cadastro após login social (sessão sem perfil) */}
+        <Route element={<OnboardingRoute />}>
+          <Route path="/completar-cadastro" element={<CompleteProfile />} />
         </Route>
 
         {/* Públicas com layout */}

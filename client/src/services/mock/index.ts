@@ -1,9 +1,11 @@
 import type {
   Api,
+  AuthChange,
   CreateBookingInput,
   CreateManualBookingInput,
   HostMetrics,
   LoginInput,
+  ProfileCompletionInput,
   RegisterInput,
   SpaceInput,
 } from '@/services/api'
@@ -49,6 +51,20 @@ const db = {
 }
 
 const STORAGE_KEY = 'espacoai.session'
+// Marca uma sessão de login social ainda sem perfil (fluxo "completar cadastro").
+const PENDING_KEY = 'espacoai.pending_google'
+
+// Emissor de auth para simular o onAuthStateChange do Supabase no mock.
+const authListeners = new Set<(s: AuthChange) => void>()
+function currentAuth(): AuthChange {
+  const user = loadSession()
+  if (user) return { user, hasSession: true }
+  return { user: null, hasSession: localStorage.getItem(PENDING_KEY) === '1' }
+}
+function emitAuth(): void {
+  const state = currentAuth()
+  authListeners.forEach((l) => l(state))
+}
 
 // Emissor simples para simular realtime no chat mock
 const messageListeners = new Map<string, Set<(m: Message) => void>>()
@@ -135,6 +151,8 @@ export const mockApi: Api = {
     },
     async logout() {
       localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(PENDING_KEY)
+      emitAuth()
       return delay(undefined)
     },
     async me() {
@@ -157,6 +175,40 @@ export const mockApi: Api = {
       if (!currentPassword) throw new Error('Informe a senha atual.')
       if (newPassword.length < 8) throw new Error('A nova senha deve ter ao menos 8 caracteres.')
       return delay(undefined)
+    },
+    async loginWithGoogle() {
+      // Simula o retorno do OAuth: cria uma sessão pendente sem perfil, levando
+      // o usuário ao fluxo de "completar cadastro".
+      localStorage.setItem(PENDING_KEY, '1')
+      emitAuth()
+      return delay(undefined)
+    },
+    async completeProfile(input: ProfileCompletionInput) {
+      const user: User = {
+        id: `user-${Date.now()}`,
+        name: 'Usuário Google',
+        email: 'google@demo.com',
+        cpf: input.cpf,
+        phone: input.phone,
+        avatar: null,
+        city: input.city,
+        state: input.state,
+        role: input.role,
+        isVerified: false,
+        createdAt: new Date().toISOString(),
+      }
+      db.users.push(user)
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+      localStorage.removeItem(PENDING_KEY)
+      emitAuth()
+      return delay(clone(user))
+    },
+    onAuthChange(callback) {
+      authListeners.add(callback)
+      callback(currentAuth())
+      return () => {
+        authListeners.delete(callback)
+      }
     },
   },
 

@@ -1,9 +1,10 @@
 import { create } from 'zustand'
 import type { User } from '@/types'
-import { api, type LoginInput, type RegisterInput } from '@/services'
+import { api, type LoginInput, type ProfileCompletionInput, type RegisterInput } from '@/services'
 import { setPlatformFeeRate } from '@/utils/platformFee'
 
-type AuthStatus = 'loading' | 'authenticated' | 'guest'
+// 'incomplete' = há sessão (login social) mas o perfil de negócio ainda não existe.
+type AuthStatus = 'loading' | 'authenticated' | 'guest' | 'incomplete'
 
 interface AuthState {
   user: User | null
@@ -11,6 +12,8 @@ interface AuthState {
   init: () => Promise<void>
   login: (input: LoginInput) => Promise<User>
   register: (input: RegisterInput) => Promise<User>
+  loginWithGoogle: () => Promise<void>
+  completeProfile: (input: ProfileCompletionInput) => Promise<User>
   logout: () => Promise<void>
   updateProfile: (patch: Partial<User>) => Promise<void>
 }
@@ -24,8 +27,12 @@ export const useAuthStore = create<AuthState>((set) => ({
       .getPlatformSettings()
       .then((s) => setPlatformFeeRate(s.serviceFeeRate))
       .catch(() => {})
-    const user = await api.auth.me()
-    set({ user, status: user ? 'authenticated' : 'guest' })
+    // A assinatura emite o estado atual imediatamente (cobre o boot e o retorno do OAuth).
+    api.auth.onAuthChange(({ user, hasSession }) => {
+      if (user) set({ user, status: 'authenticated' })
+      else if (hasSession) set({ user: null, status: 'incomplete' })
+      else set({ user: null, status: 'guest' })
+    })
   },
   async login(input) {
     const user = await api.auth.login(input)
@@ -34,6 +41,15 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
   async register(input) {
     const user = await api.auth.register(input)
+    set({ user, status: 'authenticated' })
+    return user
+  },
+  async loginWithGoogle() {
+    // Redireciona para o Google (Supabase). O estado é atualizado no retorno via onAuthChange.
+    await api.auth.loginWithGoogle()
+  },
+  async completeProfile(input) {
+    const user = await api.auth.completeProfile(input)
     set({ user, status: 'authenticated' })
     return user
   },

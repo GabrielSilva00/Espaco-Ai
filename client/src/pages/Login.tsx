@@ -15,8 +15,17 @@ interface LocationState {
 export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login } = useAuth()
+  const { login, loginWithGoogle } = useAuth()
   const [serverError, setServerError] = useState<string | null>(null)
+
+  const handleGoogle = async () => {
+    setServerError(null)
+    try {
+      await loginWithGoogle() // redireciona para o Google; o retorno é tratado no boot do app
+    } catch {
+      setServerError('Não foi possível iniciar o login com Google.')
+    }
+  }
 
   const {
     register,
@@ -76,8 +85,12 @@ export default function Login() {
       <Divider />
 
       <div className="grid grid-cols-2 gap-3">
-        <Button variant="secondary" type="button">Google</Button>
-        <Button variant="secondary" type="button">Apple</Button>
+        <Button variant="secondary" type="button" onClick={handleGoogle}>
+          Google
+        </Button>
+        <Button variant="secondary" type="button" disabled>
+          Apple
+        </Button>
       </div>
 
       <p className="mt-6 text-center text-sm text-content-muted">

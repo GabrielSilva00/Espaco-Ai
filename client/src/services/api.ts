@@ -32,6 +32,25 @@ export interface RegisterInput {
   role: User['role']
 }
 
+/** Dados que o login social (Google) não fornece e o usuário completa depois. */
+export interface ProfileCompletionInput {
+  cpf: string
+  phone: string
+  city: string
+  state: string
+  role: User['role']
+}
+
+/**
+ * Estado de auth propagado pelo listener. A sessão (login social) pode existir
+ * antes de o perfil de negócio ter sido criado — daí `user` poder ser null com
+ * `hasSession` verdadeiro (usuário precisa completar o cadastro).
+ */
+export interface AuthChange {
+  user: User | null
+  hasSession: boolean
+}
+
 export interface AuthService {
   login(input: LoginInput): Promise<User>
   register(input: RegisterInput): Promise<User>
@@ -41,6 +60,12 @@ export interface AuthService {
   updateProfile(patch: Partial<User>): Promise<User>
   /** Altera a senha do usuário logado. Lança se a senha atual estiver incorreta. */
   changePassword(currentPassword: string, newPassword: string): Promise<void>
+  /** Inicia o fluxo OAuth com o Google (redireciona a página para fora do app). */
+  loginWithGoogle(): Promise<void>
+  /** Cria o perfil de negócio de um usuário que entrou via login social. */
+  completeProfile(input: ProfileCompletionInput): Promise<User>
+  /** Observa mudanças de sessão. Emite o estado atual na assinatura. Retorna unsubscribe. */
+  onAuthChange(callback: (state: AuthChange) => void): () => void
 }
 
 /** Payload de criação/edição de espaço (vindo do wizard do anfitrião). */

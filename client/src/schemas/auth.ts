@@ -40,3 +40,16 @@ export const registerStep2Schema = z.object({
   }),
 })
 export type RegisterStep2Values = z.infer<typeof registerStep2Schema>
+
+// Dados que o login social (Google) não traz — coletados em "completar cadastro".
+export const completeProfileSchema = z.object({
+  cpf: z.string().regex(cpfRegex, 'CPF inválido'),
+  phone: z.string().regex(phoneRegex, 'Telefone inválido'),
+  city: z.string().min(2, 'Informe sua cidade'),
+  state: z.string().min(2, 'Informe seu estado'),
+  role: z.enum(['CLIENT', 'HOST', 'BOTH']),
+  acceptTerms: z.boolean().refine((v) => v === true, {
+    message: 'É necessário aceitar os termos',
+  }),
+})
+export type CompleteProfileValues = z.infer<typeof completeProfileSchema>

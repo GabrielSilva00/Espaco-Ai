@@ -6,6 +6,7 @@ import type {
   CreateManualBookingInput,
   HostMetrics,
   LoginInput,
+  ProfileCompletionInput,
   RegisterInput,
   SpaceInput,
 } from '@/services/api'
@@ -202,6 +203,50 @@ export const supabaseApi: Api = {
       void currentPassword // o Supabase valida a sessão; não requer a senha atual aqui
       const { error } = await supabase.auth.updateUser({ password: newPassword })
       if (error) throw new Error(error.message)
+    },
+    async loginWithGoogle() {
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: `${window.location.origin}/entrar` },
+      })
+      if (error) throw new Error('Não foi possível iniciar o login com Google.')
+    },
+    async completeProfile(input: ProfileCompletionInput) {
+      const { data: session } = await supabase.auth.getSession()
+      const authUser = session.session?.user
+      if (!authUser) throw new Error('Sessão expirada')
+      const meta = authUser.user_metadata ?? {}
+      const profileRow = {
+        id: authUser.id,
+        name: (meta.full_name as string) ?? (meta.name as string) ?? authUser.email ?? '',
+        email: authUser.email ?? '',
+        avatar: (meta.avatar_url as string) ?? (meta.picture as string) ?? null,
+        cpf: input.cpf,
+        phone: input.phone,
+        city: input.city,
+        state: input.state,
+        role: input.role,
+        is_verified: false,
+        terms_accepted_at: new Date().toISOString(),
+        terms_version: '1.0',
+      }
+      const saved = unwrap(
+        await supabase.from('profiles').upsert(profileRow).select('*').single(),
+      )
+      return toUser(saved as ProfileRow)
+    },
+    onAuthChange(callback) {
+      const emit = (session: { user: { id: string } } | null) => {
+        // Não usar await de chamadas Supabase diretamente no callback de
+        // onAuthStateChange (risco de deadlock): despacha em uma microtarefa.
+        setTimeout(async () => {
+          if (!session) return callback({ user: null, hasSession: false })
+          const profile = await fetchProfile(session.user.id)
+          callback({ user: profile, hasSession: true })
+        }, 0)
+      }
+      const { data } = supabase.auth.onAuthStateChange((_event, session) => emit(session))
+      return () => data.subscription.unsubscribe()
     },
   },
 
