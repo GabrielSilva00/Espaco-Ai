@@ -101,7 +101,7 @@ export const HOST_USER_ID = 'user-3'
 // ----------------------------------------------------------------------------
 
 export const siteContact: SiteContact = {
-  email: 'contato@espacoai.com.br',
+  email: 'oficialespacoai@gmail.com',
   phone: '(11) 4000-0000',
   whatsapp: '(11) 90000-0000',
 }

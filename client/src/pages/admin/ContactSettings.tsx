@@ -34,7 +34,9 @@ export default function ContactSettings() {
     <div className="max-w-xl">
       <h1 className="text-2xl">Contato do site</h1>
       <p className="text-content-muted">
-        Estes dados aparecem no rodapé do site e nos canais de atendimento ao público.
+        Estes dados aparecem no rodapé do site, nos canais de atendimento e nas páginas de{' '}
+        <strong>Política de Privacidade</strong> e <strong>Termos de Serviço</strong> (o e-mail é
+        usado também como contato do Encarregado de Dados/DPO).
       </p>
 
       <form onSubmit={save} className="mt-6 space-y-4 rounded-card border border-line bg-white p-5">
