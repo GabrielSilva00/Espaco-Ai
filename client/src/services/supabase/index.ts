@@ -149,26 +149,53 @@ export const supabaseApi: Api = {
       return profile
     },
     async register(input: RegisterInput) {
+      // O perfil é criado no servidor pelo trigger handle_new_user a partir
+      // destes metadados — não inserimos profiles pelo cliente (funciona mesmo
+      // com "Confirm email" ligado, quando não há sessão após o signUp).
       const { data, error } = await supabase.auth.signUp({
         email: input.email,
         password: input.password,
+        options: {
+          data: {
+            name: input.name,
+            cpf: input.cpf,
+            phone: input.phone,
+            city: input.city,
+            state: input.state,
+            role: input.role,
+            terms_version: '1.0',
+          },
+        },
       })
       if (error || !data.user) throw new Error(error?.message ?? 'Falha ao criar conta.')
-      const profileRow = {
-        id: data.user.id,
-        name: input.name,
-        email: input.email,
-        cpf: input.cpf,
-        phone: input.phone,
-        city: input.city,
-        state: input.state,
-        role: input.role,
-        is_verified: false,
-        terms_accepted_at: new Date().toISOString(),
-        terms_version: '1.0',
+      if (!data.session) {
+        // Confirmação de e-mail ativada: conta criada, mas ainda sem sessão.
+        throw new Error(
+          'Conta criada! Enviamos um e-mail de confirmação — confirme o endereço para entrar.',
+        )
       }
+      const profile = await fetchProfile(data.user.id)
+      if (profile) return profile
+      // Rede de segurança: se o trigger handle_new_user (migration 0015) ainda
+      // não estiver aplicado, cria o perfil pelo cliente (comportamento antigo).
       const inserted = unwrap(
-        await supabase.from('profiles').insert(profileRow).select('*').single(),
+        await supabase
+          .from('profiles')
+          .insert({
+            id: data.user.id,
+            name: input.name,
+            email: input.email,
+            cpf: input.cpf,
+            phone: input.phone,
+            city: input.city,
+            state: input.state,
+            role: input.role,
+            is_verified: false,
+            terms_accepted_at: new Date().toISOString(),
+            terms_version: '1.0',
+          })
+          .select('*')
+          .single(),
       )
       return toUser(inserted as ProfileRow)
     },
@@ -242,7 +269,10 @@ export const supabaseApi: Api = {
         setTimeout(async () => {
           if (!session) return callback({ user: null, hasSession: false })
           const profile = await fetchProfile(session.user.id)
-          callback({ user: profile, hasSession: true })
+          // Perfil "stub" criado pelo trigger (sem CPF) = onboarding pendente:
+          // sinaliza sessão sem usuário → o app leva a /completar-cadastro.
+          const complete = !!profile && profile.cpf.trim() !== ''
+          callback({ user: complete ? profile : null, hasSession: true })
         }, 0)
       }
       const { data } = supabase.auth.onAuthStateChange((_event, session) => emit(session))

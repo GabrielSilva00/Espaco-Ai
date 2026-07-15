@@ -29,6 +29,7 @@ export default function Register() {
   const [step1, setStep1] = useState<RegisterStep1Values | null>(null)
   const [termsOpen, setTermsOpen] = useState(false)
   const [googleError, setGoogleError] = useState<string | null>(null)
+  const [serverMsg, setServerMsg] = useState<string | null>(null)
 
   const handleGoogle = async () => {
     setGoogleError(null)
@@ -66,6 +67,12 @@ export default function Register() {
         </>
       )}
 
+      {serverMsg && (
+        <p className="mt-4 rounded-input border border-line bg-surface-alt px-3 py-2 text-sm text-content">
+          {serverMsg}
+        </p>
+      )}
+
       {step === 1 ? (
         <Step1
           defaults={step1}
@@ -80,17 +87,24 @@ export default function Register() {
           onOpenTerms={() => setTermsOpen(true)}
           onSubmit={async (values) => {
             if (!step1) return
-            await registerUser({
-              name: `${step1.name} ${step1.lastName}`,
-              email: step1.email,
-              password: step1.password,
-              cpf: step1.cpf,
-              phone: step1.phone,
-              city: values.city,
-              state: values.state,
-              role: values.role,
-            })
-            navigate(values.role === 'CLIENT' ? '/' : '/seja-anfitriao', { replace: true })
+            setServerMsg(null)
+            try {
+              await registerUser({
+                name: `${step1.name} ${step1.lastName}`,
+                email: step1.email,
+                password: step1.password,
+                cpf: step1.cpf,
+                phone: step1.phone,
+                city: values.city,
+                state: values.state,
+                role: values.role,
+              })
+              navigate(values.role === 'CLIENT' ? '/' : '/seja-anfitriao', { replace: true })
+            } catch (e) {
+              // Cobre tanto erros reais quanto o aviso de "confirme seu e-mail"
+              // (quando a confirmação de e-mail está ligada no Supabase).
+              setServerMsg(e instanceof Error ? e.message : 'Não foi possível criar a conta.')
+            }
           }}
         />
       )}
