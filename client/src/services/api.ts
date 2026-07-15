@@ -6,6 +6,7 @@ import type {
   HostProfile,
   Message,
   Paginated,
+  EmailSettings,
   PlatformSettings,
   Review,
   SearchFilters,
@@ -209,6 +210,22 @@ export interface SettingsService {
   /** Configurações operacionais (ex.: taxa de serviço). */
   getPlatformSettings(): Promise<PlatformSettings>
   savePlatformSettings(settings: PlatformSettings): Promise<PlatformSettings>
+  /** Configuração de SMTP dos e-mails transacionais (a senha é write-only). */
+  getEmailSettings(): Promise<EmailSettings>
+  saveEmailSettings(input: EmailSettingsInput): Promise<EmailSettings>
+  /** Dispara um e-mail de teste para o próprio admin (valida o SMTP). */
+  sendTestEmail(): Promise<{ to: string }>
+}
+
+/** Entrada de gravação do SMTP. `password` vazio = manter a senha atual. */
+export interface EmailSettingsInput {
+  enabled: boolean
+  smtpHost: string
+  smtpPort: number
+  smtpUser: string
+  fromName: string
+  fromEmail: string
+  password?: string
 }
 
 export interface Api {

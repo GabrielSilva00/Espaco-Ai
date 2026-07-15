@@ -48,6 +48,15 @@ const db = {
   hosts: clone(hostProfiles),
   siteContact: clone(seedSiteContact),
   platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE },
+  emailSettings: {
+    enabled: false,
+    smtpHost: 'smtp.gmail.com',
+    smtpPort: 587,
+    smtpUser: '',
+    password: '',
+    fromName: 'EspaçoAI',
+    fromEmail: '',
+  },
 }
 
 const STORAGE_KEY = 'espacoai.session'
@@ -647,6 +656,45 @@ export const mockApi: Api = {
     async savePlatformSettings(settings) {
       db.platformSettings = clone(settings)
       return delay(clone(db.platformSettings))
+    },
+    async getEmailSettings() {
+      const e = db.emailSettings
+      return delay({
+        enabled: e.enabled,
+        smtpHost: e.smtpHost,
+        smtpPort: e.smtpPort,
+        smtpUser: e.smtpUser,
+        fromName: e.fromName,
+        fromEmail: e.fromEmail,
+        hasPassword: e.password !== '',
+      })
+    },
+    async saveEmailSettings(input) {
+      db.emailSettings = {
+        enabled: input.enabled,
+        smtpHost: input.smtpHost,
+        smtpPort: input.smtpPort,
+        smtpUser: input.smtpUser,
+        fromName: input.fromName,
+        fromEmail: input.fromEmail,
+        password:
+          input.password && input.password.trim() !== ''
+            ? input.password
+            : db.emailSettings.password,
+      }
+      const e = db.emailSettings
+      return delay({
+        enabled: e.enabled,
+        smtpHost: e.smtpHost,
+        smtpPort: e.smtpPort,
+        smtpUser: e.smtpUser,
+        fromName: e.fromName,
+        fromEmail: e.fromEmail,
+        hasPassword: e.password !== '',
+      })
+    },
+    async sendTestEmail() {
+      return delay({ to: db.emailSettings.smtpUser || 'admin@exemplo.com' })
     },
   },
 }

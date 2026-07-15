@@ -335,6 +335,20 @@ export interface PlatformSettings {
   serviceFeeRate: number
 }
 
+/**
+ * Configuração de SMTP para os e-mails transacionais (editável pelo admin).
+ * A senha nunca é devolvida ao cliente — `hasPassword` indica se já existe uma.
+ */
+export interface EmailSettings {
+  enabled: boolean
+  smtpHost: string
+  smtpPort: number
+  smtpUser: string
+  fromName: string
+  fromEmail: string
+  hasPassword: boolean
+}
+
 // ----------------------------------------------------------------------------
 // Tipos auxiliares de UI / serviços
 // ----------------------------------------------------------------------------

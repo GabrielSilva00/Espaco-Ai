@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
-import { ArrowLeft, Menu, Percent, Phone, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeft, Mail, Menu, Percent, Phone, ShieldCheck, X } from 'lucide-react'
 import { Logo } from './Logo'
 import { Avatar, Badge } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
@@ -9,6 +9,7 @@ import { cn } from '@/utils/cn'
 const menu = [
   { to: '/admin/contato', label: 'Contato do site', icon: Phone },
   { to: '/admin/taxa', label: 'Taxa de serviço', icon: Percent },
+  { to: '/admin/email', label: 'E-mail (SMTP)', icon: Mail },
 ]
 
 export function AdminLayout() {

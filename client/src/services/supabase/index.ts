@@ -848,5 +848,48 @@ export const supabaseApi: Api = {
       const row = saved as Pick<SiteSettingsRow, 'service_fee_rate'>
       return { serviceFeeRate: row.service_fee_rate ?? settings.serviceFeeRate }
     },
+    async getEmailSettings() {
+      // RPC security definer: exige admin e NUNCA devolve a senha (só has_password).
+      const { data, error } = await supabase.rpc('get_email_settings').maybeSingle()
+      if (error) throw new Error(error.message)
+      const row = data as {
+        enabled: boolean
+        smtp_host: string
+        smtp_port: number
+        smtp_user: string
+        from_name: string
+        from_email: string
+        has_password: boolean
+      } | null
+      return {
+        enabled: row?.enabled ?? false,
+        smtpHost: row?.smtp_host ?? 'smtp.gmail.com',
+        smtpPort: row?.smtp_port ?? 587,
+        smtpUser: row?.smtp_user ?? '',
+        fromName: row?.from_name ?? 'EspaçoAI',
+        fromEmail: row?.from_email ?? '',
+        hasPassword: row?.has_password ?? false,
+      }
+    },
+    async saveEmailSettings(input) {
+      const { error } = await supabase.rpc('save_email_settings', {
+        p_enabled: input.enabled,
+        p_smtp_host: input.smtpHost,
+        p_smtp_port: input.smtpPort,
+        p_smtp_user: input.smtpUser,
+        p_from_name: input.fromName,
+        p_from_email: input.fromEmail,
+        p_pass: input.password && input.password.trim() !== '' ? input.password : null,
+      })
+      if (error) throw new Error(error.message)
+      return this.getEmailSettings()
+    },
+    async sendTestEmail() {
+      const { data, error } = await supabase.functions.invoke('send-test-email', { body: {} })
+      if (error) throw new Error(error.message)
+      const res = data as { ok?: boolean; to?: string; error?: string } | null
+      if (!res?.ok) throw new Error(res?.error ?? 'Falha ao enviar o e-mail de teste')
+      return { to: res.to ?? '' }
+    },
   },
 }

@@ -1,6 +1,9 @@
-// Helper de e-mail transacional (Resend).
-// Secrets: RESEND_API_KEY, EMAIL_FROM (ex.: "EspaçoAI <reservas@seudominio.com>").
-// Em teste, o Resend permite "onboarding@resend.dev" enviando para o seu próprio e-mail.
+// Helper de e-mail transacional. Dois back-ends, nesta ordem de preferência:
+//   1) SMTP (ex.: Gmail) configurado no painel do admin → tabela email_settings
+//      (lida aqui via service_role). Habilitado quando enabled + host/user/pass.
+//   2) Resend (HTTP), via secrets RESEND_API_KEY / EMAIL_FROM — fallback.
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { SMTPClient } from 'https://deno.land/x/denomailer@1.6.0/mod.ts'
 
 const BRL = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 
@@ -20,12 +23,58 @@ interface SendArgs {
   html: string
 }
 
-/** Envia um e-mail via Resend. Lança em caso de erro. */
-export async function sendEmail({ to, subject, html }: SendArgs): Promise<void> {
-  const apiKey = Deno.env.get('RESEND_API_KEY')
-  if (!apiKey) throw new Error('RESEND_API_KEY não configurado')
-  const from = Deno.env.get('EMAIL_FROM') ?? 'EspaçoAI <onboarding@resend.dev>'
+interface SmtpSettings {
+  smtp_host: string
+  smtp_port: number
+  smtp_user: string
+  smtp_pass: string
+  from_name: string
+  from_email: string
+}
 
+/** Lê a config de SMTP (email_settings) via service_role. Null se não usar SMTP. */
+async function loadSmtp(): Promise<SmtpSettings | null> {
+  const url = Deno.env.get('SUPABASE_URL')
+  const key = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')
+  if (!url || !key) return null
+  const admin = createClient(url, key)
+  const { data } = await admin.from('email_settings').select('*').eq('id', 1).maybeSingle()
+  const row = data as (SmtpSettings & { enabled: boolean }) | null
+  if (row?.enabled && row.smtp_host && row.smtp_user && row.smtp_pass) return row
+  return null
+}
+
+/** Envia via SMTP (Gmail etc.) usando denomailer. */
+async function sendViaSmtp(cfg: SmtpSettings, { to, subject, html }: SendArgs): Promise<void> {
+  const client = new SMTPClient({
+    connection: {
+      hostname: cfg.smtp_host,
+      port: cfg.smtp_port,
+      // 465 = TLS implícito; 587 = STARTTLS (denomailer negocia sozinho).
+      tls: cfg.smtp_port === 465,
+      auth: { username: cfg.smtp_user, password: cfg.smtp_pass },
+    },
+  })
+  // No Gmail, o remetente precisa ser a própria conta autenticada.
+  const fromEmail = cfg.from_email?.trim() ? cfg.from_email : cfg.smtp_user
+  try {
+    await client.send({
+      from: `${cfg.from_name || 'EspaçoAI'} <${fromEmail}>`,
+      to,
+      subject,
+      content: 'auto',
+      html,
+    })
+  } finally {
+    await client.close()
+  }
+}
+
+/** Envia via Resend (HTTP). */
+async function sendViaResend({ to, subject, html }: SendArgs): Promise<void> {
+  const apiKey = Deno.env.get('RESEND_API_KEY')
+  if (!apiKey) throw new Error('Nenhum back-end de e-mail configurado (SMTP ou RESEND_API_KEY)')
+  const from = Deno.env.get('EMAIL_FROM') ?? 'EspaçoAI <onboarding@resend.dev>'
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -34,6 +83,13 @@ export async function sendEmail({ to, subject, html }: SendArgs): Promise<void> 
   if (!res.ok) {
     throw new Error(`Resend error: ${await res.text()}`)
   }
+}
+
+/** Envia um e-mail: usa SMTP (email_settings) se habilitado; senão, Resend. Lança em erro. */
+export async function sendEmail(args: SendArgs): Promise<void> {
+  const smtp = await loadSmtp()
+  if (smtp) return sendViaSmtp(smtp, args)
+  return sendViaResend(args)
 }
 
 interface BookingEmailData {

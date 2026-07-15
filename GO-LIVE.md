@@ -115,17 +115,32 @@ O front usa `VITE_MP_CLIENT_ID` (o mesmo Client ID, que é público) só para sa
 
 ---
 
-## Fase 3 — Resend (e-mail transacional)
+## Fase 3 — E-mail transacional
 
+O envio tem **dois back-ends** (o código escolhe automaticamente): **SMTP** (ex.: Gmail),
+configurável pelo painel `/admin/email`, tem **prioridade**; se estiver desligado, cai no
+**Resend** (por secrets). Escolha um:
+
+### Opção A — SMTP do Gmail pelo painel (grátis, sem domínio)
+1. Aplique a migration `supabase/migrations/0017_email_settings.sql` e faça deploy das
+   functions de e-mail: `supabase functions deploy notify mp-webhook send-test-email`.
+2. Na conta Google: ative a **verificação em 2 etapas** e gere uma **Senha de app**
+   (Conta Google → Segurança → Senhas de app).
+3. No site, logado como **ADMIN**, vá em **/admin → E-mail (SMTP)** e preencha: host
+   `smtp.gmail.com`, porta `587`, usuário = seu Gmail, a **senha de app**, remetente = o Gmail.
+   Marque **Ativar**, **Salvar** e clique em **Enviar teste** para validar.
+   > A senha fica numa tabela protegida (só service_role/RPC de admin) e **nunca** é devolvida
+   > ao navegador. Limite do Gmail: ~500 e-mails/dia.
+
+### Opção B — Resend (recomendado quando houver domínio)
 1. [resend.com](https://resend.com) → **API Keys** → criar chave (`re_...`).
 2. **Em teste**, dá para enviar de `onboarding@resend.dev` **para o seu próprio e-mail** sem
    verificar domínio. A verificação de domínio (`reservas@seudominio.com`) fica para a Fase 6.
-3. Setar segredos (uma linha):
+3. Setar segredos (uma linha) e deixar o SMTP **desligado** no painel:
    ```powershell
    supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="EspaçoAI <onboarding@resend.dev>"
    ```
    > Se `EMAIL_FROM` não for setado, o código usa `onboarding@resend.dev` como padrão.
-4. A função `notify` já subiu na Fase 1 (o webhook também dispara e-mail sozinho ao confirmar).
 
 ---
 
