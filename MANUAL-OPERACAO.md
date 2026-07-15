@@ -3,6 +3,12 @@
 Tudo que **você** precisa fazer manualmente (eu não tenho acesso às suas contas/segredos).
 Os passos estão em ordem. O que é só para produção está marcado com 🏭.
 
+> 🚀 **Para publicar em produção com pagamento ativo, siga o `GO-LIVE.md`** (raiz do repo):
+> ele traz a ordem definitiva (teste → produção), comandos em **PowerShell** e a amarração
+> de domínio/Vercel/Mercado Pago/Resend. Este manual cobre a base (schema, seed, functions);
+> as seções 3–5 abaixo continuam válidas como referência, mas o `GO-LIVE.md` é o roteiro
+> canônico para o lançamento.
+
 ---
 
 ## 0. Pré-requisitos (uma vez)
@@ -35,15 +41,18 @@ Nesse modo tudo é mock (em memória). Para usar dados reais, siga para o passo 
 2. Em **Project Settings → API**, copie **Project URL** e a chave **anon / public**.
 
 ### 2.2 Aplicar o schema (SQL Editor → New query → cole e Run, NESTA ORDEM)
-1. `supabase/migrations/0001_schema.sql`
-2. `supabase/migrations/0002_policies.sql`
-3. `supabase/migrations/0003_mercadopago.sql`
-4. `supabase/migrations/0004_security.sql`  ← **importante (LGPD/segurança)**
-5. `supabase/migrations/0005_rate_limit.sql`
-6. `supabase/migrations/0006_lgpd.sql`  (registro de consentimento)
+Aplique **todas** as migrations em ordem numérica, da `0001` até a mais recente
+(`supabase/migrations/*.sql`). As críticas de segurança/LGPD são a `0004`, a `0013` e a
+`0015` — não pule nenhuma. Destaques além do schema base:
+- `0004_security.sql` — RLS/views seguras (LGPD).
+- `0006_lgpd.sql` — registro de consentimento.
+- `0010_site_settings.sql` — painel do desenvolvedor (contato/taxa) + `is_admin()`.
+- `0013_security_hardening.sql` — endurecimento (access control, integridade, headers).
+- `0015_handle_new_user.sql` — cria o perfil via trigger (destrava confirmação de e-mail).
 
 > Se preferir a CLI: `supabase link --project-ref <REF>` e `supabase db push` aplica as
-> migrations.
+> migrations. (Se elas foram aplicadas manualmente pelo SQL Editor, o `db push` pode acusar
+> que já existem — nesse caso continue pelo SQL Editor.)
 
 ### 2.2.1 Criar os usuários de teste e popular os dados ⚠️ (faça nesta ordem)
 O login do seed antigo via SQL é frágil. Use este caminho confiável:
