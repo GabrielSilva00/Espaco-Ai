@@ -91,6 +91,8 @@ export const hostProfiles: HostProfile[] = [
     memberSince: 'Janeiro de 2022',
     eventCount: 89,
     contractTemplateId: 'ctpl-1',
+    emailVerified: true,
+    phoneVerified: true,
   },
 ]
 

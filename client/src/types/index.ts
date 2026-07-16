@@ -108,6 +108,10 @@ export interface HostProfile {
   notificationPrefs?: HostNotificationPrefs
   /** Preferências de aceitação de reservas. */
   bookingPrefs?: HostBookingPrefs
+  /** E-mail de contato verificado (confirmado via código/link). */
+  emailVerified?: boolean
+  /** Telefone verificado (confirmado via SMS/WhatsApp). */
+  phoneVerified?: boolean
 }
 
 /** Canais/eventos que o anfitrião deseja ser notificado. */

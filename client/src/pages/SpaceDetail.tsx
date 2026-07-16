@@ -19,6 +19,7 @@ import {
 } from '@/utils/constants'
 import { formatBRLShort } from '@/utils/format'
 import { startingPrice } from '@/utils/pricing'
+import { isHostVerified } from '@/utils/hostVerification'
 import type { EventType } from '@/types'
 import 'swiper/css'
 import 'swiper/css/pagination'
@@ -232,10 +233,13 @@ export default function SpaceDetail() {
             <div className="mt-6 flex flex-col gap-3 rounded-card border border-line bg-white p-4 sm:flex-row sm:items-center sm:gap-4">
               <Avatar name="Anfitrião" src={null} size="lg" />
               <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <p className="font-medium text-content">
-                    Anfitrião{host.isSuperHost ? ' verificado' : ''}
-                  </p>
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="font-medium text-content">Anfitrião</p>
+                  {isHostVerified(host) && (
+                    <Badge tone="success">
+                      <Check className="h-3 w-3" /> Verificado
+                    </Badge>
+                  )}
                   {host.isSuperHost && <Badge tone="accent">Superanfitrião</Badge>}
                 </div>
                 <p className="text-sm text-content-muted">

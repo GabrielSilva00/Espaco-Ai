@@ -1,10 +1,11 @@
 import { Link, useParams } from 'react-router-dom'
-import { MessageCircle, Clock, BadgeCheck } from 'lucide-react'
+import { MessageCircle, Clock, BadgeCheck, ShieldCheck } from 'lucide-react'
 import { Avatar, Badge, Button, Skeleton } from '@/components/ui'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { ReviewCard } from '@/components/cards/ReviewCard'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
+import { isHostVerified } from '@/utils/hostVerification'
 
 export default function HostPublicProfile() {
   const { id = '' } = useParams()
@@ -41,6 +42,11 @@ export default function HostPublicProfile() {
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="text-2xl">{user.name}</h1>
+            {isHostVerified(profile) && (
+              <Badge tone="success">
+                <ShieldCheck className="h-3.5 w-3.5" /> Verificado
+              </Badge>
+            )}
             {profile.isSuperHost && (
               <Badge tone="accent">
                 <BadgeCheck className="h-3.5 w-3.5" /> Superanfitrião
