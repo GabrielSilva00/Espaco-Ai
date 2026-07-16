@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { isValidCPF } from '@/utils/format'
 
 export const loginSchema = z.object({
   email: z.string().min(1, 'Informe seu e-mail').email('E-mail inválido'),
@@ -12,14 +13,19 @@ export const forgotSchema = z.object({
 })
 export type ForgotValues = z.infer<typeof forgotSchema>
 
-const cpfRegex = /^\d{3}\.\d{3}\.\d{3}-\d{2}$/
 const phoneRegex = /^\(\d{2}\) \d{5}-\d{4}$/
+
+/** CPF com máscara e dígitos verificadores válidos. */
+const cpfField = z
+  .string()
+  .min(1, 'Informe seu CPF')
+  .refine((v) => isValidCPF(v), 'CPF inválido')
 
 export const registerStep1Schema = z
   .object({
     name: z.string().min(2, 'Informe seu nome'),
     lastName: z.string().min(2, 'Informe seu sobrenome'),
-    cpf: z.string().regex(cpfRegex, 'CPF inválido'),
+    cpf: cpfField,
     phone: z.string().regex(phoneRegex, 'Telefone inválido'),
     email: z.string().min(1, 'Informe seu e-mail').email('E-mail inválido'),
     password: z.string().min(8, 'Mínimo de 8 caracteres'),
@@ -43,7 +49,7 @@ export type RegisterStep2Values = z.infer<typeof registerStep2Schema>
 
 // Dados que o login social (Google) não traz — coletados em "completar cadastro".
 export const completeProfileSchema = z.object({
-  cpf: z.string().regex(cpfRegex, 'CPF inválido'),
+  cpf: cpfField,
   phone: z.string().regex(phoneRegex, 'Telefone inválido'),
   city: z.string().min(2, 'Informe sua cidade'),
   state: z.string().min(2, 'Informe seu estado'),
