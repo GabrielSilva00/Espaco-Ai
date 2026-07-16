@@ -8,6 +8,7 @@ import type {
   Message,
   Review,
   SiteContact,
+  SocialLinks,
   Space,
   Transaction,
   User,
@@ -104,6 +105,18 @@ export const siteContact: SiteContact = {
   email: 'oficialespacoai@gmail.com',
   phone: '(11) 4000-0000',
   whatsapp: '(11) 90000-0000',
+}
+
+// Redes sociais do rodapé — editáveis pelo desenvolvedor/admin.
+// As três primeiras já vêm habilitadas; as demais ficam ocultas até serem configuradas.
+export const socialLinks: SocialLinks = {
+  instagram: { enabled: true, url: 'https://instagram.com/espacoai' },
+  facebook: { enabled: true, url: 'https://facebook.com/espacoai' },
+  linkedin: { enabled: true, url: 'https://linkedin.com/company/espacoai' },
+  youtube: { enabled: false, url: '' },
+  twitter: { enabled: false, url: '' },
+  tiktok: { enabled: false, url: '' },
+  whatsapp: { enabled: false, url: '' },
 }
 
 // ----------------------------------------------------------------------------

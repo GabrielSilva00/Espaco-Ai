@@ -329,6 +329,25 @@ export interface SiteContact {
   whatsapp: string
 }
 
+/** Redes sociais suportadas no rodapé do site. */
+export type SocialNetwork =
+  | 'instagram'
+  | 'facebook'
+  | 'linkedin'
+  | 'youtube'
+  | 'twitter'
+  | 'tiktok'
+  | 'whatsapp'
+
+/** Configuração de uma rede social: se aparece no rodapé e para onde aponta. */
+export interface SocialLink {
+  enabled: boolean
+  url: string
+}
+
+/** Redes sociais exibidas no rodapé (editáveis pelo desenvolvedor/admin). */
+export type SocialLinks = Record<SocialNetwork, SocialLink>
+
 /** Configurações operacionais da plataforma (editáveis pelo desenvolvedor/admin). */
 export interface PlatformSettings {
   /** Taxa de serviço da plataforma como fração (ex.: 0.05 = 5%). */

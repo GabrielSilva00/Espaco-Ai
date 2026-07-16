@@ -9,7 +9,7 @@ import type {
   RegisterInput,
   SpaceInput,
 } from '@/services/api'
-import type { Booking, Contract, ContractTemplate, Message, Space, User } from '@/types'
+import type { Booking, Contract, ContractTemplate, HostProfile, Message, Space, User } from '@/types'
 import {
   blockedDates as seedBlocked,
   bookings as seedBookings,
@@ -20,6 +20,7 @@ import {
   messages as seedMessages,
   reviews as seedReviews,
   siteContact as seedSiteContact,
+  socialLinks as seedSocialLinks,
   spaces as seedSpaces,
   transactions as seedTransactions,
   users,
@@ -47,6 +48,7 @@ const db = {
   blocked: clone(seedBlocked),
   hosts: clone(hostProfiles),
   siteContact: clone(seedSiteContact),
+  socialLinks: clone(seedSocialLinks),
   platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE },
   emailSettings: {
     enabled: false,
@@ -602,7 +604,26 @@ export const mockApi: Api = {
     },
     async updateProfile(hostId, patch) {
       const idx = db.hosts.findIndex((h) => h.userId === hostId)
-      if (idx < 0) throw new Error('Perfil de anfitrião não encontrado')
+      if (idx < 0) {
+        // Cria o perfil na primeira gravação (ex.: fim do onboarding).
+        const now = new Date()
+        const created: HostProfile = {
+          id: `host-${hostId}`,
+          userId: hostId,
+          cpfCnpj: '',
+          bankInfo: { bank: '', agency: '', account: '', personType: 'PF' },
+          bio: '',
+          responseRate: 100,
+          responseTime: 'em algumas horas',
+          isSuperHost: false,
+          memberSince: now.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }),
+          eventCount: 0,
+          contractTemplateId: null,
+          ...patch,
+        }
+        db.hosts.push(clone(created))
+        return delay(clone(created))
+      }
       db.hosts[idx] = { ...db.hosts[idx], ...patch }
       return delay(clone(db.hosts[idx]))
     },
@@ -619,10 +640,15 @@ export const mockApi: Api = {
         .filter((s) => hostSpaceIds.includes(s.id))
         .map((s) => s.rating)
       const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : 0
+      const now = new Date()
+      const monthBookings = hostBookings.filter((b) => {
+        const d = new Date(b.date)
+        return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
+      }).length
       return delay({
         totalBookings: hostBookings.length,
         monthRevenue: 68200,
-        occupancyRate: 78,
+        monthBookings,
         averageRating: Math.round(avg * 10) / 10,
         revenueByMonth: [
           { month: 'Jan', revenue: 42000 },
@@ -649,6 +675,13 @@ export const mockApi: Api = {
     async saveSiteContact(contact) {
       db.siteContact = clone(contact)
       return delay(clone(db.siteContact))
+    },
+    async getSocialLinks() {
+      return delay(clone(db.socialLinks))
+    },
+    async saveSocialLinks(links) {
+      db.socialLinks = clone(links)
+      return delay(clone(db.socialLinks))
     },
     async getPlatformSettings() {
       return delay(clone(db.platformSettings))

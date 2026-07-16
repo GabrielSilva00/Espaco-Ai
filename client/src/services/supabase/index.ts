@@ -12,6 +12,7 @@ import type {
 } from '@/services/api'
 import type { Booking, ContractTemplate, SearchFilters, User } from '@/types'
 import { computeRangeBreakdown, startingPrice } from '@/utils/pricing'
+import { normalizeSocialLinks } from '@/utils/social'
 import {
   SPACE_SELECT,
   toBooking,
@@ -753,8 +754,14 @@ export const supabaseApi: Api = {
       if (patch.companyName !== undefined) dbPatch.company_name = patch.companyName
       if (patch.notificationPrefs !== undefined) dbPatch.notification_prefs = patch.notificationPrefs
       if (patch.bookingPrefs !== undefined) dbPatch.booking_prefs = patch.bookingPrefs
+      // Upsert: cria o perfil na primeira gravação (ex.: fim do onboarding). As
+      // colunas ausentes assumem os defaults NOT NULL do schema (host_profiles).
       const updated = unwrap(
-        await supabase.from('host_profiles').update(dbPatch).eq('user_id', hostId).select('*').single(),
+        await supabase
+          .from('host_profiles')
+          .upsert({ user_id: hostId, ...dbPatch }, { onConflict: 'user_id' })
+          .select('*')
+          .single(),
       )
       return toHostProfile(updated as HostProfileRow)
     },
@@ -770,9 +777,22 @@ export const supabaseApi: Api = {
       const pending = txs.filter((t) => t.type === 'PAYMENT' && t.status === 'PENDING').reduce((s, t) => s + t.netAmount, 0)
 
       let totalBookings = 0
+      let monthBookings = 0
       if (ids.length) {
         const { count } = await supabase.from('bookings').select('*', { count: 'exact', head: true }).in('space_id', ids)
         totalBookings = count ?? 0
+
+        // Reservas no mês corrente (por data do evento).
+        const now = new Date()
+        const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0, 10)
+        const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1).toISOString().slice(0, 10)
+        const { count: mCount } = await supabase
+          .from('bookings')
+          .select('*', { count: 'exact', head: true })
+          .in('space_id', ids)
+          .gte('date', monthStart)
+          .lt('date', monthEnd)
+        monthBookings = mCount ?? 0
       }
 
       // Receita por mês (últimos 6) a partir de pagamentos concluídos
@@ -791,7 +811,7 @@ export const supabaseApi: Api = {
       return {
         totalBookings,
         monthRevenue: available,
-        occupancyRate: 78,
+        monthBookings,
         averageRating: Math.round(avg * 10) / 10,
         revenueByMonth: revenueByMonth.length ? revenueByMonth : [{ month: '—', revenue: 0 }],
         availableBalance: available,
@@ -831,6 +851,22 @@ export const supabaseApi: Api = {
       )
       const row = saved as SiteSettingsRow
       return { email: row.contact_email, phone: row.contact_phone, whatsapp: row.contact_whatsapp }
+    },
+    async getSocialLinks() {
+      const { data } = await supabase.from('site_settings').select('social_links').eq('id', 1).maybeSingle()
+      const row = data as Pick<SiteSettingsRow, 'social_links'> | null
+      return normalizeSocialLinks(row?.social_links)
+    },
+    async saveSocialLinks(links) {
+      const saved = unwrap(
+        await supabase
+          .from('site_settings')
+          .upsert({ id: 1, social_links: links })
+          .select('social_links')
+          .single(),
+      )
+      const row = saved as Pick<SiteSettingsRow, 'social_links'>
+      return normalizeSocialLinks(row.social_links)
     },
     async getPlatformSettings() {
       const { data } = await supabase.from('site_settings').select('service_fee_rate').eq('id', 1).maybeSingle()

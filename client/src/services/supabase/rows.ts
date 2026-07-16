@@ -15,6 +15,7 @@ import type {
   ManualPaymentType,
   PaymentMethod,
   PriceBreakdown,
+  SocialLinks,
   SpacePeriod,
   SpaceStatus,
   TransactionStatus,
@@ -151,6 +152,7 @@ export interface SiteSettingsRow {
   contact_phone: string
   contact_whatsapp: string
   service_fee_rate?: number | null
+  social_links?: SocialLinks | null
 }
 
 export interface ContractRow {

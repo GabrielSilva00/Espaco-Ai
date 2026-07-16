@@ -11,6 +11,7 @@ import type {
   Review,
   SearchFilters,
   SiteContact,
+  SocialLinks,
   Space,
   Transaction,
   User,
@@ -192,7 +193,8 @@ export interface HostService {
 export interface HostMetrics {
   totalBookings: number
   monthRevenue: number
-  occupancyRate: number
+  /** Reservas do host no mês corrente (calculado). */
+  monthBookings: number
   averageRating: number
   revenueByMonth: { month: string; revenue: number }[]
   availableBalance: number
@@ -207,6 +209,9 @@ export interface UserService {
 export interface SettingsService {
   getSiteContact(): Promise<SiteContact>
   saveSiteContact(contact: SiteContact): Promise<SiteContact>
+  /** Redes sociais exibidas no rodapé (liga/desliga + URL). */
+  getSocialLinks(): Promise<SocialLinks>
+  saveSocialLinks(links: SocialLinks): Promise<SocialLinks>
   /** Configurações operacionais (ex.: taxa de serviço). */
   getPlatformSettings(): Promise<PlatformSettings>
   savePlatformSettings(settings: PlatformSettings): Promise<PlatformSettings>
