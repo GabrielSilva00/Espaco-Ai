@@ -84,6 +84,10 @@ export interface SpaceInput {
   depositAmount: number
   status: Space['status']
   allowsMultiDay: boolean
+  rentalMode?: 'PERIOD' | 'FULL_DAY' | 'BOTH'
+  checkInTime?: string | null
+  checkOutTime?: string | null
+  maxRentalDays?: number | null
   photos: string[]
   pricing: { period: Space['pricing'][number]['period']; price: number; weekendMultiplier: number }[]
   rules: { description: string; isAllowed: boolean }[]

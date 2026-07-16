@@ -28,6 +28,8 @@ interface CalendarProps {
   rangeStart?: string | null
   rangeEnd?: string | null
   onSelectRange?: (start: string, end: string | null) => void
+  /** Máximo de dias selecionáveis num intervalo (modo range). */
+  maxDays?: number | null
 }
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
@@ -41,6 +43,7 @@ export function Calendar({
   rangeStart,
   rangeEnd,
   onSelectRange,
+  maxDays,
 }: CalendarProps) {
   const [cursor, setCursor] = useState(() => startOfMonth(selected ?? rangeStart ? parseISO((selected ?? rangeStart)!) : new Date()))
   const today = startOfToday()
@@ -64,8 +67,17 @@ export function Calendar({
       return
     }
     // Segundo clique: fecha o intervalo se for depois do início e estiver livre.
-    if (iso > rangeStart && rangeIsClear(rangeStart, iso)) onSelectRange(rangeStart, iso)
-    else onSelectRange(iso, null) // clicou antes/igual ou com dia ocupado no meio → reinicia
+    if (iso > rangeStart && rangeIsClear(rangeStart, iso)) {
+      // Validar maxDays
+      if (maxDays) {
+        const daysDiff = eachDayOfInterval({ start: parseISO(rangeStart), end: parseISO(iso) }).length
+        if (daysDiff > maxDays) {
+          onSelectRange(iso, null) // excede limite → reinicia
+          return
+        }
+      }
+      onSelectRange(rangeStart, iso)
+    } else onSelectRange(iso, null) // clicou antes/igual ou com dia ocupado no meio → reinicia
   }
 
   const days = useMemo(() => {
@@ -131,7 +143,11 @@ export function Calendar({
               onClick={() => {
                 if (!canSelect) return
                 if (mode === 'range') handleRangeClick(iso)
-                else onSelect?.(iso)
+                else {
+                  // Toggle: se já está selecionado, desseleciona
+                  if (selected && iso === selected) onSelect?.('')
+                  else onSelect?.(iso)
+                }
               }}
               className={cn(
                 'flex aspect-square items-center justify-center rounded-input text-sm transition-colors',

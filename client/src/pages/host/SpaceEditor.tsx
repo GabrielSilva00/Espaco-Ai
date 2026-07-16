@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Check, ImagePlus, Loader2, Plus, Trash2 } from 'lucide-react'
+import { Check, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react'
 import type { EventType, InfraType, SpacePeriod, SpaceRule } from '@/types'
 import { Button, Checkbox, Input, Textarea } from '@/components/ui'
 import { LucideIcon } from '@/components/shared/LucideIcon'
@@ -19,6 +19,8 @@ const PERIODS: SpacePeriod[] = ['MORNING', 'AFTERNOON', 'EVENING', 'FULL_DAY']
 const ALL_INFRA = Object.keys(INFRA_LABELS) as InfraType[]
 const ALL_EVENTS = Object.keys(EVENT_TYPE_LABELS) as EventType[]
 
+type RentalMode = 'PERIOD' | 'FULL_DAY' | 'BOTH'
+
 interface EditorState {
   name: string
   description: string
@@ -32,6 +34,10 @@ interface EditorState {
   cleaningFee: number
   depositAmount: number
   allowsMultiDay: boolean
+  rentalMode: RentalMode
+  checkInTime: string
+  checkOutTime: string
+  maxRentalDays: number
   infra: InfraType[]
   eventTypes: EventType[]
   rules: SpaceRule[]
@@ -51,14 +57,33 @@ const emptyState: EditorState = {
   cleaningFee: 300,
   depositAmount: 500,
   allowsMultiDay: false,
+  rentalMode: 'BOTH',
+  checkInTime: '14:00',
+  checkOutTime: '12:00',
+  maxRentalDays: 7,
   infra: [],
   eventTypes: [],
   rules: [
     { id: 'r1', description: 'Som permitido até 02h', isAllowed: true },
     { id: 'r2', description: 'Animais de estimação', isAllowed: false },
+    { id: 'r3', description: 'Fumantes', isAllowed: false },
+    { id: 'r4', description: 'Menores de 18 anos', isAllowed: true },
   ],
   addons: [],
 }
+
+const COMMON_RULES = [
+  'Som permitido até 02h',
+  'Animais de estimação',
+  'Fumantes',
+  'Menores de 18 anos',
+  'Bebidas alcoólicas',
+  'Decoração própria',
+  'Churrasqueira',
+  'Fogos de artifício',
+  'Piscina',
+  'Estacionamento no local',
+]
 
 export default function SpaceEditor() {
   const { id } = useParams()
@@ -93,6 +118,10 @@ export default function SpaceEditor() {
       cleaningFee: existing.cleaningFee,
       depositAmount: existing.depositAmount,
       allowsMultiDay: existing.allowsMultiDay ?? false,
+      rentalMode: existing.rentalMode ?? 'BOTH',
+      checkInTime: existing.checkInTime ?? '14:00',
+      checkOutTime: existing.checkOutTime ?? '12:00',
+      maxRentalDays: existing.maxRentalDays ?? 7,
       infra: existing.infra,
       eventTypes: existing.eventTypes,
       rules: existing.rules,
@@ -133,6 +162,10 @@ export default function SpaceEditor() {
       depositAmount: s.depositAmount,
       status: 'ACTIVE',
       allowsMultiDay: s.allowsMultiDay,
+      rentalMode: s.rentalMode,
+      checkInTime: s.checkInTime,
+      checkOutTime: s.checkOutTime,
+      maxRentalDays: s.maxRentalDays,
       photos: s.photos,
       pricing: PERIODS.map((p) => ({ period: p, price: s.prices[p], weekendMultiplier: s.weekendMultiplier })),
       rules: s.rules.map((r) => ({ description: r.description, isAllowed: r.isAllowed })),
@@ -279,7 +312,47 @@ export default function SpaceEditor() {
               <Input label="Taxa de limpeza" type="number" value={s.cleaningFee} onChange={(e) => update({ cleaningFee: Number(e.target.value) })} />
               <Input label="Caução" type="number" value={s.depositAmount} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
             </div>
-            <div className="rounded-input border border-line p-3">
+            {/* Modo de aluguel */}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-content">Modo de aluguel</p>
+              <p className="text-xs text-content-muted">Defina se o espaço pode ser alugado por período, dia inteiro, ou ambos.</p>
+              <div className="flex gap-2">
+                {([['PERIOD', 'Por período'], ['FULL_DAY', 'Dia inteiro'], ['BOTH', 'Ambos']] as const).map(([value, label]) => (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => update({ rentalMode: value })}
+                    className={cn(
+                      'flex-1 rounded-input border px-3 py-2 text-sm font-medium transition-colors',
+                      s.rentalMode === value
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-line text-content-muted hover:border-primary/50',
+                    )}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Check-in / Check-out */}
+            <div className="grid grid-cols-2 gap-3">
+              <Input
+                label="Horário de check-in"
+                type="time"
+                value={s.checkInTime}
+                onChange={(e) => update({ checkInTime: e.target.value })}
+              />
+              <Input
+                label="Horário de check-out"
+                type="time"
+                value={s.checkOutTime}
+                onChange={(e) => update({ checkOutTime: e.target.value })}
+              />
+            </div>
+
+            {/* Multi-day + max days */}
+            <div className="rounded-input border border-line p-3 space-y-3">
               <Checkbox
                 checked={s.allowsMultiDay}
                 onChange={(e) => update({ allowsMultiDay: e.target.checked })}
@@ -292,6 +365,16 @@ export default function SpaceEditor() {
                   </span>
                 }
               />
+              {s.allowsMultiDay && (
+                <Input
+                  label="Máximo de dias por reserva"
+                  type="number"
+                  min={2}
+                  max={365}
+                  value={s.maxRentalDays}
+                  onChange={(e) => update({ maxRentalDays: Number(e.target.value) })}
+                />
+              )}
             </div>
           </div>
         )}
@@ -317,31 +400,81 @@ export default function SpaceEditor() {
               </div>
             </div>
             <div>
-              <p className="mb-2 text-sm font-medium">Regras da casa</p>
+              <p className="mb-1 text-sm font-medium">Regras da casa</p>
+              <p className="mb-3 text-xs text-content-muted">
+                Defina o que é permitido e proibido no seu espaço. Clique nas sugestões abaixo para adicionar rapidamente.
+              </p>
+
+              {/* Sugestões rápidas */}
+              <div className="mb-4 flex flex-wrap gap-1.5">
+                {COMMON_RULES.filter(
+                  (r) => !s.rules.some((existing) => existing.description.toLowerCase() === r.toLowerCase()),
+                ).map((suggestion) => (
+                  <button
+                    key={suggestion}
+                    type="button"
+                    onClick={() =>
+                      update({
+                        rules: [
+                          ...s.rules,
+                          { id: `r${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, description: suggestion, isAllowed: true },
+                        ],
+                      })
+                    }
+                    className="rounded-full border border-dashed border-line px-3 py-1 text-xs text-content-muted transition-colors hover:border-primary hover:text-primary"
+                  >
+                    + {suggestion}
+                  </button>
+                ))}
+              </div>
+
+              {/* Regras adicionadas */}
               <div className="space-y-2">
                 {s.rules.map((rule, i) => (
-                  <div key={rule.id} className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                  <div
+                    key={rule.id}
+                    className={cn(
+                      'flex flex-col gap-2 rounded-input border p-3 sm:flex-row sm:items-center',
+                      rule.isAllowed ? 'border-success/30 bg-success/5' : 'border-error/30 bg-error/5',
+                    )}
+                  >
                     <input
                       value={rule.description}
+                      placeholder="Descreva a regra..."
                       onChange={(e) => {
                         const rules = [...s.rules]
                         rules[i] = { ...rule, description: e.target.value }
                         update({ rules })
                       }}
-                      className="h-10 w-full flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
+                      className="h-9 w-full flex-1 rounded-input border border-line bg-white px-3 text-sm focus:border-primary focus:outline-none"
                     />
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={() => {
                           const rules = [...s.rules]
                           rules[i] = { ...rule, isAllowed: !rule.isAllowed }
                           update({ rules })
                         }}
-                        className={cn('h-10 flex-1 rounded-input px-3 text-xs font-medium sm:flex-none', rule.isAllowed ? 'bg-success/10 text-success' : 'bg-error/10 text-error')}
+                        className={cn(
+                          'flex h-9 items-center gap-1.5 rounded-input px-3 text-xs font-medium transition-colors sm:flex-none',
+                          rule.isAllowed
+                            ? 'bg-success/15 text-success hover:bg-success/25'
+                            : 'bg-error/15 text-error hover:bg-error/25',
+                        )}
                       >
-                        {rule.isAllowed ? 'Permitido' : 'Proibido'}
+                        {rule.isAllowed ? (
+                          <><Check className="h-3.5 w-3.5" /> Permitido</>
+                        ) : (
+                          <><X className="h-3.5 w-3.5" /> Proibido</>
+                        )}
                       </button>
-                      <button onClick={() => update({ rules: s.rules.filter((_, j) => j !== i) })} aria-label="Remover regra" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input text-content-muted hover:text-error">
+                      <button
+                        type="button"
+                        onClick={() => update({ rules: s.rules.filter((_, j) => j !== i) })}
+                        aria-label="Remover regra"
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-input text-content-muted hover:bg-error/10 hover:text-error"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
@@ -350,9 +483,16 @@ export default function SpaceEditor() {
                 <Button
                   variant="ghost"
                   size="sm"
-                  onClick={() => update({ rules: [...s.rules, { id: `r${Date.now()}`, description: '', isAllowed: true }] })}
+                  onClick={() =>
+                    update({
+                      rules: [
+                        ...s.rules,
+                        { id: `r${Date.now()}`, description: '', isAllowed: true },
+                      ],
+                    })
+                  }
                 >
-                  <Plus className="h-4 w-4" /> Adicionar regra
+                  <Plus className="h-4 w-4" /> Adicionar regra personalizada
                 </Button>
               </div>
             </div>

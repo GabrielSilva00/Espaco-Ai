@@ -135,7 +135,7 @@ export default function SpaceDetail() {
               {shareOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShareOpen(false)} />
-                  <div className="absolute right-0 top-full z-50 mt-2 w-72 rounded-card border border-line bg-white p-4 shadow-lift">
+                  <div className="absolute right-0 top-full z-50 mt-2 w-64 sm:w-72 rounded-card border border-line bg-white p-4 shadow-lift">
                     <p className="text-sm font-medium">Compartilhar este espaço</p>
                     <p className="mt-1 text-xs text-content-muted">
                       Envie o link para seus clientes reservarem direto pelo site.
@@ -229,25 +229,40 @@ export default function SpaceDetail() {
 
           {/* Card do anfitrião */}
           {host && (
-            <div className="mt-6 flex items-center gap-4 rounded-card border border-line bg-white p-4">
+            <div className="mt-6 flex flex-col gap-3 rounded-card border border-line bg-white p-4 sm:flex-row sm:items-center sm:gap-4">
               <Avatar name="Anfitrião" src={null} size="lg" />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <p className="font-medium text-content">Anfitrião verificado</p>
+                  <p className="font-medium text-content">
+                    Anfitrião{host.isSuperHost ? ' verificado' : ''}
+                  </p>
                   {host.isSuperHost && <Badge tone="accent">Superanfitrião</Badge>}
                 </div>
                 <p className="text-sm text-content-muted">
+                  {space.bookingCount > 0
+                    ? `${space.bookingCount} ${space.bookingCount === 1 ? 'aluguel realizado' : 'aluguéis realizados'} · `
+                    : ''
+                  }
                   {host.eventCount} eventos · {host.responseRate}% de resposta · {host.responseTime}
                 </p>
+                {(space.checkInTime || space.checkOutTime) && (
+                  <p className="mt-1 text-xs text-content-muted">
+                    {space.checkInTime && `Check-in: ${space.checkInTime}`}
+                    {space.checkInTime && space.checkOutTime && ' · '}
+                    {space.checkOutTime && `Check-out: ${space.checkOutTime}`}
+                  </p>
+                )}
               </div>
-              <Link to={`/anfitriao/${host.userId}`} className="hidden sm:block">
-                <Button variant="secondary" size="sm">Ver perfil</Button>
-              </Link>
-              <Link to="/mensagens">
-                <Button variant="ghost" size="sm">
-                  <MessageCircle className="h-4 w-4" /> <span className="hidden sm:inline">Mensagem</span>
-                </Button>
-              </Link>
+              <div className="flex items-center gap-2">
+                <Link to={`/anfitriao/${host.userId}`} className="hidden sm:block">
+                  <Button variant="secondary" size="sm">Ver perfil</Button>
+                </Link>
+                <Link to="/mensagens">
+                  <Button variant="ghost" size="sm">
+                    <MessageCircle className="h-4 w-4" /> <span className="hidden sm:inline">Mensagem</span>
+                  </Button>
+                </Link>
+              </div>
             </div>
           )}
 
@@ -263,6 +278,7 @@ export default function SpaceDetail() {
                   rangeStart={selectedDate}
                   rangeEnd={endDate}
                   dayStates={dayStates}
+                  maxDays={space.maxRentalDays}
                   onSelectRange={(start, end) => {
                     setSelectedDate(start)
                     setEndDate(end)
@@ -273,7 +289,7 @@ export default function SpaceDetail() {
                   selected={selectedDate}
                   dayStates={dayStates}
                   onSelect={(iso) => {
-                    setSelectedDate(iso)
+                    setSelectedDate(iso || null)
                     setEndDate(null)
                   }}
                 />
@@ -285,7 +301,7 @@ export default function SpaceDetail() {
               </div>
               {space.allowsMultiDay && (
                 <p className="mt-2 text-xs text-content-muted">
-                  Este espaço permite reservar mais de um dia: clique na data de início e depois na de fim.
+                  Este espaço permite reservar mais de um dia{space.maxRentalDays ? ` (máx. ${space.maxRentalDays} dias)` : ''}: clique na data de início e depois na de fim.
                 </p>
               )}
             </div>

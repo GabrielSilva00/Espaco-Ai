@@ -21,7 +21,13 @@ export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCa
   const { isAuthenticated } = useAuth()
   const setDraft = useBookingStore((s) => s.setDraft)
 
-  const periods = space.pricing.filter((p) => p.period !== 'HOURLY')
+  const rentalMode = space.rentalMode ?? 'BOTH'
+  const periods = space.pricing.filter((p) => {
+    if (p.period === 'HOURLY') return false
+    if (rentalMode === 'FULL_DAY') return p.period === 'FULL_DAY'
+    if (rentalMode === 'PERIOD') return p.period !== 'FULL_DAY'
+    return true // BOTH
+  })
   const [period, setPeriod] = useState<SpacePeriod>(periods[0]?.period ?? 'EVENING')
   const [eventType, setEventType] = useState<EventType>(space.eventTypes[0])
   const [guests, setGuests] = useState<number | ''>('')
@@ -132,6 +138,28 @@ export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCa
           + caução de {formatBRL(space.depositAmount)} (pré-autorizada, liberada após o evento)
         </p>
       </div>
+
+      {/* Info de check-in/out para múltiplos dias */}
+      {dayCount > 1 && (space.checkInTime || space.checkOutTime) && (
+        <div className="mt-3 rounded-input bg-surface-alt p-3 text-xs text-content-muted">
+          <p className="font-medium text-content text-sm mb-1">Horários do seu aluguel</p>
+          {space.checkInTime && (
+            <p>Entrada no primeiro dia ({date ? formatLongDate(date) : '—'}): <span className="font-medium text-content">{space.checkInTime}</span></p>
+          )}
+          {space.checkOutTime && endDate && (
+            <p>Saída no último dia ({formatLongDate(endDate)}): <span className="font-medium text-content">{space.checkOutTime}</span></p>
+          )}
+          <p className="mt-1 italic">Dias intermediários: uso integral do espaço.</p>
+        </div>
+      )}
+
+      {/* Info de check-in/out para dia único */}
+      {dayCount === 1 && (space.checkInTime || space.checkOutTime) && (
+        <div className="mt-3 flex gap-3 text-xs text-content-muted">
+          {space.checkInTime && <span>Check-in: <span className="font-medium text-content">{space.checkInTime}</span></span>}
+          {space.checkOutTime && <span>Check-out: <span className="font-medium text-content">{space.checkOutTime}</span></span>}
+        </div>
+      )}
 
       <Button fullWidth size="lg" className="mt-4" onClick={reserve} disabled={overCapacity || guestsMissing}>
         Reservar agora

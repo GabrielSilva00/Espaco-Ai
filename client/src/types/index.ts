@@ -182,6 +182,19 @@ export interface Space {
   addons: SpaceAddon[]
   /** Permite reservar mais de um dia num único aluguel (intervalo de datas). */
   allowsMultiDay?: boolean
+  /**
+   * Modo de aluguel definido pelo anfitrião:
+   * - 'PERIOD': aluga por período (manhã, tarde, noite)
+   * - 'FULL_DAY': aluga o dia inteiro
+   * - 'BOTH': o cliente pode escolher entre período ou dia inteiro
+   */
+  rentalMode?: 'PERIOD' | 'FULL_DAY' | 'BOTH'
+  /** Horário de check-in definido pelo anfitrião (ex.: "14:00"). */
+  checkInTime?: string | null
+  /** Horário de check-out definido pelo anfitrião (ex.: "12:00"). */
+  checkOutTime?: string | null
+  /** Máximo de dias que o usuário pode selecionar para alugar (definido pelo anfitrião). */
+  maxRentalDays?: number | null
   /** Total de reservas confirmadas (incrementado a cada booking). */
   bookingCount: number
   /** Total de visualizações da página do espaço. */
