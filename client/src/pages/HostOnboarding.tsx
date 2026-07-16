@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ChevronDown, Check, TrendingUp, ShieldCheck, CalendarClock, Star } from 'lucide-react'
-import { Button, Input, Select, Textarea } from '@/components/ui'
+import { Button, Input, Select } from '@/components/ui'
 import { Img } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
+import { api } from '@/services'
+import { isValidDocument, maskCNPJ, maskCPF, maskPhone } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
 export default function HostOnboarding() {
@@ -142,96 +144,120 @@ function Metric({ value, label }: { value: string; label: string }) {
 /* Wizard (logado)                                                             */
 /* -------------------------------------------------------------------------- */
 
-const WIZARD_STEPS = ['Dados do anfitrião', 'Dados do espaço', 'Modelo de contrato', 'Revisão']
-
 function OnboardingWizard() {
   const navigate = useNavigate()
-  const [step, setStep] = useState(0)
-  const last = step === WIZARD_STEPS.length - 1
+  const { user } = useAuth()
+  const [form, setForm] = useState<{ personType: 'PF' | 'PJ'; cpfCnpj: string; phone: string }>({
+    personType: 'PF',
+    cpfCnpj: '',
+    phone: '',
+  })
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const [done, setDone] = useState(false)
+
+  const set = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
+    setForm((f) => ({ ...f, [key]: value }))
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!user) return
+    setError(null)
+    if (!isValidDocument(form.cpfCnpj, form.personType)) {
+      setError(form.personType === 'PJ' ? 'CNPJ inválido. Confira os números.' : 'CPF inválido. Confira os números.')
+      return
+    }
+    setSaving(true)
+    try {
+      await api.host.updateProfile(user.id, {
+        personType: form.personType,
+        cpfCnpj: form.cpfCnpj,
+        phone: form.phone,
+        whatsapp: form.phone,
+      })
+      setDone(true)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar seus dados. Tente novamente.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Tela de conclusão — cadastrar espaço é opcional.
+  if (done) {
+    return (
+      <div className="container-page max-w-2xl py-10">
+        <div className="rounded-card border border-line bg-white p-8 text-center">
+          <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-success/10 text-success">
+            <Check className="h-7 w-7" />
+          </span>
+          <h1 className="mt-4 text-2xl">Cadastro concluído!</h1>
+          <p className="mt-1 text-content-muted">
+            Seus dados de anfitrião foram salvos. Deseja cadastrar seu espaço de evento agora?
+          </p>
+          <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
+            <Button onClick={() => navigate('/anfitriao/espacos/novo')}>Sim, cadastrar espaço</Button>
+            <Button variant="secondary" onClick={() => navigate('/anfitriao/painel')}>
+              Agora não, ir para o painel
+            </Button>
+          </div>
+          <p className="mt-4 text-xs text-content-muted">
+            Você pode cadastrar seus espaços quando quiser, pelo painel do anfitrião.
+          </p>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="container-page max-w-2xl py-10">
       <h1 className="text-2xl">Torne-se um anfitrião</h1>
-      <p className="text-content-muted">Configure sua conta para começar a receber reservas.</p>
+      <p className="text-content-muted">Confirme seus dados para começar a receber reservas.</p>
 
-      <ol className="mt-6 flex items-center gap-1">
-        {WIZARD_STEPS.map((label, i) => (
-          <li key={label} className="flex flex-1 items-center gap-1">
-            <span className={cn('flex h-7 w-7 items-center justify-center rounded-full text-xs font-medium', i < step ? 'bg-success text-white' : i === step ? 'bg-primary text-white' : 'bg-surface-alt text-content-muted')}>
-              {i < step ? <Check className="h-3.5 w-3.5" /> : i + 1}
-            </span>
-            {i < WIZARD_STEPS.length - 1 && <span className={cn('h-px flex-1', i < step ? 'bg-success' : 'bg-line')} />}
-          </li>
-        ))}
-      </ol>
-      <p className="mt-2 text-sm font-medium text-content-muted">
-        Etapa {step + 1} de {WIZARD_STEPS.length} — {WIZARD_STEPS[step]}
-      </p>
+      <form onSubmit={submit} className="mt-6 rounded-card border border-line bg-white p-6">
+        <div className="space-y-4">
+          <Select
+            label="Tipo de pessoa"
+            options={[
+              { value: 'PF', label: 'Pessoa Física' },
+              { value: 'PJ', label: 'Pessoa Jurídica' },
+            ]}
+            value={form.personType}
+            onChange={(e) => set('personType', e.target.value as 'PF' | 'PJ')}
+          />
+          <Input
+            label={form.personType === 'PJ' ? 'CNPJ' : 'CPF'}
+            placeholder={form.personType === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00'}
+            value={form.cpfCnpj}
+            onChange={(e) =>
+              set('cpfCnpj', form.personType === 'PJ' ? maskCNPJ(e.target.value) : maskCPF(e.target.value))
+            }
+            required
+          />
+          <Input
+            label="Telefone / WhatsApp"
+            placeholder="(11) 99999-9999"
+            value={form.phone}
+            onChange={(e) => set('phone', maskPhone(e.target.value))}
+          />
+          <p className="text-xs text-content-muted">
+            Os pagamentos dos clientes são processados pelo Mercado Pago. Você conectará
+            sua conta do Mercado Pago nas configurações do painel após o cadastro —
+            sem precisar informar dados bancários aqui.
+          </p>
+        </div>
 
-      <div className="mt-6 rounded-card border border-line bg-white p-6">
-        {step === 0 && (
-          <div className="space-y-4">
-            <Select label="Tipo de pessoa" options={[{ value: 'PF', label: 'Pessoa Física' }, { value: 'PJ', label: 'Pessoa Jurídica' }]} />
-            <Input label="CPF / CNPJ" placeholder="000.000.000-00" />
-            <Input label="Telefone / WhatsApp" placeholder="(11) 99999-9999" />
-            <p className="text-xs text-content-muted">
-              Os pagamentos dos clientes são processados pelo Mercado Pago. Você conectará
-              sua conta do Mercado Pago nas configurações do painel após o cadastro —
-              sem precisar informar dados bancários aqui.
-            </p>
-          </div>
-        )}
-        {step === 1 && (
-          <div className="space-y-4">
-            <Input label="Nome do espaço" placeholder="Ex.: Salão Bela Vista" />
-            <Textarea label="Descrição" rows={3} />
-            <p className="text-sm text-content-muted">
-              Você poderá adicionar fotos, precificação e regras detalhadas no editor completo após
-              a publicação.
-            </p>
-          </div>
-        )}
-        {step === 2 && (
-          <div className="space-y-4">
-            <Select
-              label="Política de cancelamento"
-              options={[
-                { value: 'FLEXIBLE', label: 'Flexível — até 7 dias antes' },
-                { value: 'MODERATE', label: 'Moderada — até 15 dias antes' },
-                { value: 'STRICT', label: 'Rígida — até 30 dias antes' },
-              ]}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <Input label="Valor da caução" type="number" defaultValue={500} />
-              <Input label="Liberação (dias)" type="number" defaultValue={2} />
-            </div>
-            <Textarea label="Cláusulas adicionais" rows={3} />
-          </div>
-        )}
-        {step === 3 && (
-          <div className="space-y-3">
-            <p className="text-content-muted">Tudo pronto! Revise e publique seu espaço.</p>
-            <ul className="space-y-2 text-sm">
-              <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Dados do anfitrião preenchidos</li>
-              <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Espaço cadastrado</li>
-              <li className="flex items-center gap-2"><Check className="h-4 w-4 text-success" /> Modelo de contrato configurado</li>
-            </ul>
-          </div>
-        )}
-      </div>
+        {error && <p className="mt-4 text-sm text-error">{error}</p>}
 
-      <div className="mt-5 flex justify-between">
-        <Button variant="secondary" onClick={() => (step === 0 ? navigate('/') : setStep((p) => p - 1))}>
-          {step === 0 ? 'Cancelar' : 'Voltar'}
-        </Button>
-        {last ? (
-          <Button onClick={() => navigate('/anfitriao/painel')}>
-            <Check className="h-4 w-4" /> Publicar espaço
+        <div className="mt-5 flex justify-between">
+          <Button type="button" variant="secondary" onClick={() => navigate('/')}>
+            Cancelar
           </Button>
-        ) : (
-          <Button onClick={() => setStep((p) => p + 1)}>Continuar</Button>
-        )}
-      </div>
+          <Button type="submit" loading={saving}>
+            <Check className="h-4 w-4" /> Concluir cadastro
+          </Button>
+        </div>
+      </form>
     </div>
   )
 }

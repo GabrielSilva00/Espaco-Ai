@@ -27,6 +27,9 @@
   body {
     @apply bg-surface text-content font-sans;
     margin: 0;
+    /* Evita barra de rolagem horizontal no mobile por overflow acidental. */
+    max-width: 100%;
+    overflow-x: hidden;
   }
 
   h1,

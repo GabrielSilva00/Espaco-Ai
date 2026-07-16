@@ -20,20 +20,20 @@ export default function SpaceManager() {
 
   return (
     <div>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-2xl">Meus espaços</h1>
           <p className="text-content-muted">Gerencie seus anúncios.</p>
         </div>
-        <Link to="/anfitriao/espacos/novo">
-          <Button>
+        <Link to="/anfitriao/espacos/novo" className="w-full sm:w-auto">
+          <Button fullWidth className="sm:w-auto">
             <Plus className="h-4 w-4" /> Cadastrar espaço
           </Button>
         </Link>
       </div>
 
       {loading ? (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />
         </div>
@@ -58,7 +58,7 @@ export default function SpaceManager() {
                     </span>
                     <span className="font-display font-semibold">{formatBRLShort(startingPrice(space))}</span>
                   </div>
-                  <div className="mt-3 flex gap-2">
+                  <div className="mt-3 flex flex-col gap-2 sm:flex-row">
                     <Link to={`/anfitriao/espacos/${space.id}/editar`} className="flex-1">
                       <Button variant="secondary" size="sm" fullWidth>
                         <Pencil className="h-4 w-4" /> Editar

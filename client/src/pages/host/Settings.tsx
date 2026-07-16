@@ -9,7 +9,7 @@ import { api } from '@/services'
 import { isMercadoPagoConfigured, startMercadoPagoConnect } from '@/lib/payments'
 import { CANCELLATION_POLICY_LABELS } from '@/utils/constants'
 import { getPlatformFeeRate } from '@/utils/platformFee'
-import { maskPhone } from '@/utils/format'
+import { isValidDocument, maskCNPJ, maskCPF, maskPhone } from '@/utils/format'
 
 type TabKey = 'perfil' | 'recebimento' | 'fiscal' | 'notificacoes' | 'reservas' | 'seguranca'
 
@@ -50,6 +50,7 @@ export default function Settings() {
   const [active, setActive] = useState<TabKey>('perfil')
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   const [simConnected, setSimConnected] = useState(false)
 
   const { data: profile, loading } = useAsync(() => api.host.profile(hostId), [hostId])
@@ -88,21 +89,26 @@ export default function Settings() {
 
   const saveAll = async (e: React.FormEvent) => {
     e.preventDefault()
+    setError(null)
+    if (form.cpfCnpj && !isValidDocument(form.cpfCnpj, form.personType)) {
+      setError(form.personType === 'PJ' ? 'CNPJ inválido — confira em Dados fiscais.' : 'CPF inválido — confira em Dados fiscais.')
+      setActive('fiscal')
+      return
+    }
     setSaving(true)
     try {
       await updateProfile({ name: form.name, email: form.email })
-      if (profile) {
-        await api.host.updateProfile(hostId, {
-          bio: form.bio,
-          phone: form.phone,
-          whatsapp: form.whatsapp,
-          personType: form.personType,
-          cpfCnpj: form.cpfCnpj,
-          companyName: form.companyName,
-          notificationPrefs: form.notif,
-          bookingPrefs: form.booking,
-        })
-      }
+      // Upsert: cria o perfil de anfitrião se ainda não existir.
+      await api.host.updateProfile(hostId, {
+        bio: form.bio,
+        phone: form.phone,
+        whatsapp: form.whatsapp,
+        personType: form.personType,
+        cpfCnpj: form.cpfCnpj,
+        companyName: form.companyName,
+        notificationPrefs: form.notif,
+        bookingPrefs: form.booking,
+      })
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
     } finally {
@@ -264,8 +270,11 @@ export default function Settings() {
                 />
                 <Input
                   label={form.personType === 'PJ' ? 'CNPJ' : 'CPF'}
+                  placeholder={form.personType === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00'}
                   value={form.cpfCnpj}
-                  onChange={(e) => set('cpfCnpj', e.target.value)}
+                  onChange={(e) =>
+                    set('cpfCnpj', form.personType === 'PJ' ? maskCNPJ(e.target.value) : maskCPF(e.target.value))
+                  }
                 />
                 {form.personType === 'PJ' && (
                   <Input
@@ -345,6 +354,7 @@ export default function Settings() {
           <div className="flex items-center gap-3">
             <Button type="submit" loading={saving}>Salvar configurações</Button>
             {saved && <span className="text-sm text-success">Configurações salvas!</span>}
+            {error && <span className="text-sm text-error">{error}</span>}
           </div>
         </form>
       )}

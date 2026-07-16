@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom'
 import { Logo } from './Logo'
+import type { SocialNetwork } from '@/types'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
+import { SOCIAL_NETWORKS } from '@/utils/social'
 
 /** Ícones de marca em SVG inline (lucide-react removeu os brand icons). */
 function IconInstagram(props: React.SVGProps<SVGSVGElement>) {
@@ -28,6 +30,47 @@ function IconLinkedin(props: React.SVGProps<SVGSVGElement>) {
       <circle cx="4" cy="4" r="2" />
     </svg>
   )
+}
+function IconYoutube(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <rect x="2" y="5" width="20" height="14" rx="4" />
+      <path d="M10 9l5 3-5 3z" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+function IconTwitter(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M4 4l16 16M20 4L4 20" />
+    </svg>
+  )
+}
+function IconTiktok(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M9 12a4 4 0 1 0 4 4V4c.5 2.5 2 4 4.5 4.2" />
+    </svg>
+  )
+}
+function IconWhatsapp(props: React.SVGProps<SVGSVGElement>) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" {...props}>
+      <path d="M3 21l1.6-4.2A8 8 0 1 1 8.2 20L3 21z" />
+      <path d="M9 9c0 3 3 6 6 6l1.3-1.6-2-1-1 1a5 5 0 0 1-2.6-2.6l1-1-1-2z" fill="currentColor" stroke="none" />
+    </svg>
+  )
+}
+
+/** Ícone por rede, na mesma convenção de SVG inline (lucide não tem brand icons). */
+const socialIcons: Record<SocialNetwork, (props: React.SVGProps<SVGSVGElement>) => React.ReactElement> = {
+  instagram: IconInstagram,
+  facebook: IconFacebook,
+  linkedin: IconLinkedin,
+  youtube: IconYoutube,
+  twitter: IconTwitter,
+  tiktok: IconTiktok,
+  whatsapp: IconWhatsapp,
 }
 
 const columns = [
@@ -62,6 +105,8 @@ const digits = (v: string) => v.replace(/\D/g, '')
 
 export function Footer({ className }: { className?: string }) {
   const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])
+  const { data: social } = useAsync(() => api.settings.getSocialLinks(), [])
+  const activeSocial = SOCIAL_NETWORKS.filter((n) => social?.[n.key]?.enabled && social[n.key].url)
 
   return (
     <footer className={`mt-auto bg-primary text-surface/80 ${className ?? ''}`}>
@@ -87,12 +132,12 @@ export function Footer({ className }: { className?: string }) {
               </ul>
             </div>
           ))}
-          <div>
+          <div className="col-span-2 min-w-0 md:col-span-1">
             <h4 className="mb-3 font-sans text-sm font-semibold text-white">Contato</h4>
             <ul className="space-y-2 text-sm text-surface/70">
               {contact?.email && (
                 <li>
-                  <a href={`mailto:${contact.email}`} className="transition-colors hover:text-white">
+                  <a href={`mailto:${contact.email}`} className="break-all transition-colors hover:text-white">
                     {contact.email}
                   </a>
                 </li>
@@ -126,17 +171,25 @@ export function Footer({ className }: { className?: string }) {
             <Link to="/termos" className="hover:text-white">Termos de uso</Link> ·{' '}
             <Link to="/privacidade" className="hover:text-white">Política de privacidade</Link>
           </p>
-          <div className="flex gap-3">
-            <a href="#" aria-label="Instagram" className="text-surface/60 hover:text-white">
-              <IconInstagram className="h-5 w-5" />
-            </a>
-            <a href="#" aria-label="Facebook" className="text-surface/60 hover:text-white">
-              <IconFacebook className="h-5 w-5" />
-            </a>
-            <a href="#" aria-label="LinkedIn" className="text-surface/60 hover:text-white">
-              <IconLinkedin className="h-5 w-5" />
-            </a>
-          </div>
+          {activeSocial.length > 0 && (
+            <div className="flex gap-3">
+              {activeSocial.map(({ key, label }) => {
+                const Icon = socialIcons[key as SocialNetwork]
+                return (
+                  <a
+                    key={key}
+                    href={social![key].url}
+                    aria-label={label}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-surface/60 hover:text-white"
+                  >
+                    <Icon className="h-5 w-5" />
+                  </a>
+                )
+              })}
+            </div>
+          )}
         </div>
       </div>
     </footer>

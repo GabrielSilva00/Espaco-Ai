@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { CalendarX, Camera, Heart, LayoutDashboard, LogOut, ShieldCheck, Sparkles } from 'lucide-react'
+import { CalendarX, Camera, Heart, KeyRound, LayoutDashboard, LogOut, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
 import type { Booking, Space } from '@/types'
 import { Avatar, Button, Input, Modal, Tabs } from '@/components/ui'
 import { deleteAccount } from '@/lib/account'
@@ -11,7 +11,7 @@ import { SpaceCard } from '@/components/cards/SpaceCard'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
-import { maskCPF, maskPhone } from '@/utils/format'
+import { isValidCPF, maskCPF, maskPhone } from '@/utils/format'
 
 const TABS = [
   { value: 'reservas', label: 'Minhas reservas' },
@@ -212,8 +212,15 @@ function DadosTab() {
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
 
+  const [cpfError, setCpfError] = useState<string | null>(null)
+
   const save = async (e: React.FormEvent) => {
     e.preventDefault()
+    setCpfError(null)
+    if (form.cpf && !isValidCPF(form.cpf)) {
+      setCpfError('CPF inválido')
+      return
+    }
     setSaving(true)
     try {
       await updateProfile(form)
@@ -225,19 +232,44 @@ function DadosTab() {
   }
 
   return (
-    <form onSubmit={save} className="max-w-lg space-y-4">
-      <Input label="Nome completo" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-      <Input label="E-mail" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
-      <Input label="CPF" value={form.cpf} onChange={(e) => setForm({ ...form, cpf: maskCPF(e.target.value) })} />
-      <Input label="Telefone" value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })} />
-      <div className="grid grid-cols-[1fr_120px] gap-3">
-        <Input label="Cidade" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-        <Input label="Estado" maxLength={2} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
-      </div>
-      <div className="flex items-center gap-3">
-        <Button type="submit" loading={saving}>Salvar alterações</Button>
-        {saved && <span className="text-sm text-success">Dados atualizados!</span>}
-      </div>
+    <form onSubmit={save} className="max-w-2xl">
+      <section className="rounded-card border border-line bg-white p-5 sm:p-6">
+        <div className="mb-5 flex items-center gap-3">
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input bg-surface-alt text-accent">
+            <UserRound className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-lg">Informações pessoais</h2>
+            <p className="text-sm text-content-muted">Usadas nas suas reservas e nos contratos.</p>
+          </div>
+        </div>
+
+        <div className="space-y-4">
+          <Input label="Nome completo" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="E-mail" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input
+              label="CPF"
+              placeholder="000.000.000-00"
+              error={cpfError ?? undefined}
+              value={form.cpf}
+              onChange={(e) => setForm({ ...form, cpf: maskCPF(e.target.value) })}
+            />
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Input label="Telefone" placeholder="(00) 00000-0000" value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })} />
+            <div className="grid grid-cols-[1fr_96px] gap-3">
+              <Input label="Cidade" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+              <Input label="Estado" maxLength={2} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-6 flex items-center gap-3 border-t border-line pt-4">
+          <Button type="submit" loading={saving}>Salvar alterações</Button>
+          {saved && <span className="text-sm text-success">Dados atualizados!</span>}
+        </div>
+      </section>
     </form>
   )
 }
@@ -248,6 +280,13 @@ function SegurancaTab() {
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // Alterar senha
+  const [current, setCurrent] = useState('')
+  const [next, setNext] = useState('')
+  const [confirm, setConfirm] = useState('')
+  const [savingPwd, setSavingPwd] = useState(false)
+  const [pwdMsg, setPwdMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
 
   const handleDelete = async () => {
     setDeleting(true)
@@ -262,32 +301,62 @@ function SegurancaTab() {
     }
   }
 
+  const changePassword = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setPwdMsg(null)
+    if (next.length < 8) {
+      setPwdMsg({ tone: 'error', text: 'A nova senha deve ter ao menos 8 caracteres.' })
+      return
+    }
+    if (next !== confirm) {
+      setPwdMsg({ tone: 'error', text: 'A confirmação não corresponde à nova senha.' })
+      return
+    }
+    setSavingPwd(true)
+    try {
+      await api.auth.changePassword(current, next)
+      setPwdMsg({ tone: 'success', text: 'Senha alterada com sucesso!' })
+      setCurrent('')
+      setNext('')
+      setConfirm('')
+    } catch (err) {
+      setPwdMsg({ tone: 'error', text: err instanceof Error ? err.message : 'Não foi possível alterar a senha.' })
+    } finally {
+      setSavingPwd(false)
+    }
+  }
+
   return (
-    <div className="max-w-lg space-y-8">
-      <section>
-        <h2 className="mb-3 text-lg">Alterar senha</h2>
-        <div className="space-y-3">
-          <Input label="Senha atual" type="password" />
-          <Input label="Nova senha" type="password" />
-          <Input label="Confirmar nova senha" type="password" />
-          <Button>Atualizar senha</Button>
-        </div>
-      </section>
-      <section className="border-t border-line pt-6">
-        <h2 className="mb-1 text-lg">Autenticação em duas etapas</h2>
-        <p className="mb-3 text-sm text-content-muted">Adicione uma camada extra de segurança à sua conta.</p>
-        <Button variant="secondary">Ativar 2FA</Button>
-      </section>
-      <section className="border-t border-line pt-6">
-        <h2 className="mb-3 text-lg">Sessões ativas</h2>
-        <div className="rounded-card border border-line p-4 text-sm">
-          <p className="font-medium">Chrome · Windows</p>
-          <p className="text-content-muted">São Paulo, BR · Sessão atual</p>
-        </div>
-      </section>
+    <div className="max-w-2xl space-y-6">
+      <form onSubmit={changePassword}>
+        <section className="rounded-card border border-line bg-white p-5 sm:p-6">
+          <div className="mb-5 flex items-center gap-3">
+            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input bg-surface-alt text-accent">
+              <KeyRound className="h-5 w-5" />
+            </span>
+            <div>
+              <h2 className="text-lg">Alterar senha</h2>
+              <p className="text-sm text-content-muted">Use ao menos 8 caracteres.</p>
+            </div>
+          </div>
+          <div className="space-y-4">
+            <Input label="Senha atual" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Input label="Nova senha" type="password" value={next} onChange={(e) => setNext(e.target.value)} />
+              <Input label="Confirmar nova senha" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            </div>
+            {pwdMsg && (
+              <p className={`text-sm ${pwdMsg.tone === 'success' ? 'text-success' : 'text-error'}`}>{pwdMsg.text}</p>
+            )}
+          </div>
+          <div className="mt-6 border-t border-line pt-4">
+            <Button type="submit" loading={savingPwd}>Atualizar senha</Button>
+          </div>
+        </section>
+      </form>
 
       {/* Zona de perigo — exclusão de conta (LGPD) */}
-      <section className="rounded-card border border-error/30 bg-error/5 p-5">
+      <section className="rounded-card border border-error/30 bg-error/5 p-5 sm:p-6">
         <h2 className="mb-1 text-lg text-error">Excluir minha conta</h2>
         <p className="mb-3 text-sm text-content-muted">
           Seus dados pessoais serão anonimizados e o acesso será bloqueado. Registros exigidos por

@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import {
+  CalendarCheck,
   CalendarDays,
   ChevronRight,
   FileText,
@@ -8,9 +9,9 @@ import {
   Megaphone,
   Share2,
   Shield,
+  Sparkles,
   Star,
   TrendingUp,
-  Users,
 } from 'lucide-react'
 import {
   Area,
@@ -56,7 +57,7 @@ export default function Dashboard() {
           <>
             <Kpi icon={<CalendarDays className="h-5 w-5" />} label="Total de reservas" value={String(metrics.totalBookings)} />
             <Kpi icon={<TrendingUp className="h-5 w-5" />} label="Receita do mês" value={formatBRLShort(metrics.monthRevenue)} />
-            <Kpi icon={<Users className="h-5 w-5" />} label="Taxa de ocupação" value={`${metrics.occupancyRate}%`} />
+            <Kpi icon={<CalendarCheck className="h-5 w-5" />} label="Reservas no mês" value={String(metrics.monthBookings)} />
             <Kpi icon={<Star className="h-5 w-5" />} label="Avaliação média" value={metrics.averageRating.toFixed(1)} />
           </>
         ) : (
@@ -126,11 +127,18 @@ export default function Dashboard() {
       />
 
       {/* Maximize suas reservas — vantagens de trazer clientes para o site */}
-      <section className="mt-8">
-        <h2 className="text-xl">Maximize suas reservas</h2>
-        <p className="mt-1 text-sm text-content-muted">
-          Traga seus clientes para o EspaçoAI e ganhe mais com cada evento.
-        </p>
+      <section className="mt-8 rounded-modal border border-accent/30 bg-accent/[0.06] p-5 sm:p-7">
+        <div className="flex items-start gap-3">
+          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-accent text-white">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <div>
+            <h2 className="text-xl">Maximize suas reservas</h2>
+            <p className="mt-1 text-sm text-content-muted">
+              Traga seus clientes para o EspaçoAI e ganhe mais com cada evento.
+            </p>
+          </div>
+        </div>
 
         <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <AdvantageCard
@@ -193,7 +201,7 @@ export default function Dashboard() {
         </div>
 
         {/* Dica educacional */}
-        <div className="mt-4 rounded-card border border-accent/20 bg-accent/5 p-5">
+        <div className="mt-4 rounded-card border border-line bg-white p-5">
           <div className="flex items-start gap-3">
             <Megaphone className="mt-0.5 h-5 w-5 flex-shrink-0 text-accent" />
             <div>
