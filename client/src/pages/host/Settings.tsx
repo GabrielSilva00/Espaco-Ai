@@ -378,7 +378,7 @@ function VerificationSection({ profile, hostId }: { profile: HostProfile | null 
 
   const emailVerified = profile?.emailVerified ?? false
   const phoneVerified = profile?.phoneVerified ?? false
-  const verified = emailVerified && phoneVerified
+  const verified = profile ? isHostVerified(profile) : false
   const pending = profile ? pendingVerificationItems(profile) : ['E-mail', 'Telefone']
 
   const sendEmailCode = async () => {
