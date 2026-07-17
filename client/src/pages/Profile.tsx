@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { CalendarX, Camera, Heart, KeyRound, LayoutDashboard, LogOut, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
-import type { Booking, Space } from '@/types'
+import type { Booking, CancellationPolicy, Space } from '@/types'
 import { Avatar, Button, Input, Modal, Tabs } from '@/components/ui'
 import { deleteAccount } from '@/lib/account'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -12,7 +12,8 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { useFavoritesStore } from '@/stores/favoritesStore'
 import { api } from '@/services'
-import { isValidCPF, maskCPF, maskPhone } from '@/utils/format'
+import { computeRefund, refundExplanation } from '@/utils/cancellation'
+import { formatBRL, formatLongDate, isValidCPF, maskCPF, maskPhone } from '@/utils/format'
 
 const TABS = [
   { value: 'reservas', label: 'Minhas reservas' },
@@ -126,11 +127,45 @@ export default function Profile() {
 function ReservasTab({ userId }: { userId: string }) {
   const { user } = useAuth()
   const [selected, setSelected] = useState<{ booking: Booking; space: Space } | null>(null)
-  const { data, loading } = useAsync(async () => {
+  const [cancelTarget, setCancelTarget] = useState<{
+    booking: Booking
+    space: Space
+    policy: CancellationPolicy
+  } | null>(null)
+  const [cancelling, setCancelling] = useState(false)
+  const [cancelDone, setCancelDone] = useState<string | null>(null)
+  const { data, loading, reload } = useAsync(async () => {
     const bookings = await api.bookings.byUser(userId)
     const spaces = await Promise.all(bookings.map((b) => api.spaces.getById(b.spaceId)))
     return bookings.map((b, i) => ({ booking: b, space: spaces[i]! })).filter((x) => x.space)
   }, [userId])
+
+  const openCancel = async (x: { booking: Booking; space: Space }) => {
+    setCancelDone(null)
+    let policy: CancellationPolicy = 'MODERATE'
+    if (x.booking.contractId) {
+      const contract = await api.contracts.getById(x.booking.contractId)
+      if (contract) policy = contract.cancellationPolicy
+    }
+    setCancelTarget({ ...x, policy })
+  }
+
+  const confirmCancel = async () => {
+    if (!cancelTarget) return
+    setCancelling(true)
+    try {
+      const { refund } = await api.bookings.cancel(cancelTarget.booking.id)
+      setCancelTarget(null)
+      setCancelDone(
+        refund > 0
+          ? `Reserva cancelada. Reembolso de ${formatBRL(refund)} será processado.`
+          : 'Reserva cancelada.',
+      )
+      reload()
+    } finally {
+      setCancelling(false)
+    }
+  }
 
   if (loading) return <p className="text-content-muted">Carregando reservas…</p>
   if (!data?.length) {
@@ -153,12 +188,21 @@ function ReservasTab({ userId }: { userId: string }) {
 
   return (
     <div className="space-y-8">
+      {cancelDone && (
+        <p className="rounded-input bg-success/10 px-3 py-2 text-sm text-success">{cancelDone}</p>
+      )}
       {upcoming.length > 0 && (
         <div>
           <h2 className="mb-3 text-lg">Próximas</h2>
           <div className="space-y-4">
             {upcoming.map((x) => (
-              <BookingCard key={x.booking.id} booking={x.booking} space={x.space} onDetails={() => setSelected(x)} />
+              <BookingCard
+                key={x.booking.id}
+                booking={x.booking}
+                space={x.space}
+                onDetails={() => setSelected(x)}
+                onCancel={() => void openCancel(x)}
+              />
             ))}
           </div>
         </div>
@@ -181,6 +225,48 @@ function ReservasTab({ userId }: { userId: string }) {
         spaceName={selected?.space.name}
         clientName={user?.name}
       />
+
+      <Modal open={!!cancelTarget} onClose={() => setCancelTarget(null)} title="Cancelar reserva">
+        {cancelTarget && (
+          <div className="space-y-4 text-sm">
+            <p className="text-content-muted">
+              Você está cancelando a reserva em <strong className="text-content">{cancelTarget.space.name}</strong>{' '}
+              para {formatLongDate(cancelTarget.booking.date)}.
+            </p>
+            {(() => {
+              const refund = computeRefund(
+                cancelTarget.booking.date,
+                cancelTarget.booking.totalPrice,
+                cancelTarget.policy,
+              )
+              return (
+                <div className="rounded-input border border-line p-3">
+                  <p className="text-xs text-content-muted">{refundExplanation(cancelTarget.policy)}</p>
+                  <div className="mt-2 flex items-center justify-between font-medium">
+                    <span>Reembolso estimado ({Math.round(refund.percent * 100)}%)</span>
+                    <span className={refund.amount > 0 ? 'text-success' : 'text-content-muted'}>
+                      {formatBRL(refund.amount)}
+                    </span>
+                  </div>
+                  {!cancelTarget.booking.isPaid && (
+                    <p className="mt-1 text-xs text-content-muted">
+                      Como o pagamento ainda não foi confirmado, não há valor a reembolsar.
+                    </p>
+                  )}
+                </div>
+              )
+            })()}
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+              <Button variant="ghost" onClick={() => setCancelTarget(null)} disabled={cancelling}>
+                Manter reserva
+              </Button>
+              <Button className="text-white" loading={cancelling} onClick={() => void confirmCancel()}>
+                Confirmar cancelamento
+              </Button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   )
 }

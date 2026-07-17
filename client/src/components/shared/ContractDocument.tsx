@@ -100,7 +100,7 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
             )}
             {b.weekendAdjustment > 0 && <Row label="Acréscimo de fim de semana" value={formatBRL(b.weekendAdjustment)} />}
             <Row label="Taxa de limpeza" value={formatBRL(b.cleaningFee)} />
-            <Row label="Taxa de serviço EspaçoAI" value={formatBRL(b.serviceFee)} />
+            {b.addonsTotal > 0 && <Row label="Serviços adicionais" value={formatBRL(b.addonsTotal)} />}
             <Row label="TOTAL" value={formatBRL(b.total)} bold />
           </tbody>
         </table>

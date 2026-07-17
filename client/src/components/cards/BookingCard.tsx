@@ -5,7 +5,18 @@ import { Button, Img } from '@/components/ui'
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES, EVENT_TYPE_LABELS, PERIOD_LABELS } from '@/utils/constants'
 import { formatBRL, formatLongDate } from '@/utils/format'
 
-export function BookingCard({ booking, space, onDetails }: { booking: Booking; space: Space; onDetails?: () => void }) {
+export function BookingCard({
+  booking,
+  space,
+  onDetails,
+  onCancel,
+}: {
+  booking: Booking
+  space: Space
+  onDetails?: () => void
+  onCancel?: () => void
+}) {
+  const cancelable = booking.status === 'PENDING' || booking.status === 'CONFIRMED'
   return (
     <div className="flex flex-col gap-4 rounded-card border border-line bg-white p-4 sm:flex-row">
       <Link to={`/espaco/${space.id}`} className="block sm:w-40 sm:flex-shrink-0">
@@ -52,6 +63,11 @@ export function BookingCard({ booking, space, onDetails }: { booking: Booking; s
             )}
             {booking.status === 'COMPLETED' && (
               <Button size="sm">Avaliar</Button>
+            )}
+            {cancelable && onCancel && (
+              <Button variant="ghost" size="sm" className="text-error" onClick={onCancel}>
+                Cancelar
+              </Button>
             )}
           </div>
         </div>

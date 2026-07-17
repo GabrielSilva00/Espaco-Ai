@@ -11,6 +11,7 @@ import type {
 } from '@/services/api'
 import type {
   Booking,
+  BookingAddon,
   Contract,
   ContractTemplate,
   Conversation,
@@ -43,6 +44,7 @@ import {
   previousDay,
   startingPrice,
 } from '@/utils/pricing'
+import { computeRefund } from '@/utils/cancellation'
 import { getPlatformFeeRate } from '@/utils/platformFee'
 import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
 
@@ -412,16 +414,56 @@ export const mockApi: Api = {
       const booking = db.bookings.find((b) => b.id === id) ?? null
       return delay(booking ? clone(booking) : null)
     },
+    async cancel(bookingId) {
+      const booking = db.bookings.find((b) => b.id === bookingId)
+      if (!booking) throw new Error('Reserva não encontrada')
+      const contract = db.contracts.find((c) => c.id === booking.contractId)
+      const policy = contract?.cancellationPolicy ?? 'MODERATE'
+      const { amount: refund } = computeRefund(booking.date, booking.totalPrice, policy)
+      booking.status = 'CANCELLED'
+      if (contract && contract.status !== 'SIGNED') contract.status = 'CANCELLED'
+      // Reembolso só faz sentido se houve pagamento concluído.
+      const paidTx = db.transactions.find(
+        (t) => t.bookingId === booking.id && t.type === 'PAYMENT' && t.status === 'COMPLETED',
+      )
+      if (paidTx && refund > 0) {
+        db.transactions.push({
+          id: `tx-${Date.now()}`,
+          bookingId: booking.id,
+          type: 'REFUND',
+          description: `Reembolso — cancelamento (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
+          amount: refund,
+          platformFee: 0,
+          netAmount: -refund,
+          status: 'COMPLETED',
+          createdAt: new Date().toISOString(),
+        })
+      }
+      // Transação pendente (ainda não paga) é apenas cancelada.
+      const pendingTx = db.transactions.find(
+        (t) => t.bookingId === booking.id && t.status === 'PENDING',
+      )
+      if (pendingTx) pendingTx.status = 'CANCELLED'
+      return delay({ booking: clone(booking), refund: paidTx ? refund : 0 })
+    },
     async create(input: CreateBookingInput) {
       const space = db.spaces.find((s) => s.id === input.spaceId)
       if (!space) throw new Error('Espaço não encontrado')
       assertNoConflict(input)
+      // Resolve os adicionais escolhidos com o preço autoritativo do espaço.
+      const addons: BookingAddon[] = (input.addons ?? []).flatMap((sel) => {
+        const a = space.addons.find((x) => x.id === sel.addonId)
+        if (!a) return []
+        const quantity = a.pricingType === 'PER_GUEST' ? input.guestsCount : sel.quantity || 1
+        return [{ addonId: a.id, name: a.name, quantity, price: a.price }]
+      })
       const breakdown = computeRangeBreakdown({
         space,
         period: input.period,
         date: input.date,
         endDate: input.endDate,
         startsPreviousEvening: input.startsPreviousEvening,
+        addons,
       })
       const current = loadSession()
       const contractId = `ct-${Date.now()}`
@@ -438,7 +480,7 @@ export const mockApi: Api = {
         status: input.requiresPayment ? 'PENDING' : 'CONFIRMED',
         breakdown,
         totalPrice: breakdown.total,
-        addons: [],
+        addons,
         contractId,
         createdAt: new Date().toISOString(),
       }

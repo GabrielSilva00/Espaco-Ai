@@ -29,6 +29,7 @@ export default function Checkout() {
   const [contractRead, setContractRead] = useState(false)
   const [contractOpen, setContractOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
   const [cardCep, setCardCep] = useState('')
 
   // Dados para pré-visualizar o contrato completo antes do aceite.
@@ -41,15 +42,20 @@ export default function Checkout() {
     return { template, hostUser }
   }, [draft?.space.id])
 
-  if (!draft) return <Navigate to="/buscar" replace />
+  // Não redireciona quando o draft foi limpo logo após confirmar (evita corrida
+  // com a navegação para a confirmação).
+  if (!draft && !submitted) return <Navigate to="/buscar" replace />
+  if (!draft) return null
 
   const { space } = draft
+  const addons = draft.addons ?? []
   const breakdown = computeRangeBreakdown({
     space,
     period: draft.period,
     date: draft.date,
     endDate: draft.endDate,
     startsPreviousEvening: draft.startsPreviousEvening,
+    addons,
   })
   const dayCount = datesInRange(draft.date, draft.endDate).length
   const dateLabel =
@@ -77,7 +83,7 @@ export default function Checkout() {
     status: 'PENDING',
     breakdown,
     totalPrice: breakdown.total,
-    addons: [],
+    addons,
     contractId: null,
     createdAt: new Date().toISOString(),
   }
@@ -115,9 +121,12 @@ export default function Checkout() {
         period: draft.period,
         startsPreviousEvening: draft.startsPreviousEvening,
         guestsCount: draft.guestsCount,
-        // Com Mercado Pago, a reserva nasce PENDING e o webhook confirma após o pagamento.
-        requiresPayment: isMercadoPagoConfigured(),
+        addons: addons.map((a) => ({ addonId: a.addonId, quantity: a.quantity })),
+        // A reserva nasce sempre PENDING e só é CONFIRMADA quando o pagamento é
+        // efetivamente aprovado (webhook do Mercado Pago). Nunca confirma no clique.
+        requiresPayment: true,
       })
+      setSubmitted(true)
       clearDraft()
       // Se o Mercado Pago estiver configurado, vai para o Checkout Pro (split).
       if (isMercadoPagoConfigured()) {
@@ -260,7 +269,9 @@ export default function Checkout() {
                     <SummaryRow label="Fim de semana" value={formatBRL(breakdown.weekendAdjustment)} muted />
                   )}
                   <SummaryRow label="Limpeza" value={formatBRL(breakdown.cleaningFee)} muted />
-                  <SummaryRow label="Taxa de serviço" value={formatBRL(breakdown.serviceFee)} muted />
+                  {addons.map((a) => (
+                    <SummaryRow key={a.addonId} label={a.name} value={formatBRL(a.price * a.quantity)} muted />
+                  ))}
                   <div className="flex justify-between border-t border-line pt-2 font-semibold">
                     <span>Total</span>
                     <span>{formatBRL(breakdown.total)}</span>

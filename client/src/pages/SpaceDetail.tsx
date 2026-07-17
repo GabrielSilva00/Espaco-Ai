@@ -21,9 +21,9 @@ import {
   PERIOD_LABELS,
 } from '@/utils/constants'
 import { formatBRLShort } from '@/utils/format'
-import { availablePeriods, periodsConflict, startingPrice } from '@/utils/pricing'
+import { availablePeriods, startingPrice } from '@/utils/pricing'
 import { isHostVerified } from '@/utils/hostVerification'
-import type { EventType, SpacePeriod } from '@/types'
+import type { EventType } from '@/types'
 import 'swiper/css'
 import 'swiper/css/pagination'
 
@@ -33,7 +33,6 @@ export default function SpaceDetail() {
   const { user } = useAuth()
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [endDate, setEndDate] = useState<string | null>(null)
-  const [selPeriod, setSelPeriod] = useState<SpacePeriod | null>(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [reviewLimit, setReviewLimit] = useState(4)
   const [shareOpen, setShareOpen] = useState(false)
@@ -54,17 +53,17 @@ export default function SpaceDetail() {
     [id],
   )
 
-  // Um dia só fica "ocupado" se conflitar com o período que o cliente escolheu
-  // (dia com a manhã tomada continua reservável à noite, por exemplo).
+  // Só marca como indisponível o dia TOTALMENTE ocupado (reserva de dia inteiro
+  // ou bloqueio). Dias com apenas um período tomado seguem selecionáveis — o
+  // cliente escolhe um período livre no seletor por dia.
   const dayStates = useMemo<Record<string, DayState>>(() => {
     const map: Record<string, DayState> = {}
     if (!data) return map
-    const period = selPeriod ?? availablePeriods(data.space)[0]?.period ?? 'FULL_DAY'
     for (const o of data.occupancy) {
-      if (periodsConflict(o.period, period)) map[o.date] = 'blocked'
+      if (o.period === 'FULL_DAY') map[o.date] = 'blocked'
     }
     return map
-  }, [data, selPeriod])
+  }, [data])
 
   const contactHost = async (hostId: string, spaceId: string) => {
     if (!user) {
@@ -436,7 +435,6 @@ export default function SpaceDetail() {
               date={selectedDate}
               endDate={endDate}
               occupancy={data.occupancy}
-              onPeriodChange={setSelPeriod}
               onRequestDate={() =>
                 document.querySelector('#reservar')?.scrollIntoView({ behavior: 'smooth' })
               }

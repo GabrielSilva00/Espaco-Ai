@@ -39,11 +39,11 @@ export default function Confirmation() {
       </span>
       {booking.status === 'PENDING' ? (
         <>
-          <h1 className="mt-5 text-3xl">Pagamento em processamento</h1>
+          <h1 className="mt-5 text-3xl">Aguardando pagamento</h1>
           <p className="mt-2 text-content-muted">
-            Assim que o Mercado Pago aprovar o pagamento, sua reserva em{' '}
-            <strong className="text-content">{space.name}</strong> será confirmada e você receberá
-            um e-mail.
+            Sua reserva em <strong className="text-content">{space.name}</strong> só será confirmada
+            quando o pagamento for aprovado. Assim que isso acontecer, você receberá um e-mail de
+            confirmação.
           </p>
         </>
       ) : (

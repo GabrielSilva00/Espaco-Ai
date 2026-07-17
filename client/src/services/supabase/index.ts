@@ -472,6 +472,18 @@ export const supabaseApi: Api = {
       const [booking] = await attachContractIds([toBooking(data as BookingRow)])
       return booking
     },
+    async cancel(bookingId) {
+      // RPC security definer: valida o dono, aplica a política de reembolso,
+      // cancela o contrato e registra o reembolso quando já houve pagamento.
+      const { data, error } = await supabase
+        .rpc('cancel_booking', { p_booking_id: bookingId })
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      const refund = Number((data as { refund?: number } | null)?.refund ?? 0)
+      const booking = await this.getById(bookingId)
+      if (!booking) throw new Error('Reserva não encontrada.')
+      return { booking, refund }
+    },
     async create(input: CreateBookingInput) {
       const space = unwrap(
         await supabase.from('spaces').select(SPACE_SELECT).eq('id', input.spaceId).single(),
@@ -502,6 +514,8 @@ export const supabaseApi: Api = {
             starts_previous_evening: input.startsPreviousEvening ?? false,
             guests_count: input.guestsCount,
             status: input.requiresPayment ? 'PENDING' : 'CONFIRMED',
+            // Seleção do cliente; o trigger valida os preços contra space_addons.
+            addons: input.addons ?? [],
             breakdown,
             total_price: breakdown.total,
           })

@@ -26,7 +26,7 @@ import {
   PERIOD_LABELS,
   manualPaymentDisplay,
 } from '@/utils/constants'
-import { availablePeriods, datesInRange, previousDay } from '@/utils/pricing'
+import { availablePeriods, datesInRange, periodsConflict, previousDay } from '@/utils/pricing'
 import { getPlatformFeeRate } from '@/utils/platformFee'
 import { formatBRL, formatBRLShort, formatLongDate, maskCPF, maskPhone } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -129,8 +129,34 @@ export default function CalendarManager() {
 
   // Espaço escolhido dentro do modal de aluguel manual (pode diferir do calendário).
   const manualSpace = data?.spaces.find((s) => s.id === manual.spaceId)
-  // Mesmos períodos que o cliente vê: modo de aluguel + valor preenchido + horários.
-  const manualPeriodOptions = (manualSpace ? availablePeriods(manualSpace) : []).map((p) => ({
+
+  /** Períodos já ocupados (reserva/manual/bloqueio) de um espaço em uma data. */
+  const occupiedPeriodsOn = (spaceId: string, iso: string): SpacePeriod[] => {
+    if (!iso || !data) return []
+    const occ = new Set<SpacePeriod>()
+    for (const b of data.bookings) {
+      if (b.spaceId !== spaceId || b.status === 'CANCELLED') continue
+      if (datesInRange(b.date, b.endDate).includes(iso)) occ.add(b.period)
+      if (b.startsPreviousEvening && previousDay(b.date) === iso) occ.add('EVENING')
+    }
+    // Um dia em blockedDates sem reserva = bloqueio real (dia inteiro). Datas de
+    // aluguéis manuais também vêm nessa lista, mas aí a reserva acima já cobre o
+    // período correto — não tratamos o dia como bloqueado por inteiro.
+    const isBlocked = (data.blockedBySpace[spaceId] ?? []).includes(iso)
+    if (isBlocked && occ.size === 0) occ.add('FULL_DAY')
+    return [...occ]
+  }
+
+  /** Períodos que ainda podem ser alugados de um espaço em uma data. */
+  const freePeriodsFor = (space: Space | undefined, iso: string) => {
+    if (!space || !iso) return space ? availablePeriods(space) : []
+    const occ = occupiedPeriodsOn(space.id, iso)
+    return availablePeriods(space).filter((p) => !occ.some((o) => periodsConflict(o, p.period)))
+  }
+
+  // No modal manual, ofertar só os períodos livres da data escolhida.
+  const manualFreePeriods = freePeriodsFor(manualSpace, manual.date)
+  const manualPeriodOptions = manualFreePeriods.map((p) => ({
     value: p.period,
     label: `${PERIOD_LABELS[p.period]}${p.checkIn && p.checkOut ? ` (${p.checkIn}–${p.checkOut})` : ''}`,
   }))
@@ -150,8 +176,9 @@ export default function CalendarManager() {
 
   const openManual = (date?: string, endDate?: string) => {
     const startSpace = activeSpace ?? data?.spaces[0]
-    const firstPeriod = (startSpace ? availablePeriods(startSpace)[0]?.period : undefined) ?? ''
     const start = date ?? format(today, 'yyyy-MM-dd')
+    // Já abre com o primeiro período LIVRE daquela data.
+    const firstPeriod = (startSpace ? freePeriodsFor(startSpace, start)[0]?.period : undefined) ?? ''
     const end = startSpace?.allowsMultiDay ? endDate ?? '' : ''
     setManualError(null)
     setManual({
@@ -666,17 +693,43 @@ export default function CalendarManager() {
                 </div>
               )}
 
-              {/* Dia parcialmente ocupado: ainda dá para alugar outro período */}
-              {selectedDayIso && !dayMap[selectedDayIso]?.full && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="mt-3 w-full"
-                  onClick={() => openManual(selectedDayIso)}
-                >
-                  <Plus className="h-4 w-4" /> Registrar aluguel em período livre
-                </Button>
-              )}
+              {/* Dia parcialmente ocupado: mostra o que está livre e permite alugar */}
+              {selectedDayIso && !dayMap[selectedDayIso]?.full && activeSpace && (() => {
+                const free = freePeriodsFor(activeSpace, selectedDayIso)
+                return (
+                  <div className="mt-4 border-t border-line pt-3">
+                    <p className="text-xs font-medium text-content-muted">
+                      Períodos livres em {formatLongDate(selectedDayIso)}
+                    </p>
+                    {free.length > 0 ? (
+                      <>
+                        <div className="mt-1.5 flex flex-wrap gap-1.5">
+                          {free.map((p) => (
+                            <span
+                              key={p.period}
+                              className="rounded-badge bg-success/10 px-2 py-0.5 text-xs font-medium text-success"
+                            >
+                              {PERIOD_LABELS[p.period]}
+                            </span>
+                          ))}
+                        </div>
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="mt-3 w-full"
+                          onClick={() => openManual(selectedDayIso)}
+                        >
+                          <Plus className="h-4 w-4" /> Alugar período livre
+                        </Button>
+                      </>
+                    ) : (
+                      <p className="mt-1 text-xs text-content-muted">
+                        Nenhum período livre neste dia.
+                      </p>
+                    )}
+                  </div>
+                )
+              })()}
             </>
           ) : (
             <p className="mt-3 text-sm text-content-muted">
@@ -700,7 +753,7 @@ export default function CalendarManager() {
             value={manual.spaceId}
             onChange={(e) => {
               const nextSpace = data?.spaces.find((s) => s.id === e.target.value)
-              const firstPeriod = (nextSpace ? availablePeriods(nextSpace)[0]?.period : undefined) ?? ''
+              const firstPeriod = (nextSpace ? freePeriodsFor(nextSpace, manual.date)[0]?.period : undefined) ?? ''
               const end = nextSpace?.allowsMultiDay ? manual.endDate : ''
               setManual((m) => ({
                 ...m,
@@ -717,13 +770,19 @@ export default function CalendarManager() {
               type="date"
               value={manual.date}
               min={format(today, 'yyyy-MM-dd')}
-              onChange={(e) =>
+              onChange={(e) => {
+                const nextDate = e.target.value
+                // Se o período atual não estiver mais livre na nova data, ajusta.
+                const free = freePeriodsFor(manualSpace, nextDate)
+                const period =
+                  free.some((p) => p.period === manual.period) ? manual.period : free[0]?.period ?? ''
                 setManual((m) => ({
                   ...m,
-                  date: e.target.value,
-                  value: suggestedValue(manualSpace, m.period, e.target.value, m.endDate),
+                  date: nextDate,
+                  period,
+                  value: suggestedValue(manualSpace, period, nextDate, m.endDate),
                 }))
-              }
+              }}
             />
             {manualSpace?.allowsMultiDay && (
               <Input
@@ -742,16 +801,23 @@ export default function CalendarManager() {
             )}
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Select
-              label="Período"
-              options={manualPeriodOptions}
-              placeholder={manualPeriodOptions.length ? undefined : 'Sem preços'}
-              value={manual.period}
-              onChange={(e) => {
-                const period = e.target.value as SpacePeriod
-                setManual((m) => ({ ...m, period, value: suggestedValue(manualSpace, period, m.date, m.endDate) }))
-              }}
-            />
+            <div>
+              <Select
+                label="Período"
+                options={manualPeriodOptions}
+                placeholder={manualPeriodOptions.length ? undefined : 'Nenhum período livre'}
+                value={manual.period}
+                onChange={(e) => {
+                  const period = e.target.value as SpacePeriod
+                  setManual((m) => ({ ...m, period, value: suggestedValue(manualSpace, period, m.date, m.endDate) }))
+                }}
+              />
+              {manualSpace && manual.date && manualPeriodOptions.length === 0 && (
+                <p className="mt-1 text-xs text-error">
+                  Todos os períodos desta data já estão reservados ou bloqueados.
+                </p>
+              )}
+            </div>
             <Select
               label="Tipo de evento"
               options={EVENT_TYPE_OPTIONS}

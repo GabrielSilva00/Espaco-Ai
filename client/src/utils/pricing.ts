@@ -49,8 +49,10 @@ export function computePriceBreakdown({
   }, 0)
 
   const subtotal = base + weekendAdjustment + cleaningFee + addonsTotal
+  // A taxa de serviço é a COMISSÃO da plataforma, descontada do repasse ao
+  // anfitrião — NÃO é somada ao que o cliente paga nem exibida a ele.
   const serviceFee = Math.round(subtotal * getPlatformFeeRate())
-  const total = subtotal + serviceFee
+  const total = subtotal
 
   void guests // capacidade é validada na UI, não altera preço aqui
   return { base, weekendAdjustment, cleaningFee, addonsTotal, serviceFee, total }
@@ -107,6 +109,7 @@ export function computeRangeBreakdown({
   const cleaningFee = space.cleaningFee
   const addonsTotal = addons.reduce((sum, a) => sum + a.price * a.quantity, 0)
   const subtotal = base + weekendAdjustment + previousEveningBase + cleaningFee + addonsTotal
+  // Comissão da plataforma: descontada do anfitrião, não somada ao cliente.
   const serviceFee = Math.round(subtotal * getPlatformFeeRate())
   return {
     base,
@@ -115,7 +118,7 @@ export function computeRangeBreakdown({
     addonsTotal,
     serviceFee,
     ...(previousEveningBase > 0 ? { previousEveningBase } : {}),
-    total: subtotal + serviceFee,
+    total: subtotal,
   }
 }
 

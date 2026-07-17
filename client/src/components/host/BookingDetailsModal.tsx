@@ -88,9 +88,6 @@ export function BookingDetailsModal({ open, onClose, booking, spaceName, clientN
                 {booking.breakdown.addonsTotal > 0 && (
                   <Row label="Adicionais" value={formatBRL(booking.breakdown.addonsTotal)} />
                 )}
-                {booking.breakdown.serviceFee > 0 && (
-                  <Row label="Taxa de serviço" value={formatBRL(booking.breakdown.serviceFee)} />
-                )}
               </>
             )}
             <Row label="Total" value={formatBRL(booking.totalPrice)} strong />

@@ -128,7 +128,12 @@ export const toBooking = (r: BookingRow): Booking => ({
   status: r.status,
   breakdown: r.breakdown,
   totalPrice: Number(r.total_price),
-  addons: [],
+  addons: (r.addons ?? []).map((a) => ({
+    addonId: a.addonId,
+    name: a.name,
+    quantity: Number(a.quantity),
+    price: Number(a.price),
+  })),
   contractId: null,
   createdAt: r.created_at,
   isManual: r.is_manual ?? false,

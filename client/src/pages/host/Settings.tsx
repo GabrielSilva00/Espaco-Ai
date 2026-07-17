@@ -158,7 +158,7 @@ export default function Settings() {
         </p>
       )}
 
-      <Tabs className="mt-6" tabs={TABS} active={active} onChange={(v) => setActive(v as TabKey)} />
+      <Tabs wrap className="mt-6" tabs={TABS} active={active} onChange={(v) => setActive(v as TabKey)} />
 
       {active === 'seguranca' ? (
         <SecuritySection />

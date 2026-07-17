@@ -136,6 +136,8 @@ export interface CreateBookingInput {
   /** Reserva de dia inteiro iniciando na noite do dia anterior. */
   startsPreviousEvening?: boolean
   guestsCount: number
+  /** Serviços adicionais escolhidos pelo cliente (id + quantidade). */
+  addons?: { addonId: string; quantity: number }[]
   /** Quando true, a reserva nasce PENDING e só é confirmada pelo webhook de pagamento. */
   requiresPayment?: boolean
 }
@@ -164,6 +166,12 @@ export interface BookingService {
   byUser(userId: string): Promise<Booking[]>
   getById(id: string): Promise<Booking | null>
   create(input: CreateBookingInput): Promise<Booking>
+  /**
+   * Cancela uma reserva do cliente. Aplica a política de cancelamento (reembolso
+   * conforme a antecedência), cancela o contrato e, se já houver pagamento,
+   * registra o reembolso. Retorna a reserva atualizada e o valor reembolsado.
+   */
+  cancel(bookingId: string): Promise<{ booking: Booking; refund: number }>
   /** Registra um aluguel manual (dono do espaço). Nasce CONFIRMED e bloqueia a data. */
   createManual(input: CreateManualBookingInput): Promise<Booking>
   upcomingForHost(hostId: string): Promise<Booking[]>

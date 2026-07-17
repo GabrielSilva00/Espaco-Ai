@@ -152,6 +152,7 @@ export interface BookingRow {
   manual_payment_type?: ManualPaymentType | null
   payment_link_token?: string | null
   starts_previous_evening?: boolean | null
+  addons?: { addonId: string; name: string; quantity: number; price: number }[] | null
 }
 
 export interface SiteSettingsRow {
