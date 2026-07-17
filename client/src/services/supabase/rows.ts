@@ -57,6 +57,8 @@ export interface HostProfileRow {
   company_name?: string | null
   notification_prefs?: HostNotificationPrefs | null
   booking_prefs?: HostBookingPrefs | null
+  email_verified?: boolean | null
+  phone_verified?: boolean | null
 }
 
 export interface SpacePhotoRow {
@@ -72,6 +74,8 @@ export interface SpacePricingRow {
   period: SpacePeriod
   price: number
   weekend_multiplier: number
+  check_in?: string | null
+  check_out?: string | null
 }
 
 export interface SpaceRuleRow {
@@ -112,6 +116,9 @@ export interface SpaceRow {
   infra: InfraType[]
   event_types: EventType[]
   allows_multi_day: boolean | null
+  rental_mode?: 'PERIOD' | 'FULL_DAY' | 'BOTH' | null
+  max_rental_days?: number | null
+  custom_infra?: string[] | null
   booking_count: number
   view_count: number
   created_at: string
@@ -144,6 +151,7 @@ export interface BookingRow {
   is_paid: boolean | null
   manual_payment_type?: ManualPaymentType | null
   payment_link_token?: string | null
+  starts_previous_evening?: boolean | null
 }
 
 export interface SiteSettingsRow {

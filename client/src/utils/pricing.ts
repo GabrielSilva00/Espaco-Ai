@@ -1,5 +1,5 @@
-import { eachDayOfInterval, format, getDay, parseISO } from 'date-fns'
-import type { BookingAddon, PriceBreakdown, Space, SpacePeriod } from '@/types'
+import { eachDayOfInterval, format, getDay, parseISO, subDays } from 'date-fns'
+import type { BookingAddon, PriceBreakdown, Space, SpacePeriod, SpacePricing } from '@/types'
 import { getPlatformFeeRate } from './platformFee'
 
 /** Sábado (6) ou domingo (0) aplicam o multiplicador de fim de semana. */
@@ -64,11 +64,20 @@ interface RangePriceInput {
   /** Data final (inclusive); ausente = mesmo dia. */
   endDate?: string | null
   addons?: BookingAddon[]
+  /** Reserva de dia inteiro iniciando na noite do dia anterior (soma o período Noite da véspera). */
+  startsPreviousEvening?: boolean
+}
+
+/** Data ISO do dia anterior a `iso`. */
+export function previousDay(iso: string): string {
+  return format(subDays(parseISO(iso), 1), 'yyyy-MM-dd')
 }
 
 /**
  * Detalhamento de preço para 1 ou mais dias. Cada dia soma a base do período
  * (com ajuste de FDS quando aplicável); a taxa de limpeza é cobrada uma vez.
+ * Com `startsPreviousEvening` (só em dia inteiro), soma também o período Noite
+ * da véspera em `previousEveningBase`.
  */
 export function computeRangeBreakdown({
   space,
@@ -76,6 +85,7 @@ export function computeRangeBreakdown({
   date,
   endDate,
   addons = [],
+  startsPreviousEvening = false,
 }: RangePriceInput): PriceBreakdown {
   if (!date) return computePriceBreakdown({ space, period, date, addons })
   const dates = datesInRange(date, endDate)
@@ -86,15 +96,56 @@ export function computeRangeBreakdown({
     base += day.base
     weekendAdjustment += day.weekendAdjustment
   }
+  let previousEveningBase = 0
+  const evening = space.pricing.find((p) => p.period === 'EVENING')
+  if (startsPreviousEvening && period === 'FULL_DAY' && evening && evening.price > 0) {
+    const prev = previousDay(date)
+    const multiplier = evening.weekendMultiplier ?? 1.2
+    previousEveningBase =
+      evening.price + (isWeekend(prev) ? Math.round(evening.price * (multiplier - 1)) : 0)
+  }
   const cleaningFee = space.cleaningFee
   const addonsTotal = addons.reduce((sum, a) => sum + a.price * a.quantity, 0)
-  const subtotal = base + weekendAdjustment + cleaningFee + addonsTotal
+  const subtotal = base + weekendAdjustment + previousEveningBase + cleaningFee + addonsTotal
   const serviceFee = Math.round(subtotal * getPlatformFeeRate())
-  return { base, weekendAdjustment, cleaningFee, addonsTotal, serviceFee, total: subtotal + serviceFee }
+  return {
+    base,
+    weekendAdjustment,
+    cleaningFee,
+    addonsTotal,
+    serviceFee,
+    ...(previousEveningBase > 0 ? { previousEveningBase } : {}),
+    total: subtotal + serviceFee,
+  }
 }
 
-/** Preço "a partir de" exibido em cards (menor período disponível). */
+/** Ordem de prioridade do preço de vitrine: Dia inteiro > Manhã > Tarde > Noite. */
+const SHOWCASE_ORDER: SpacePeriod[] = ['FULL_DAY', 'MORNING', 'AFTERNOON', 'EVENING']
+
+/** Preço de vitrine dos cards e da página do espaço (Dia inteiro > Manhã > Tarde > Noite). */
 export function startingPrice(space: Space): number {
-  const prices = space.pricing.filter((p) => p.period !== 'HOURLY').map((p) => p.price)
-  return prices.length ? Math.min(...prices) : 0
+  for (const period of SHOWCASE_ORDER) {
+    const p = space.pricing.find((x) => x.period === period)
+    if (p && p.price > 0) return p.price
+  }
+  return 0
+}
+
+/**
+ * Períodos que o cliente pode reservar: com preço preenchido (> 0) e
+ * compatíveis com o modo de aluguel do espaço.
+ */
+export function availablePeriods(space: Space): SpacePricing[] {
+  const mode = space.rentalMode ?? 'BOTH'
+  return space.pricing.filter((p) => {
+    if (p.period === 'HOURLY' || p.price <= 0) return false
+    if (mode === 'FULL_DAY') return p.period === 'FULL_DAY'
+    if (mode === 'PERIOD') return p.period !== 'FULL_DAY'
+    return true
+  })
+}
+
+/** Dois períodos conflitam no mesmo dia se forem iguais ou se um deles for o dia inteiro. */
+export function periodsConflict(a: SpacePeriod, b: SpacePeriod): boolean {
+  return a === b || a === 'FULL_DAY' || b === 'FULL_DAY'
 }

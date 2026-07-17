@@ -10,8 +10,16 @@ import type {
   RegisterInput,
   SpaceInput,
 } from '@/services/api'
-import type { Booking, ContractTemplate, SearchFilters, User } from '@/types'
-import { computeRangeBreakdown, startingPrice } from '@/utils/pricing'
+import type { Booking, ContractTemplate, SearchFilters, SpacePeriod, User } from '@/types'
+import {
+  computeRangeBreakdown,
+  datesInRange,
+  periodsConflict,
+  previousDay,
+  startingPrice,
+} from '@/utils/pricing'
+import { PERIOD_LABELS } from '@/utils/constants'
+import { createPayLinkCheckout, isMercadoPagoConfigured } from '@/lib/payments'
 import { normalizeSocialLinks } from '@/utils/social'
 import {
   SPACE_SELECT,
@@ -79,6 +87,8 @@ async function insertSpaceChildren(spaceId: string, input: SpaceInput): Promise<
           period: p.period,
           price: p.price,
           weekend_multiplier: p.weekendMultiplier,
+          check_in: p.checkIn,
+          check_out: p.checkOut,
         })),
       ),
     )
@@ -121,8 +131,42 @@ function spaceRowFromInput(input: SpaceInput, hostId: string) {
     deposit_amount: input.depositAmount,
     status: input.status,
     infra: input.infra,
+    custom_infra: input.customInfra,
     event_types: input.eventTypes,
     allows_multi_day: input.allowsMultiDay,
+    rental_mode: input.rentalMode ?? 'BOTH',
+    max_rental_days: input.maxRentalDays ?? null,
+  }
+}
+
+/** Ocupação por dia+período do espaço via RPC pública (sem PII). */
+async function fetchOccupancy(spaceId: string): Promise<{ date: string; period: SpacePeriod }[]> {
+  const { data, error } = await supabase.rpc('get_space_occupancy', { p_space_id: spaceId })
+  if (error) throw new Error(error.message)
+  return ((data ?? []) as { date: string; period: SpacePeriod }[]).map((r) => ({
+    date: r.date,
+    period: r.period,
+  }))
+}
+
+/** Lança erro amigável se algum dia+período da nova reserva já estiver ocupado. */
+async function assertNoConflict(input: {
+  spaceId: string
+  date: string
+  endDate?: string | null
+  period: SpacePeriod
+  startsPreviousEvening?: boolean
+}): Promise<void> {
+  const occupied = await fetchOccupancy(input.spaceId)
+  const wanted = datesInRange(input.date, input.endDate).map((d) => ({ date: d, period: input.period }))
+  if (input.startsPreviousEvening) {
+    wanted.push({ date: previousDay(input.date), period: 'EVENING' as const })
+  }
+  for (const w of wanted) {
+    if (occupied.some((o) => o.date === w.date && periodsConflict(o.period, w.period))) {
+      const [y, m, d] = w.date.split('-')
+      throw new Error(`${PERIOD_LABELS[w.period]} de ${d}/${m}/${y} já está reservado ou bloqueado.`)
+    }
   }
 }
 
@@ -298,7 +342,8 @@ export const supabaseApi: Api = {
     async search(filters: SearchFilters) {
       let query = supabase.from('spaces').select(SPACE_SELECT).eq('status', 'ACTIVE')
       if (filters.query) query = query.or(`name.ilike.%${filters.query}%,city.ilike.%${filters.query}%`)
-      if (filters.eventTypes?.length) query = query.overlaps('event_types', filters.eventTypes)
+      // Espaço com 'ANY' aceita qualquer tipo de evento
+      if (filters.eventTypes?.length) query = query.overlaps('event_types', [...filters.eventTypes, 'ANY'])
       if (filters.infra?.length) query = query.contains('infra', filters.infra)
       if (filters.minCapacity) query = query.gte('capacity_standing', filters.minCapacity)
       if (filters.minRating) query = query.gte('rating', filters.minRating)
@@ -367,6 +412,9 @@ export const supabaseApi: Api = {
       ].map((r) => r.date)
       return [...new Set(dates)]
     },
+    async occupancy(spaceId) {
+      return fetchOccupancy(spaceId)
+    },
     async create(input: SpaceInput) {
       const { data: session } = await supabase.auth.getSession()
       const hostId = session.session?.user.id
@@ -429,11 +477,13 @@ export const supabaseApi: Api = {
         await supabase.from('spaces').select(SPACE_SELECT).eq('id', input.spaceId).single(),
       )
       const mappedSpace = toSpace(space as SpaceRow)
+      await assertNoConflict(input)
       const breakdown = computeRangeBreakdown({
         space: mappedSpace,
         period: input.period,
         date: input.date,
         endDate: input.endDate,
+        startsPreviousEvening: input.startsPreviousEvening,
       })
       const { data: session } = await supabase.auth.getSession()
       const clientId = session.session?.user.id
@@ -449,6 +499,7 @@ export const supabaseApi: Api = {
             date: input.date,
             end_date: input.endDate ?? null,
             period: input.period,
+            starts_previous_evening: input.startsPreviousEvening ?? false,
             guests_count: input.guestsCount,
             status: input.requiresPayment ? 'PENDING' : 'CONFIRMED',
             breakdown,
@@ -467,7 +518,7 @@ export const supabaseApi: Api = {
           .from('contracts')
           .insert({
             booking_id: booking.id,
-            contract_number: `ESP-2026-${seq}`,
+            contract_number: `ESP-${new Date().getFullYear()}-${seq}`,
             status: 'PENDING_SIGNATURE',
             cancellation_policy: tpl?.cancellationPolicy ?? 'MODERATE',
             signed_by_host_at: new Date().toISOString(),
@@ -481,6 +532,7 @@ export const supabaseApi: Api = {
       const { data: session } = await supabase.auth.getSession()
       const hostId = session.session?.user.id
       if (!hostId) throw new Error('Sessão expirada')
+      await assertNoConflict(input)
       const total = input.totalPrice
       const bookingRow = unwrap(
         await supabase
@@ -498,6 +550,7 @@ export const supabaseApi: Api = {
             date: input.date,
             end_date: input.endDate ?? null,
             period: input.period,
+            starts_previous_evening: input.startsPreviousEvening ?? false,
             guests_count: input.guestsCount,
             status: 'CONFIRMED',
             is_manual: true,
@@ -546,16 +599,39 @@ export const supabaseApi: Api = {
       return (rows as BookingRow[]).map(toBooking)
     },
     async generatePaymentLink(bookingId) {
-      const existing = unwrap(
-        await supabase.from('bookings').select('*').eq('id', bookingId).single(),
-      )
-      const booking = toBooking(existing as BookingRow)
-      if (!booking.isManual) throw new Error('Só é possível gerar link para aluguéis manuais.')
-      const token = booking.paymentLinkToken ?? crypto.randomUUID()
-      unwrap(
-        await supabase.from('bookings').update({ payment_link_token: token }).eq('id', bookingId).select('id'),
-      )
-      return { token, url: `${window.location.origin}/pagar/${token}` }
+      // RPC security definer: valida dono+manual+não pago, gera/reusa o token,
+      // cria o contrato digital e a transação PENDING ("a receber").
+      const { data, error } = await supabase
+        .rpc('generate_payment_link', { p_booking_id: bookingId })
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      const row = data as { token: string; contract_id: string | null } | null
+      if (!row?.token) throw new Error('Não foi possível gerar o link de pagamento.')
+      return {
+        token: row.token,
+        url: `${window.location.origin}/pagar/${row.token}`,
+        contractId: row.contract_id ?? null,
+      }
+    },
+    async cancelPaymentLink(bookingId) {
+      const { data: ok, error } = await supabase.rpc('cancel_payment_link', {
+        p_booking_id: bookingId,
+      })
+      if (error) throw new Error(error.message)
+      if (!ok) throw new Error('Não foi possível cancelar o link (o aluguel já foi pago?).')
+      const updated = await this.getById(bookingId)
+      if (!updated) throw new Error('Reserva não encontrada.')
+      return updated
+    },
+    async confirmManualPayment(bookingId) {
+      const { data: ok, error } = await supabase.rpc('confirm_manual_payment', {
+        p_booking_id: bookingId,
+      })
+      if (error) throw new Error(error.message)
+      if (!ok) throw new Error('Não foi possível confirmar o recebimento.')
+      const updated = await this.getById(bookingId)
+      if (!updated) throw new Error('Reserva não encontrada.')
+      return updated
     },
     async getByPaymentToken(token) {
       // Página pública /pagar/:token — a tabela bookings está sob RLS; lemos via
@@ -566,14 +642,37 @@ export const supabaseApi: Api = {
       if (error) throw new Error(error.message)
       return data ? toBooking(data as BookingRow) : null
     },
-    async payByLink(token) {
-      // Marca como pago via RPC (a tabela não é gravável pelo público sob RLS).
-      const { data: ok, error } = await supabase.rpc('pay_booking_by_token', { p_token: token })
+    async getPaymentLinkContract(token) {
+      const { data, error } = await supabase
+        .rpc('get_payment_link_contract', { p_token: token })
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      const row = data as { contract: ContractRow | null; template: ContractTemplateRow | null } | null
+      return {
+        contract: row?.contract ? toContract(row.contract) : null,
+        template: row?.template ? toContractTemplate(row.template) : null,
+      }
+    },
+    async payByLink(token, method) {
+      if (isMercadoPagoConfigured()) {
+        // Mercado Pago real: a Edge Function cria o checkout; o pagamento só é
+        // confirmado pelo webhook (nunca aqui no cliente).
+        const redirectUrl = await createPayLinkCheckout(token, method)
+        const booking = await this.getByPaymentToken(token)
+        if (!booking) throw new Error('Reserva não encontrada.')
+        return { booking, redirectUrl }
+      }
+      // Fallback sem gateway: registra a intenção (método + "processando");
+      // o anfitrião confirma o recebimento no painel.
+      const { data: ok, error } = await supabase.rpc('start_payment_by_token', {
+        p_token: token,
+        p_method: method,
+      })
       if (error) throw new Error(error.message)
       if (!ok) throw new Error('Link de pagamento inválido.')
-      const updated = await this.getByPaymentToken(token)
-      if (!updated) throw new Error('Reserva não encontrada.')
-      return updated
+      const booking = await this.getByPaymentToken(token)
+      if (!booking) throw new Error('Reserva não encontrada.')
+      return { booking }
     },
   },
 
@@ -595,7 +694,67 @@ export const supabaseApi: Api = {
           .contains('participant_ids', [userId])
           .order('last_message_at', { ascending: false }),
       )
-      return (rows as ConversationRow[]).map(toConversation)
+      const list = (rows as ConversationRow[]).map(toConversation)
+      if (!list.length) return list
+      // Conta não lidas por conversa (mensagens recebidas sem read_at).
+      const unreadRows = unwrap(
+        await supabase
+          .from('messages')
+          .select('conversation_id')
+          .in('conversation_id', list.map((c) => c.id))
+          .neq('sender_id', userId)
+          .is('read_at', null),
+      )
+      const counts = new Map<string, number>()
+      for (const r of unreadRows as { conversation_id: string }[]) {
+        counts.set(r.conversation_id, (counts.get(r.conversation_id) ?? 0) + 1)
+      }
+      return list.map((c) => ({ ...c, unreadCount: counts.get(c.id) ?? 0 }))
+    },
+    async getOrCreate(userId, otherUserId, spaceId = null) {
+      let query = supabase
+        .from('conversations')
+        .select('*')
+        .contains('participant_ids', [userId, otherUserId])
+      if (spaceId) query = query.eq('space_id', spaceId)
+      const { data: found, error } = await query.order('last_message_at', { ascending: false }).limit(1).maybeSingle()
+      if (error) throw new Error(error.message)
+      if (found) return toConversation(found as ConversationRow)
+      const inserted = unwrap(
+        await supabase
+          .from('conversations')
+          .insert({
+            participant_ids: [userId, otherUserId],
+            space_id: spaceId ?? null,
+            last_message_at: new Date().toISOString(),
+            last_message_preview: '',
+          })
+          .select('*')
+          .single(),
+      )
+      return toConversation(inserted as ConversationRow)
+    },
+    async markRead(conversationId, userId) {
+      void userId // o servidor usa auth.uid() — só as mensagens recebidas são marcadas
+      const { error } = await supabase.rpc('mark_conversation_read', {
+        p_conversation_id: conversationId,
+      })
+      if (error) throw new Error(error.message)
+    },
+    async unreadTotal(userId) {
+      const convRows = unwrap(
+        await supabase.from('conversations').select('id').contains('participant_ids', [userId]),
+      )
+      const ids = (convRows as { id: string }[]).map((r) => r.id)
+      if (!ids.length) return 0
+      const { count, error } = await supabase
+        .from('messages')
+        .select('id', { count: 'exact', head: true })
+        .in('conversation_id', ids)
+        .neq('sender_id', userId)
+        .is('read_at', null)
+      if (error) throw new Error(error.message)
+      return count ?? 0
     },
     async messages(conversationId) {
       const rows = unwrap(
@@ -633,6 +792,38 @@ export const supabaseApi: Api = {
       return () => {
         void supabase.removeChannel(channel)
       }
+    },
+  },
+
+  favorites: {
+    async ids(userId) {
+      const rows = unwrap(
+        await supabase.from('favorites').select('space_id').eq('user_id', userId),
+      )
+      return (rows as { space_id: string }[]).map((r) => r.space_id)
+    },
+    async list(userId) {
+      const ids = await this.ids(userId)
+      if (!ids.length) return []
+      const rows = unwrap(await supabase.from('spaces').select(SPACE_SELECT).in('id', ids))
+      return (rows as SpaceRow[]).map(toSpace)
+    },
+    async toggle(userId, spaceId) {
+      const { data, error } = await supabase
+        .from('favorites')
+        .select('space_id')
+        .eq('user_id', userId)
+        .eq('space_id', spaceId)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      if (data) {
+        unwrap(
+          await supabase.from('favorites').delete().eq('user_id', userId).eq('space_id', spaceId),
+        )
+        return false
+      }
+      unwrap(await supabase.from('favorites').insert({ user_id: userId, space_id: spaceId }))
+      return true
     },
   },
 
@@ -736,7 +927,19 @@ export const supabaseApi: Api = {
 
   host: {
     async profile(hostId) {
-      // View segura: bio/estatísticas (sem cpf_cnpj/bank_info/mp_email).
+      // Perfil próprio: tabela completa (policy host_select_own) — o Settings
+      // precisa de bank_info/telefones/prefs, que a view pública não expõe.
+      const { data: session } = await supabase.auth.getSession()
+      if (session.session?.user.id === hostId) {
+        const { data, error } = await supabase
+          .from('host_profiles')
+          .select('*')
+          .eq('user_id', hostId)
+          .maybeSingle()
+        if (error) throw new Error(error.message)
+        return data ? toHostProfile(data as HostProfileRow) : null
+      }
+      // Terceiros: view segura (bio/estatísticas, sem cpf_cnpj/bank_info/mp_email).
       const { data } = await supabase
         .from('public_host_profiles')
         .select('*')
@@ -754,6 +957,8 @@ export const supabaseApi: Api = {
       if (patch.companyName !== undefined) dbPatch.company_name = patch.companyName
       if (patch.notificationPrefs !== undefined) dbPatch.notification_prefs = patch.notificationPrefs
       if (patch.bookingPrefs !== undefined) dbPatch.booking_prefs = patch.bookingPrefs
+      if (patch.emailVerified !== undefined) dbPatch.email_verified = patch.emailVerified
+      if (patch.phoneVerified !== undefined) dbPatch.phone_verified = patch.phoneVerified
       // Upsert: cria o perfil na primeira gravação (ex.: fim do onboarding). As
       // colunas ausentes assumem os defaults NOT NULL do schema (host_profiles).
       const updated = unwrap(

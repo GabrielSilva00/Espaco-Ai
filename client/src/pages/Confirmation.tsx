@@ -67,7 +67,14 @@ export default function Confirmation() {
                 : formatLongDate(booking.date)
             }
           />
-          <Row label="Período" value={PERIOD_LABELS[booking.period]} />
+          <Row
+            label="Período"
+            value={
+              booking.startsPreviousEvening
+                ? `${PERIOD_LABELS[booking.period]} + noite anterior`
+                : PERIOD_LABELS[booking.period]
+            }
+          />
           <Row label={booking.status === 'PENDING' ? 'Total' : 'Total pago'} value={formatBRL(booking.totalPrice)} />
           <Row label="Nº do contrato" value={contract.contractNumber} />
         </dl>

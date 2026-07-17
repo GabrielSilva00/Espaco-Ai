@@ -14,15 +14,13 @@ export const PLATFORM_FEE_RATE = 0.12
 
 export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   WEDDING: 'Casamento',
-  CORPORATE: 'Corporativo',
+  CORPORATE: 'Palestra',
   BIRTHDAY: 'Aniversário',
   GRADUATION: 'Formatura',
   WORKSHOP: 'Workshop',
-  PHOTOSHOOT: 'Social',
-  BABY_SHOWER: 'Chá de Bebê',
-  QUINCEANERA: '15 Anos',
   PARTY: 'Confraternização',
   SHOW: 'Shows',
+  ANY: 'Qualquer',
 }
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -78,15 +76,13 @@ export const INFRA_ICONS: Record<InfraType, string> = {
 
 export const EVENT_TYPE_ICONS: Record<EventType, string> = {
   WEDDING: 'Heart',
-  CORPORATE: 'Briefcase',
+  CORPORATE: 'Presentation',
   BIRTHDAY: 'Cake',
   GRADUATION: 'GraduationCap',
-  WORKSHOP: 'Presentation',
-  PHOTOSHOOT: 'Users',
-  BABY_SHOWER: 'Baby',
-  QUINCEANERA: 'Crown',
+  WORKSHOP: 'Briefcase',
   PARTY: 'PartyPopper',
   SHOW: 'Music',
+  ANY: 'Sparkles',
 }
 
 /** Foto representativa de cada tipo de evento, usada nos cards da home. */
@@ -96,11 +92,9 @@ export const EVENT_TYPE_IMAGES: Record<EventType, string> = {
   BIRTHDAY: '/images/event-types/birthday.webp',
   GRADUATION: '/images/event-types/graduation.webp',
   WORKSHOP: '/images/event-types/workshop.webp',
-  PHOTOSHOOT: '/images/event-types/photoshoot.svg',
-  BABY_SHOWER: '/images/event-types/baby_shower.svg',
-  QUINCEANERA: '/images/event-types/quinceanera.svg',
   PARTY: '/images/event-types/party.webp',
   SHOW: '/images/event-types/show.webp',
+  ANY: '/images/event-types/party.webp',
 }
 
 export const BOOKING_STATUS_LABELS: Record<BookingStatus, string> = {
@@ -151,14 +145,22 @@ export const HOME_CATEGORIES: EventType[] = [
  * Situação de pagamento de um aluguel manual, exibida no painel/detalhes:
  * - `MANUAL`: registrado por fora, ainda sem link nem pagamento.
  * - `AWAITING_LINK`: link de pagamento gerado, aguardando pagamento do cliente.
+ * - `AWAITING_CONFIRMATION`: cliente iniciou o pagamento pelo link; aguardando
+ *   a confirmação (webhook do gateway ou confirmação do anfitrião).
  * - `PAYMENT_LINK`: pago pelo cliente via link de pagamento.
  * - `PAID`: marcado como pago manualmente (fora da plataforma).
  */
-export type ManualPaymentDisplay = 'MANUAL' | 'AWAITING_LINK' | 'PAYMENT_LINK' | 'PAID'
+export type ManualPaymentDisplay =
+  | 'MANUAL'
+  | 'AWAITING_LINK'
+  | 'AWAITING_CONFIRMATION'
+  | 'PAYMENT_LINK'
+  | 'PAID'
 
 export const MANUAL_PAYMENT_LABELS: Record<ManualPaymentDisplay, string> = {
   MANUAL: 'Manual',
   AWAITING_LINK: 'Aguardando pagamento',
+  AWAITING_CONFIRMATION: 'Processando pagamento',
   PAYMENT_LINK: 'Link de pagamento',
   PAID: 'Pago',
 }
@@ -167,6 +169,7 @@ export const MANUAL_PAYMENT_LABELS: Record<ManualPaymentDisplay, string> = {
 export const MANUAL_PAYMENT_STYLES: Record<ManualPaymentDisplay, string> = {
   MANUAL: 'bg-content/5 text-content-muted',
   AWAITING_LINK: 'bg-accent/15 text-accent-hover',
+  AWAITING_CONFIRMATION: 'bg-accent/15 text-accent-hover',
   PAYMENT_LINK: 'bg-success/10 text-success',
   PAID: 'bg-success/10 text-success',
 }
@@ -175,6 +178,9 @@ export const MANUAL_PAYMENT_STYLES: Record<ManualPaymentDisplay, string> = {
 export function manualPaymentDisplay(booking: Booking): ManualPaymentDisplay {
   if (booking.isPaid && booking.manualPaymentType === 'PAYMENT_LINK') return 'PAYMENT_LINK'
   if (booking.isPaid) return 'PAID'
+  if (booking.paymentLinkToken && booking.manualPaymentType === 'PAYMENT_LINK') {
+    return 'AWAITING_CONFIRMATION'
+  }
   if (booking.paymentLinkToken) return 'AWAITING_LINK'
   return 'MANUAL'
 }

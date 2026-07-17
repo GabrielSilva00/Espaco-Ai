@@ -20,6 +20,7 @@ export default function PaymentLinks() {
   const [linkModal, setLinkModal] = useState<{ booking: Booking; url: string } | null>(null)
   const [copied, setCopied] = useState(false)
   const [busyId, setBusyId] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
 
   const { data, loading, reload } = useAsync(async () => {
     const [bookings, spaces] = await Promise.all([
@@ -35,10 +36,41 @@ export default function PaymentLinks() {
 
   const generate = async (b: Booking) => {
     setBusyId(b.id)
+    setActionError(null)
     try {
       const { url } = await api.bookings.generatePaymentLink(b.id)
       await reload()
       setLinkModal({ booking: b, url })
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Não foi possível gerar o link.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const cancel = async (b: Booking) => {
+    if (!window.confirm('Cancelar o link de pagamento? O contrato digital e o valor "a receber" no Financeiro também serão cancelados.')) return
+    setBusyId(b.id)
+    setActionError(null)
+    try {
+      await api.bookings.cancelPaymentLink(b.id)
+      await reload()
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Não foi possível cancelar o link.')
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const confirmReceipt = async (b: Booking) => {
+    if (!window.confirm('Confirmar que o pagamento deste aluguel foi recebido?')) return
+    setBusyId(b.id)
+    setActionError(null)
+    try {
+      await api.bookings.confirmManualPayment(b.id)
+      await reload()
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : 'Não foi possível confirmar o recebimento.')
     } finally {
       setBusyId(null)
     }
@@ -59,10 +91,17 @@ export default function PaymentLinks() {
       <div>
         <h1 className="text-2xl">Link de pagamento</h1>
         <p className="text-content-muted">
-          Gere um link de pagamento para os aluguéis registrados manualmente. Ao pagar pelo link,
-          a situação muda de <strong>Manual</strong> para <strong>Link de pagamento</strong>.
+          Gere um link de cobrança para os aluguéis registrados manualmente. Ao gerar o link, o
+          site também gera o <strong>Contrato Digital</strong> e lança o valor como{' '}
+          <strong>a receber</strong> no Financeiro. O cliente escolhe Pix ou cartão, aceita as
+          regras da casa e o contrato — e o aluguel só é marcado como pago quando o pagamento é
+          realmente confirmado.
         </p>
       </div>
+
+      {actionError && (
+        <p className="mt-4 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{actionError}</p>
+      )}
 
       <div className="mt-6">
         {loading ? (
@@ -113,6 +152,23 @@ export default function PaymentLinks() {
                         <Button size="sm" variant="ghost" onClick={() => window.open(linkFor(b), '_blank')}>
                           <ExternalLink className="h-4 w-4" /> Abrir
                         </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          className="text-error"
+                          loading={busyId === b.id}
+                          onClick={() => void cancel(b)}
+                        >
+                          Cancelar link
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          loading={busyId === b.id}
+                          onClick={() => void confirmReceipt(b)}
+                        >
+                          Confirmar recebimento
+                        </Button>
                       </>
                     ) : (
                       <Button size="sm" onClick={() => generate(b)} loading={busyId === b.id}>
@@ -132,7 +188,9 @@ export default function PaymentLinks() {
           <div className="space-y-4">
             <p className="text-sm text-content-muted">
               Envie este link para <strong>{linkModal.booking.clientName ?? 'o cliente'}</strong>.
-              Ao concluir o pagamento, a situação do aluguel será atualizada automaticamente.
+              O Contrato Digital foi gerado e o valor já consta como <strong>a receber</strong> no
+              Financeiro. Quando o pagamento for confirmado, a situação do aluguel será atualizada
+              automaticamente.
             </p>
             <Input label="Link" value={linkModal.url} readOnly onFocus={(e) => e.currentTarget.select()} />
             <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

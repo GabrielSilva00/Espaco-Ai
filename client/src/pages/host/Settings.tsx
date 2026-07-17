@@ -79,7 +79,7 @@ export default function Settings() {
       bio: profile?.bio ?? f.bio,
       phone: profile?.phone ?? user.phone ?? f.phone,
       whatsapp: profile?.whatsapp ?? f.whatsapp,
-      personType: profile?.personType ?? profile?.bankInfo.personType ?? f.personType,
+      personType: profile?.personType ?? profile?.bankInfo?.personType ?? f.personType,
       cpfCnpj: profile?.cpfCnpj ?? f.cpfCnpj,
       companyName: profile?.companyName ?? f.companyName,
       notif: profile?.notificationPrefs ?? DEFAULT_NOTIF,
@@ -113,6 +113,8 @@ export default function Settings() {
       })
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não foi possível salvar as configurações.')
     } finally {
       setSaving(false)
     }

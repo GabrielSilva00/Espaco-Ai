@@ -10,6 +10,7 @@ import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
+import { useFavoritesStore } from '@/stores/favoritesStore'
 import { api } from '@/services'
 import { isValidCPF, maskCPF, maskPhone } from '@/utils/format'
 
@@ -185,7 +186,13 @@ function ReservasTab({ userId }: { userId: string }) {
 }
 
 function FavoritosTab() {
-  const { data, loading } = useAsync(() => api.spaces.featured(), [])
+  const { user } = useAuth()
+  const favoriteIds = useFavoritesStore((s) => s.ids)
+  const { data, loading } = useAsync(
+    () => (user ? api.favorites.list(user.id) : Promise.resolve([])),
+    // Recarrega quando o usuário favorita/desfavorita em outro lugar da página.
+    [user?.id, favoriteIds.length],
+  )
   if (loading) return <p className="text-content-muted">Carregando…</p>
   if (!data?.length) {
     return <EmptyState icon={Heart} title="Nenhum favorito ainda" description="Toque no coração de um espaço para salvá-lo aqui." />

@@ -32,3 +32,18 @@ export async function createCheckoutPreference(bookingId: string): Promise<strin
   if (!initPoint) throw new Error('Resposta sem init_point do Mercado Pago')
   return initPoint
 }
+
+/**
+ * Cria o checkout do LINK DE PAGAMENTO (aluguel manual) via Edge Function
+ * `mp-pay-link`. O token do link é a credencial — o pagador não precisa de
+ * conta. Retorna a URL do Checkout Pro para redirecionar o cliente.
+ */
+export async function createPayLinkCheckout(token: string, method: 'CARD' | 'PIX'): Promise<string> {
+  const { data, error } = await supabase.functions.invoke('mp-pay-link', {
+    body: { token, method },
+  })
+  if (error) throw new Error(error.message)
+  const initPoint = (data as { init_point?: string } | null)?.init_point
+  if (!initPoint) throw new Error('Resposta sem init_point do Mercado Pago')
+  return initPoint
+}

@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { Home, Search, MessageCircle, User } from 'lucide-react'
+import { useUnreadMessages } from '@/hooks/useUnreadMessages'
 import { cn } from '@/utils/cn'
 
 const tabs = [
@@ -11,6 +12,7 @@ const tabs = [
 
 /** Bottom tab bar — navegação principal no mobile (substitui a navbar). */
 export function BottomTabBar() {
+  const unread = useUnreadMessages()
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-40 border-t border-line bg-white pb-[env(safe-area-inset-bottom)] md:hidden">
       <ul className="flex">
@@ -26,7 +28,14 @@ export function BottomTabBar() {
                 )
               }
             >
-              <Icon className="h-5 w-5" />
+              <span className="relative">
+                <Icon className="h-5 w-5" />
+                {to === '/mensagens' && unread > 0 && (
+                  <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-semibold text-white">
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
+              </span>
               {label}
             </NavLink>
           </li>

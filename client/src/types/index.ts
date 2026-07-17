@@ -11,15 +11,13 @@ export type UserRole = 'CLIENT' | 'HOST' | 'BOTH' | 'ADMIN'
 
 export type EventType =
   | 'WEDDING'
-  | 'CORPORATE'
+  | 'CORPORATE' // exibido como "Palestra"
   | 'BIRTHDAY'
   | 'GRADUATION'
   | 'WORKSHOP'
-  | 'PHOTOSHOOT'
-  | 'BABY_SHOWER'
-  | 'QUINCEANERA'
   | 'PARTY'
   | 'SHOW'
+  | 'ANY'
 
 export type SpacePeriod = 'MORNING' | 'AFTERNOON' | 'EVENING' | 'FULL_DAY' | 'HOURLY'
 
@@ -45,13 +43,13 @@ export type BookingStatus = 'PENDING' | 'CONFIRMED' | 'COMPLETED' | 'CANCELLED'
  */
 export type ManualPaymentType = 'MANUAL' | 'PAYMENT_LINK'
 
-export type ContractStatus = 'DRAFT' | 'PENDING_SIGNATURE' | 'SIGNED'
+export type ContractStatus = 'DRAFT' | 'PENDING_SIGNATURE' | 'SIGNED' | 'CANCELLED'
 
 export type CancellationPolicy = 'FLEXIBLE' | 'MODERATE' | 'STRICT'
 
 export type TransactionType = 'PAYMENT' | 'PAYOUT' | 'REFUND'
 
-export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED'
+export type TransactionStatus = 'PENDING' | 'COMPLETED' | 'FAILED' | 'CANCELLED'
 
 /** Forma de pagamento informada em aluguéis manuais (fora da plataforma). */
 export type PaymentMethod = 'PIX' | 'CASH' | 'CARD' | 'TRANSFER' | 'OTHER'
@@ -143,6 +141,10 @@ export interface SpacePricing {
   period: SpacePeriod
   price: number
   weekendMultiplier: number // ex.: 1.2 = +20%
+  /** Horário de check-in deste período (ex.: "18:00"). */
+  checkIn: string | null
+  /** Horário de check-out deste período (ex.: "02:00"). */
+  checkOut: string | null
 }
 
 export interface SpaceRule {
@@ -193,12 +195,10 @@ export interface Space {
    * - 'BOTH': o cliente pode escolher entre período ou dia inteiro
    */
   rentalMode?: 'PERIOD' | 'FULL_DAY' | 'BOTH'
-  /** Horário de check-in definido pelo anfitrião (ex.: "14:00"). */
-  checkInTime?: string | null
-  /** Horário de check-out definido pelo anfitrião (ex.: "12:00"). */
-  checkOutTime?: string | null
   /** Máximo de dias que o usuário pode selecionar para alugar (definido pelo anfitrião). */
   maxRentalDays?: number | null
+  /** Itens de infraestrutura personalizados ("Outro") adicionados pelo anfitrião. */
+  customInfra?: string[]
   /** Total de reservas confirmadas (incrementado a cada booking). */
   bookingCount: number
   /** Total de visualizações da página do espaço. */
@@ -219,6 +219,8 @@ export interface PriceBreakdown {
   cleaningFee: number
   addonsTotal: number
   serviceFee: number // comissão da plataforma cobrada do cliente
+  /** Valor da noite anterior quando a reserva de dia inteiro inicia na véspera. */
+  previousEveningBase?: number
   total: number
 }
 
@@ -231,6 +233,11 @@ export interface Booking {
   /** Data final do intervalo (reservas de múltiplos dias). Ausente = 1 dia. */
   endDate?: string | null
   period: SpacePeriod
+  /**
+   * Reserva de dia inteiro que começa na noite do dia anterior (o cliente paga
+   * o período Noite da véspera + o(s) dia(s) inteiro(s)).
+   */
+  startsPreviousEvening?: boolean
   guestsCount: number
   status: BookingStatus
   breakdown: PriceBreakdown

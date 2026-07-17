@@ -18,6 +18,7 @@ const statusLabel: Record<Transaction['status'], string> = {
   COMPLETED: 'Concluído',
   PENDING: 'Pendente',
   FAILED: 'Falhou',
+  CANCELLED: 'Cancelado',
 }
 
 export default function Finances() {
@@ -42,16 +43,15 @@ export default function Finances() {
       <p className="text-content-muted">Acompanhe seus recebimentos e saques.</p>
 
       {/* Resumo */}
-      <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {metrics ? (
           <>
-            <SummaryCard label="Saldo disponível" value={formatBRL(metrics.availableBalance)} highlight />
-            <SummaryCard label="Recebido (total)" value={formatBRL(totalReceived)} />
+            <SummaryCard label="Recebido (total)" value={formatBRL(totalReceived)} highlight />
             <SummaryCard label="A receber" value={formatBRL(metrics.pendingBalance)} />
             <SummaryCard label="Próximo pagamento" value={formatBRLShort(metrics.pendingBalance)} />
           </>
         ) : (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)
+          Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24" />)
         )}
       </div>
 

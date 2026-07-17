@@ -12,6 +12,7 @@ const statusMeta: Record<ContractStatus, { label: string; className: string }> =
   SIGNED: { label: 'Assinado', className: 'bg-success/10 text-success' },
   PENDING_SIGNATURE: { label: 'Aguardando assinatura', className: 'bg-accent/15 text-accent-hover' },
   DRAFT: { label: 'Rascunho', className: 'bg-content/5 text-content-muted' },
+  CANCELLED: { label: 'Cancelado', className: 'bg-error/10 text-error' },
 }
 
 type SortKey = 'date_desc' | 'date_asc' | 'status' | 'client'

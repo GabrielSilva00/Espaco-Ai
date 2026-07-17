@@ -21,6 +21,15 @@ const ALL_EVENTS = Object.keys(EVENT_TYPE_LABELS) as EventType[]
 
 type RentalMode = 'PERIOD' | 'FULL_DAY' | 'BOTH'
 
+/** Horários padrão de check-in/check-out por período. */
+const DEFAULT_TIMES: Record<SpacePeriod, { checkIn: string; checkOut: string }> = {
+  MORNING: { checkIn: '08:00', checkOut: '12:00' },
+  AFTERNOON: { checkIn: '12:00', checkOut: '18:00' },
+  EVENING: { checkIn: '18:00', checkOut: '02:00' },
+  FULL_DAY: { checkIn: '08:00', checkOut: '02:00' },
+  HOURLY: { checkIn: '08:00', checkOut: '18:00' },
+}
+
 interface EditorState {
   name: string
   description: string
@@ -30,15 +39,15 @@ interface EditorState {
   capacityStanding: number
   photos: string[]
   prices: Record<SpacePeriod, number>
+  periodTimes: Record<SpacePeriod, { checkIn: string; checkOut: string }>
   weekendMultiplier: number
   cleaningFee: number
   depositAmount: number
   allowsMultiDay: boolean
   rentalMode: RentalMode
-  checkInTime: string
-  checkOutTime: string
   maxRentalDays: number
   infra: InfraType[]
+  customInfra: string[]
   eventTypes: EventType[]
   rules: SpaceRule[]
   addons: { id: string; name: string; price: number }[]
@@ -53,15 +62,15 @@ const emptyState: EditorState = {
   capacityStanding: 100,
   photos: [],
   prices: { MORNING: 0, AFTERNOON: 0, EVENING: 0, FULL_DAY: 0, HOURLY: 0 },
+  periodTimes: DEFAULT_TIMES,
   weekendMultiplier: 1.2,
   cleaningFee: 300,
   depositAmount: 500,
   allowsMultiDay: false,
   rentalMode: 'BOTH',
-  checkInTime: '14:00',
-  checkOutTime: '12:00',
   maxRentalDays: 7,
   infra: [],
+  customInfra: [],
   eventTypes: [],
   rules: [
     { id: 'r1', description: 'Som permitido até 02h', isAllowed: true },
@@ -94,6 +103,7 @@ export default function SpaceEditor() {
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [newInfra, setNewInfra] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   const { data: existing } = useAsync(() => (id ? api.spaces.getById(id) : Promise.resolve(null)), [id])
@@ -114,15 +124,23 @@ export default function SpaceEditor() {
         FULL_DAY: existing.pricing.find((p) => p.period === 'FULL_DAY')?.price ?? 0,
         HOURLY: 0,
       },
+      periodTimes: Object.fromEntries(
+        (Object.keys(DEFAULT_TIMES) as SpacePeriod[]).map((p) => {
+          const pr = existing.pricing.find((x) => x.period === p)
+          return [p, {
+            checkIn: pr?.checkIn ?? DEFAULT_TIMES[p].checkIn,
+            checkOut: pr?.checkOut ?? DEFAULT_TIMES[p].checkOut,
+          }]
+        }),
+      ) as EditorState['periodTimes'],
       weekendMultiplier: existing.pricing[0]?.weekendMultiplier ?? 1.2,
       cleaningFee: existing.cleaningFee,
       depositAmount: existing.depositAmount,
       allowsMultiDay: existing.allowsMultiDay ?? false,
       rentalMode: existing.rentalMode ?? 'BOTH',
-      checkInTime: existing.checkInTime ?? '14:00',
-      checkOutTime: existing.checkOutTime ?? '12:00',
       maxRentalDays: existing.maxRentalDays ?? 7,
       infra: existing.infra,
+      customInfra: existing.customInfra ?? [],
       eventTypes: existing.eventTypes,
       rules: existing.rules,
       addons: existing.addons.map((a) => ({ id: a.id, name: a.name, price: a.price })),
@@ -131,6 +149,18 @@ export default function SpaceEditor() {
 
   const update = (patch: Partial<EditorState>) => setS((prev) => ({ ...prev, ...patch }))
   const last = step === STEPS.length - 1
+
+  // Períodos visíveis conforme o modo de aluguel escolhido
+  const visiblePeriods = PERIODS.filter((p) =>
+    s.rentalMode === 'FULL_DAY' ? p === 'FULL_DAY' : s.rentalMode === 'PERIOD' ? p !== 'FULL_DAY' : true,
+  )
+
+  const addCustomInfra = () => {
+    const value = newInfra.trim()
+    if (!value || s.customInfra.some((x) => x.toLowerCase() === value.toLowerCase())) return
+    update({ customInfra: [...s.customInfra, value] })
+    setNewInfra('')
+  }
 
   const handleFiles = async (files: FileList | null) => {
     if (!files?.length) return
@@ -163,15 +193,29 @@ export default function SpaceEditor() {
       status: 'ACTIVE',
       allowsMultiDay: s.allowsMultiDay,
       rentalMode: s.rentalMode,
-      checkInTime: s.checkInTime,
-      checkOutTime: s.checkOutTime,
       maxRentalDays: s.maxRentalDays,
       photos: s.photos,
-      pricing: PERIODS.map((p) => ({ period: p, price: s.prices[p], weekendMultiplier: s.weekendMultiplier })),
+      // Só os períodos do modo escolhido e com valor preenchido — período sem
+      // valor não é ofertado ao cliente.
+      pricing: visiblePeriods
+        .filter((p) => s.prices[p] > 0)
+        .map((p) => ({
+          period: p,
+          price: s.prices[p],
+          weekendMultiplier: s.weekendMultiplier,
+          checkIn: s.periodTimes[p].checkIn,
+          checkOut: s.periodTimes[p].checkOut,
+        })),
       rules: s.rules.map((r) => ({ description: r.description, isAllowed: r.isAllowed })),
       infra: s.infra,
+      customInfra: s.customInfra,
       eventTypes: s.eventTypes,
       addons: s.addons.map((a) => ({ name: a.name, pricingType: 'FLAT' as const, price: a.price, isMandatory: false, stock: null })),
+    }
+    if (input.pricing.length === 0) {
+      setError('Informe o valor de pelo menos um período na etapa de Precificação.')
+      setSaving(false)
+      return
     }
     try {
       if (isEdit && id) await api.spaces.update(id, input)
@@ -289,30 +333,7 @@ export default function SpaceEditor() {
 
         {step === 2 && (
           <div className="space-y-4">
-            <p className="text-sm text-content-muted">Defina o valor por período.</p>
-            <div className="grid grid-cols-2 gap-3">
-              {PERIODS.map((p) => (
-                <Input
-                  key={p}
-                  label={PERIOD_LABELS[p]}
-                  type="number"
-                  value={s.prices[p]}
-                  onChange={(e) => update({ prices: { ...s.prices, [p]: Number(e.target.value) } })}
-                />
-              ))}
-            </div>
-            <Input
-              label="Multiplicador de fim de semana (ex.: 1.2 = +20%)"
-              type="number"
-              step="0.1"
-              value={s.weekendMultiplier}
-              onChange={(e) => update({ weekendMultiplier: Number(e.target.value) })}
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <Input label="Taxa de limpeza" type="number" value={s.cleaningFee} onChange={(e) => update({ cleaningFee: Number(e.target.value) })} />
-              <Input label="Caução" type="number" value={s.depositAmount} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
-            </div>
-            {/* Modo de aluguel */}
+            {/* Modo de aluguel — decidido primeiro; define quais períodos aparecem */}
             <div className="space-y-2">
               <p className="text-sm font-medium text-content">Modo de aluguel</p>
               <p className="text-xs text-content-muted">Defina se o espaço pode ser alugado por período, dia inteiro, ou ambos.</p>
@@ -335,20 +356,64 @@ export default function SpaceEditor() {
               </div>
             </div>
 
-            {/* Check-in / Check-out */}
+            {/* Valores + horários por período */}
+            <div className="space-y-2">
+              <p className="text-sm font-medium text-content">Valores e horários por período</p>
+              <p className="text-xs text-content-muted">
+                Períodos sem valor não são ofertados ao cliente. O check-in e o check-out valem para cada período.
+              </p>
+              <div className="space-y-2">
+                {visiblePeriods.map((p) => (
+                  <div key={p} className="rounded-input border border-line p-3">
+                    <p className="mb-2 text-sm font-medium">{PERIOD_LABELS[p]}</p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_110px_110px]">
+                      <Input
+                        label="Valor (R$)"
+                        type="number"
+                        min={0}
+                        value={s.prices[p]}
+                        onChange={(e) => update({ prices: { ...s.prices, [p]: Number(e.target.value) } })}
+                      />
+                      <Input
+                        label="Check-in"
+                        type="time"
+                        value={s.periodTimes[p].checkIn}
+                        onChange={(e) =>
+                          update({ periodTimes: { ...s.periodTimes, [p]: { ...s.periodTimes[p], checkIn: e.target.value } } })
+                        }
+                      />
+                      <Input
+                        label="Check-out"
+                        type="time"
+                        value={s.periodTimes[p].checkOut}
+                        onChange={(e) =>
+                          update({ periodTimes: { ...s.periodTimes, [p]: { ...s.periodTimes[p], checkOut: e.target.value } } })
+                        }
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+              {s.rentalMode === 'BOTH' && (
+                <p className="rounded-input bg-surface-alt px-3 py-2 text-xs text-content-muted">
+                  Com o valor da <strong>Noite</strong> preenchido, quem alugar o dia inteiro poderá
+                  iniciar na noite anterior: os valores da noite e do dia inteiro são somados, o
+                  check-in acontece no horário da noite da véspera e o check-out no horário do dia
+                  inteiro do dia seguinte.
+                </p>
+              )}
+            </div>
+
+            <Input
+              label="Multiplicador de fim de semana (ex.: 1.2 = +20%)"
+              type="number"
+              step="0.1"
+              value={s.weekendMultiplier}
+              onChange={(e) => update({ weekendMultiplier: Number(e.target.value) })}
+            />
             <div className="grid grid-cols-2 gap-3">
-              <Input
-                label="Horário de check-in"
-                type="time"
-                value={s.checkInTime}
-                onChange={(e) => update({ checkInTime: e.target.value })}
-              />
-              <Input
-                label="Horário de check-out"
-                type="time"
-                value={s.checkOutTime}
-                onChange={(e) => update({ checkOutTime: e.target.value })}
-              />
+              <Input label="Taxa de limpeza" type="number" value={s.cleaningFee} onChange={(e) => update({ cleaningFee: Number(e.target.value) })} />
+              <Input label="Caução" type="number" value={s.depositAmount} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
             </div>
 
             {/* Multi-day + max days */}
@@ -397,6 +462,51 @@ export default function SpaceEditor() {
                     }
                   />
                 ))}
+              </div>
+
+              {/* "Outro" — itens de infraestrutura personalizados */}
+              <div className="mt-4">
+                <p className="mb-1 text-sm font-medium">Outro</p>
+                <p className="mb-2 text-xs text-content-muted">
+                  Seu espaço tem algo que não está na lista? Adicione aqui (ex.: espaço kids, quadra, horta).
+                </p>
+                {s.customInfra.length > 0 && (
+                  <div className="mb-2 flex flex-wrap gap-1.5">
+                    {s.customInfra.map((item) => (
+                      <span
+                        key={item}
+                        className="inline-flex items-center gap-1 rounded-badge border border-line bg-surface-alt px-2.5 py-1 text-xs"
+                      >
+                        {item}
+                        <button
+                          type="button"
+                          aria-label={`Remover ${item}`}
+                          onClick={() => update({ customInfra: s.customInfra.filter((x) => x !== item) })}
+                          className="text-content-muted hover:text-error"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+                <div className="flex gap-2">
+                  <input
+                    value={newInfra}
+                    placeholder="Ex.: Espaço kids"
+                    onChange={(e) => setNewInfra(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        addCustomInfra()
+                      }
+                    }}
+                    className="h-9 flex-1 rounded-input border border-line bg-white px-3 text-sm focus:border-primary focus:outline-none"
+                  />
+                  <Button variant="secondary" size="sm" onClick={addCustomInfra} disabled={!newInfra.trim()}>
+                    <Plus className="h-4 w-4" /> Adicionar
+                  </Button>
+                </div>
               </div>
             </div>
             <div>

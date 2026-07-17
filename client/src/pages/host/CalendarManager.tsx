@@ -12,7 +12,7 @@ import {
   startOfToday,
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight, FileText, Lock, Plus } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileText, Link as LinkIcon, Lock, Plus } from 'lucide-react'
 import { Badge, Button, Checkbox, Input, Modal, Select } from '@/components/ui'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { useAuth } from '@/hooks/useAuth'
@@ -26,11 +26,19 @@ import {
   PERIOD_LABELS,
   manualPaymentDisplay,
 } from '@/utils/constants'
-import { datesInRange } from '@/utils/pricing'
-import { formatBRLShort, formatLongDate, maskCPF, maskPhone } from '@/utils/format'
+import { availablePeriods, datesInRange, previousDay } from '@/utils/pricing'
+import { getPlatformFeeRate } from '@/utils/platformFee'
+import { formatBRL, formatBRLShort, formatLongDate, maskCPF, maskPhone } from '@/utils/format'
 import { cn } from '@/utils/cn'
 
-type DayInfo = { state: 'available' | 'blocked' | 'confirmed' | 'pending'; booking?: Booking }
+/** Ocupação de um dia: bloqueio, reserva de dia inteiro e/ou períodos parciais. */
+type DayInfo = {
+  blocked: boolean
+  full?: Booking
+  partials: { period: SpacePeriod; booking: Booking }[]
+}
+
+const PARTIAL_ORDER: SpacePeriod[] = ['MORNING', 'AFTERNOON', 'EVENING']
 
 type ManualForm = {
   spaceId: string
@@ -82,13 +90,14 @@ export default function CalendarManager() {
   const { user } = useAuth()
   const navigate = useNavigate()
   const hostId = user?.id ?? ''
-  const [cursor, setCursor] = useState(startOfMonth(new Date('2026-07-01')))
+  const [cursor, setCursor] = useState(startOfMonth(new Date()))
   const [spaceId, setSpaceId] = useState<string>('')
   const [blockStart, setBlockStart] = useState<string | null>(null)
   const [blockEnd, setBlockEnd] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
   const [manualBlocks, setManualBlocks] = useState<Set<string>>(new Set())
   const [selectedBooking, setSelectedBooking] = useState<{ booking: Booking; space?: Space; client?: string } | null>(null)
+  const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [manualOpen, setManualOpen] = useState(false)
   const [manualSaving, setManualSaving] = useState(false)
@@ -120,9 +129,10 @@ export default function CalendarManager() {
 
   // Espaço escolhido dentro do modal de aluguel manual (pode diferir do calendário).
   const manualSpace = data?.spaces.find((s) => s.id === manual.spaceId)
-  const manualPeriodOptions = (manualSpace?.pricing ?? []).map((p) => ({
+  // Mesmos períodos que o cliente vê: modo de aluguel + valor preenchido + horários.
+  const manualPeriodOptions = (manualSpace ? availablePeriods(manualSpace) : []).map((p) => ({
     value: p.period,
-    label: PERIOD_LABELS[p.period],
+    label: `${PERIOD_LABELS[p.period]}${p.checkIn && p.checkOut ? ` (${p.checkIn}–${p.checkOut})` : ''}`,
   }))
 
   /** Valor sugerido = preço do período × nº de dias do intervalo. */
@@ -140,7 +150,7 @@ export default function CalendarManager() {
 
   const openManual = (date?: string, endDate?: string) => {
     const startSpace = activeSpace ?? data?.spaces[0]
-    const firstPeriod = startSpace?.pricing[0]?.period ?? ''
+    const firstPeriod = (startSpace ? availablePeriods(startSpace)[0]?.period : undefined) ?? ''
     const start = date ?? format(today, 'yyyy-MM-dd')
     const end = startSpace?.allowsMultiDay ? endDate ?? '' : ''
     setManualError(null)
@@ -198,17 +208,32 @@ export default function CalendarManager() {
   const dayMap = useMemo<Record<string, DayInfo>>(() => {
     const map: Record<string, DayInfo> = {}
     if (!data) return map
-    data.blockedBySpace[activeSpaceId]?.forEach((iso) => (map[iso] = { state: 'blocked' }))
+    const ensure = (iso: string) => (map[iso] ??= { blocked: false, partials: [] })
+    data.blockedBySpace[activeSpaceId]?.forEach((iso) => {
+      ensure(iso).blocked = true
+    })
     data.bookings
       .filter((b) => b.spaceId === activeSpaceId)
       .forEach((b) => {
-        // Reservas de múltiplos dias marcam todo o intervalo.
+        // Reservas de múltiplos dias marcam todo o intervalo. Dia inteiro toma
+        // o dia; períodos (manhã/tarde/noite) só marcam a faixa correspondente.
         datesInRange(b.date, b.endDate).forEach((iso) => {
-          map[iso] = { state: b.status === 'CONFIRMED' ? 'confirmed' : 'pending', booking: b }
+          const d = ensure(iso)
+          d.blocked = false // blockedDates inclui datas de aluguéis manuais — a reserva prevalece
+          if (b.period === 'FULL_DAY') d.full = b
+          else d.partials.push({ period: b.period, booking: b })
         })
+        if (b.startsPreviousEvening) {
+          const d = ensure(previousDay(b.date))
+          d.blocked = false
+          if (!d.partials.some((p) => p.period === 'EVENING')) {
+            d.partials.push({ period: 'EVENING', booking: b })
+          }
+        }
       })
     manualBlocks.forEach((iso) => {
-      if (!map[iso]) map[iso] = { state: 'blocked' }
+      const d = ensure(iso)
+      if (!d.full && !d.partials.length) d.blocked = true
     })
     return map
   }, [data, activeSpaceId, manualBlocks])
@@ -257,9 +282,11 @@ export default function CalendarManager() {
   // Dias livres (não passados, não reservados/bloqueados) dentro da seleção.
   const freeSelectedDates = useMemo(
     () =>
-      selectedDates.filter(
-        (iso) => !isBefore(parseISO(iso), today) && (dayMap[iso]?.state ?? 'available') === 'available',
-      ),
+      selectedDates.filter((iso) => {
+        if (isBefore(parseISO(iso), today)) return false
+        const d = dayMap[iso]
+        return !d || (!d.blocked && !d.full && d.partials.length === 0)
+      }),
     [selectedDates, dayMap, today],
   )
 
@@ -289,6 +316,89 @@ export default function CalendarManager() {
       space: data?.spaces.find((s) => s.id === bk.spaceId),
       client: bk.isManual ? bk.clientName ?? undefined : data?.clientNames[bk.clientId],
     })
+  }
+
+  const selectDay = (iso: string, info: DayInfo) => {
+    setSelectedDayIso(iso)
+    const bk = info.full ?? info.partials[0]?.booking
+    if (bk) selectBooking(bk)
+  }
+
+  /** Reservas do dia selecionado (para alternar entre períodos no painel). */
+  const selectedDayBookings = useMemo(() => {
+    if (!selectedDayIso) return []
+    const d = dayMap[selectedDayIso]
+    if (!d) return []
+    const list: { label: string; booking: Booking }[] = []
+    if (d.full) list.push({ label: PERIOD_LABELS.FULL_DAY, booking: d.full })
+    for (const p of d.partials) {
+      if (!list.some((x) => x.booking.id === p.booking.id)) {
+        list.push({ label: PERIOD_LABELS[p.period], booking: p.booking })
+      }
+    }
+    return list
+  }, [selectedDayIso, dayMap])
+
+  // Ações do link de pagamento (aluguéis manuais) no painel Detalhes
+  const [linkBusy, setLinkBusy] = useState(false)
+  const [linkCopied, setLinkCopied] = useState(false)
+
+  const refreshSelected = async (bookingId: string) => {
+    reload()
+    const updated = await api.bookings.getById(bookingId)
+    if (updated) {
+      setSelectedBooking((prev) => (prev ? { ...prev, booking: updated } : prev))
+    }
+  }
+
+  const generateLink = async (bk: Booking) => {
+    setLinkBusy(true)
+    try {
+      await api.bookings.generatePaymentLink(bk.id)
+      await refreshSelected(bk.id)
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : 'Não foi possível gerar o link.')
+    } finally {
+      setLinkBusy(false)
+    }
+  }
+
+  const copyLink = async (bk: Booking) => {
+    if (!bk.paymentLinkToken) return
+    const url = `${window.location.origin}/pagar/${bk.paymentLinkToken}`
+    try {
+      await navigator.clipboard.writeText(url)
+      setLinkCopied(true)
+      setTimeout(() => setLinkCopied(false), 2000)
+    } catch {
+      window.prompt('Copie o link de pagamento:', url)
+    }
+  }
+
+  const cancelLink = async (bk: Booking) => {
+    if (!window.confirm('Cancelar o link de pagamento? O contrato e o valor "a receber" no Financeiro também serão cancelados.')) return
+    setLinkBusy(true)
+    try {
+      await api.bookings.cancelPaymentLink(bk.id)
+      await refreshSelected(bk.id)
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : 'Não foi possível cancelar o link.')
+    } finally {
+      setLinkBusy(false)
+    }
+  }
+
+  const confirmReceipt = async (bk: Booking) => {
+    if (!window.confirm('Confirmar que o pagamento deste aluguel foi recebido?')) return
+    setLinkBusy(true)
+    try {
+      await api.bookings.confirmManualPayment(bk.id)
+      await refreshSelected(bk.id)
+    } catch (e) {
+      window.alert(e instanceof Error ? e.message : 'Não foi possível confirmar o recebimento.')
+    } finally {
+      setLinkBusy(false)
+    }
   }
 
   return (
@@ -324,16 +434,20 @@ export default function CalendarManager() {
               <span key={i}>{d}</span>
             ))}
           </div>
-          <div className="grid grid-cols-7 gap-1 select-none">
+          <div className="grid grid-cols-7 gap-1.5 select-none">
             {Array.from({ length: days.blanks }).map((_, i) => (
               <span key={`b-${i}`} />
             ))}
             {days.all.map((day) => {
               const iso = format(day, 'yyyy-MM-dd')
               const isPast = isBefore(day, today)
-              const info = dayMap[iso] ?? { state: 'available' as const }
+              const info = dayMap[iso]
+              const full = info?.full
+              const partials = info?.partials ?? []
+              const blocked = !!info?.blocked
+              const hasBooking = !!full || partials.length > 0
+              const isManualDay = full?.isManual || partials.some((p) => p.booking.isManual)
               const selecting = inBlockRange(iso)
-              const bk = info.booking
               // Popover de ações ancorado no último dia da seleção (após soltar o arraste).
               const showActions = !isDragging && !!blockStart && blockEnd === iso
               // Alinha o popover conforme a coluna, evitando transbordar a viewport no mobile.
@@ -345,29 +459,47 @@ export default function CalendarManager() {
                     disabled={isPast}
                     onPointerDown={(e) => {
                       if (isPast) return
-                      if (bk) {
-                        selectBooking(bk)
+                      if (hasBooking) {
+                        selectDay(iso, info!)
                         return
                       }
                       e.preventDefault()
                       startDrag(iso)
                     }}
                     onPointerEnter={() => {
-                      if (isDragging && !isPast && !bk) extendDrag(iso)
+                      if (isDragging && !isPast && !hasBooking) extendDrag(iso)
                     }}
                     className={cn(
-                      'relative flex aspect-square w-full touch-none items-center justify-center rounded-input text-sm transition-colors',
-                      isPast && 'cursor-not-allowed text-content-muted/40',
-                      !isPast && info.state === 'available' && 'hover:bg-surface-alt',
-                      info.state === 'blocked' && 'bg-error/10 text-error',
-                      info.state === 'confirmed' && 'bg-success/15 text-success',
-                      info.state === 'pending' && 'bg-accent/15 text-accent-hover',
-                      selecting && 'bg-primary text-white',
+                      'relative flex min-h-[3rem] w-full touch-none flex-col items-center justify-center gap-1 rounded-input border text-sm font-medium transition-colors sm:min-h-[3.75rem] sm:text-base',
+                      isPast && 'cursor-not-allowed border-transparent text-content-muted/40',
+                      !isPast && !hasBooking && !blocked && 'border-transparent hover:bg-surface-alt',
+                      blocked && 'border-error/30 bg-error/15 text-error',
+                      full && full.status === 'CONFIRMED' && 'border-success/40 bg-success/20 text-success',
+                      full && full.status !== 'CONFIRMED' && 'border-accent/40 bg-accent/20 text-accent-hover',
+                      !full && partials.length > 0 && 'border-line bg-white',
+                      selecting && 'border-primary bg-primary text-white',
                     )}
                   >
                     {day.getDate()}
-                    {bk?.isManual && (
-                      <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-success" aria-hidden />
+                    {/* Períodos parciais reservados: marcadores M/T/N na base da célula */}
+                    {!full && partials.length > 0 && (
+                      <span className="flex gap-0.5" aria-hidden>
+                        {PARTIAL_ORDER.filter((p) => partials.some((x) => x.period === p)).map((p) => {
+                          const entry = partials.find((x) => x.period === p)!
+                          return (
+                            <span
+                              key={p}
+                              className={cn(
+                                'h-1.5 w-3.5 rounded-full',
+                                entry.booking.status === 'CONFIRMED' ? 'bg-success' : 'bg-accent',
+                              )}
+                            />
+                          )
+                        })}
+                      </span>
+                    )}
+                    {isManualDay && (
+                      <span className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />
                     )}
                   </button>
 
@@ -399,9 +531,15 @@ export default function CalendarManager() {
 
           <div className="mt-4 flex flex-wrap gap-4 text-xs text-content-muted">
             <Legend className="border border-line bg-white" label="Disponível" />
-            <Legend className="bg-success/40" label="Confirmada" />
+            <Legend className="bg-success/40" label="Dia inteiro confirmado" />
             <Legend className="bg-accent/40" label="Pendente" />
-            <Legend className="bg-error/30" label="Bloqueada" />
+            <Legend className="bg-error/30" label="Bloqueado" />
+            <span className="flex items-center gap-1.5">
+              <span className="flex gap-0.5">
+                <span className="inline-block h-1.5 w-3.5 rounded-full bg-success" />
+              </span>
+              Período reservado (demais períodos livres)
+            </span>
           </div>
         </div>
 
@@ -410,6 +548,26 @@ export default function CalendarManager() {
           <h2 className="text-lg">Detalhes</h2>
           {selectedBooking ? (
             <>
+              {/* Dia com mais de uma reserva (períodos diferentes): alternador */}
+              {selectedDayBookings.length > 1 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {selectedDayBookings.map((entry) => (
+                    <button
+                      key={entry.booking.id}
+                      type="button"
+                      onClick={() => selectBooking(entry.booking)}
+                      className={cn(
+                        'rounded-badge border px-2.5 py-1 text-xs font-medium',
+                        selectedBooking.booking.id === entry.booking.id
+                          ? 'border-primary bg-primary text-white'
+                          : 'border-line text-content-muted hover:border-primary/50',
+                      )}
+                    >
+                      {entry.label}
+                    </button>
+                  ))}
+                </div>
+              )}
               {selectedBooking.booking.isManual && (
                 <Badge tone="success" className="mt-3">
                   {MANUAL_PAYMENT_LABELS[manualPaymentDisplay(selectedBooking.booking)]}
@@ -419,7 +577,14 @@ export default function CalendarManager() {
                 <Detail label="Cliente" value={selectedBooking.client ?? '—'} />
                 <Detail label="Evento" value={EVENT_TYPE_LABELS[selectedBooking.booking.eventType]} />
                 <Detail label="Data" value={formatLongDate(selectedBooking.booking.date)} />
-                <Detail label="Período" value={PERIOD_LABELS[selectedBooking.booking.period]} />
+                <Detail
+                  label="Período"
+                  value={
+                    selectedBooking.booking.startsPreviousEvening
+                      ? `${PERIOD_LABELS[selectedBooking.booking.period]} + noite anterior`
+                      : PERIOD_LABELS[selectedBooking.booking.period]
+                  }
+                />
                 <Detail label="Convidados" value={String(selectedBooking.booking.guestsCount)} />
                 <Detail label="Valor" value={formatBRLShort(selectedBooking.booking.totalPrice)} />
               </dl>
@@ -438,6 +603,78 @@ export default function CalendarManager() {
                   }
                 >
                   <FileText className="h-4 w-4" /> Ver contrato
+                </Button>
+              )}
+
+              {/* Cobrança de aluguéis manuais: link de pagamento */}
+              {selectedBooking.booking.isManual && !selectedBooking.booking.isPaid && (
+                <div className="mt-4 space-y-2 border-t border-line pt-4">
+                  {!selectedBooking.booking.paymentLinkToken ? (
+                    <>
+                      <Button
+                        size="sm"
+                        className="w-full"
+                        loading={linkBusy}
+                        onClick={() => void generateLink(selectedBooking.booking)}
+                      >
+                        <LinkIcon className="h-4 w-4" /> Gerar link de pagamento
+                      </Button>
+                      <p className="text-xs text-content-muted">
+                        O cliente paga online (Pix ou cartão) aceitando as regras da casa e o
+                        contrato digital — gerado junto com o link. O valor entra como{' '}
+                        <strong>a receber</strong> no Financeiro e só é confirmado quando o
+                        pagamento cai. Líquido após a taxa de serviço:{' '}
+                        <strong>
+                          {formatBRL(
+                            selectedBooking.booking.totalPrice -
+                              Math.round(selectedBooking.booking.totalPrice * getPlatformFeeRate()),
+                          )}
+                        </strong>
+                        .
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        className="w-full"
+                        onClick={() => void copyLink(selectedBooking.booking)}
+                      >
+                        {linkCopied ? 'Link copiado!' : 'Copiar link de pagamento'}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        className="w-full text-error"
+                        loading={linkBusy}
+                        onClick={() => void cancelLink(selectedBooking.booking)}
+                      >
+                        Cancelar link de pagamento
+                      </Button>
+                    </>
+                  )}
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="w-full"
+                    loading={linkBusy}
+                    onClick={() => void confirmReceipt(selectedBooking.booking)}
+                  >
+                    Confirmar recebimento
+                  </Button>
+                </div>
+              )}
+
+              {/* Dia parcialmente ocupado: ainda dá para alugar outro período */}
+              {selectedDayIso && !dayMap[selectedDayIso]?.full && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mt-3 w-full"
+                  onClick={() => openManual(selectedDayIso)}
+                >
+                  <Plus className="h-4 w-4" /> Registrar aluguel em período livre
                 </Button>
               )}
             </>
@@ -463,7 +700,7 @@ export default function CalendarManager() {
             value={manual.spaceId}
             onChange={(e) => {
               const nextSpace = data?.spaces.find((s) => s.id === e.target.value)
-              const firstPeriod = nextSpace?.pricing[0]?.period ?? ''
+              const firstPeriod = (nextSpace ? availablePeriods(nextSpace)[0]?.period : undefined) ?? ''
               const end = nextSpace?.allowsMultiDay ? manual.endDate : ''
               setManual((m) => ({
                 ...m,

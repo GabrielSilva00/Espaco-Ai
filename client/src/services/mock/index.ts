@@ -9,13 +9,24 @@ import type {
   RegisterInput,
   SpaceInput,
 } from '@/services/api'
-import type { Booking, Contract, ContractTemplate, HostProfile, Message, Space, User } from '@/types'
+import type {
+  Booking,
+  Contract,
+  ContractTemplate,
+  Conversation,
+  HostProfile,
+  Message,
+  Space,
+  SpacePeriod,
+  User,
+} from '@/types'
 import {
   blockedDates as seedBlocked,
   bookings as seedBookings,
   contractTemplates as seedTemplates,
   contracts as seedContracts,
   conversations as seedConversations,
+  favorites as seedFavorites,
   hostProfiles,
   messages as seedMessages,
   reviews as seedReviews,
@@ -25,8 +36,15 @@ import {
   transactions as seedTransactions,
   users,
 } from '@/data/mock'
-import { computeRangeBreakdown, datesInRange, startingPrice } from '@/utils/pricing'
-import { PLATFORM_FEE_RATE } from '@/utils/constants'
+import {
+  computeRangeBreakdown,
+  datesInRange,
+  periodsConflict,
+  previousDay,
+  startingPrice,
+} from '@/utils/pricing'
+import { getPlatformFeeRate } from '@/utils/platformFee'
+import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
 
 /** Latência simulada para exercitar estados de loading. */
 const delay = <T>(value: T, ms = 350): Promise<T> =>
@@ -46,6 +64,7 @@ const db = {
   templates: clone(seedTemplates),
   transactions: clone(seedTransactions),
   blocked: clone(seedBlocked),
+  favorites: clone(seedFavorites),
   hosts: clone(hostProfiles),
   siteContact: clone(seedSiteContact),
   socialLinks: clone(seedSocialLinks),
@@ -119,6 +138,7 @@ function buildSpaceFromInput(id: string, hostId: string, input: SpaceInput, prev
     pricing: input.pricing,
     rules: input.rules.map((r, i) => ({ id: `${id}-r${i}`, description: r.description, isAllowed: r.isAllowed })),
     infra: input.infra,
+    customInfra: input.customInfra,
     eventTypes: input.eventTypes,
     addons: input.addons.map((a, i) => ({
       id: `${id}-a${i}`,
@@ -129,9 +149,45 @@ function buildSpaceFromInput(id: string, hostId: string, input: SpaceInput, prev
       stock: a.stock,
     })),
     allowsMultiDay: input.allowsMultiDay,
+    rentalMode: input.rentalMode ?? 'BOTH',
+    maxRentalDays: input.maxRentalDays ?? null,
     bookingCount: prev?.bookingCount ?? 0,
     viewCount: prev?.viewCount ?? 0,
     createdAt: prev?.createdAt ?? new Date().toISOString(),
+  }
+}
+
+/** Ocupação por dia+período do espaço: bloqueios (dia todo) + reservas ativas. */
+function spaceOccupancy(spaceId: string): { date: string; period: SpacePeriod }[] {
+  const occ: { date: string; period: SpacePeriod }[] = db.blocked
+    .filter((b) => b.spaceId === spaceId)
+    .map((b) => ({ date: b.date, period: 'FULL_DAY' as const }))
+  for (const b of db.bookings) {
+    if (b.spaceId !== spaceId || b.status === 'CANCELLED') continue
+    for (const d of datesInRange(b.date, b.endDate)) occ.push({ date: d, period: b.period })
+    if (b.startsPreviousEvening) occ.push({ date: previousDay(b.date), period: 'EVENING' })
+  }
+  return occ
+}
+
+/** Lança erro amigável se algum dia+período da nova reserva já estiver ocupado. */
+function assertNoConflict(input: {
+  spaceId: string
+  date: string
+  endDate?: string | null
+  period: SpacePeriod
+  startsPreviousEvening?: boolean
+}): void {
+  const wanted = datesInRange(input.date, input.endDate).map((d) => ({ date: d, period: input.period }))
+  if (input.startsPreviousEvening) {
+    wanted.push({ date: previousDay(input.date), period: 'EVENING' as const })
+  }
+  const occupied = spaceOccupancy(input.spaceId)
+  for (const w of wanted) {
+    if (occupied.some((o) => o.date === w.date && periodsConflict(o.period, w.period))) {
+      const [y, m, d] = w.date.split('-')
+      throw new Error(`${PERIOD_LABELS[w.period]} de ${d}/${m}/${y} já está reservado ou bloqueado.`)
+    }
   }
 }
 
@@ -244,7 +300,10 @@ export const mockApi: Api = {
         )
       }
       if (filters.eventTypes?.length) {
-        list = list.filter((s) => filters.eventTypes!.some((t) => s.eventTypes.includes(t)))
+        // Espaço com 'ANY' aceita qualquer tipo de evento
+        list = list.filter(
+          (s) => s.eventTypes.includes('ANY') || filters.eventTypes!.some((t) => s.eventTypes.includes(t)),
+        )
       }
       if (filters.infra?.length) {
         list = list.filter((s) => filters.infra!.every((i) => s.infra.includes(i)))
@@ -322,6 +381,9 @@ export const mockApi: Api = {
         .flatMap((b) => datesInRange(b.date, b.endDate))
       return delay([...new Set([...blocked, ...manual])])
     },
+    async occupancy(spaceId) {
+      return delay(spaceOccupancy(spaceId), 120)
+    },
     async create(input: SpaceInput) {
       const current = loadSession()
       const space = buildSpaceFromInput(`sp-${Date.now()}`, current?.id ?? 'user-3', input)
@@ -353,11 +415,13 @@ export const mockApi: Api = {
     async create(input: CreateBookingInput) {
       const space = db.spaces.find((s) => s.id === input.spaceId)
       if (!space) throw new Error('Espaço não encontrado')
+      assertNoConflict(input)
       const breakdown = computeRangeBreakdown({
         space,
         period: input.period,
         date: input.date,
         endDate: input.endDate,
+        startsPreviousEvening: input.startsPreviousEvening,
       })
       const current = loadSession()
       const contractId = `ct-${Date.now()}`
@@ -369,6 +433,7 @@ export const mockApi: Api = {
         date: input.date,
         endDate: input.endDate ?? null,
         period: input.period,
+        startsPreviousEvening: input.startsPreviousEvening ?? false,
         guestsCount: input.guestsCount,
         status: input.requiresPayment ? 'PENDING' : 'CONFIRMED',
         breakdown,
@@ -404,6 +469,7 @@ export const mockApi: Api = {
     async createManual(input: CreateManualBookingInput) {
       const space = db.spaces.find((s) => s.id === input.spaceId)
       if (!space) throw new Error('Espaço não encontrado')
+      assertNoConflict(input)
       const total = input.totalPrice
       const booking: Booking = {
         id: `bk-${Date.now()}`,
@@ -413,6 +479,7 @@ export const mockApi: Api = {
         date: input.date,
         endDate: input.endDate ?? null,
         period: input.period,
+        startsPreviousEvening: input.startsPreviousEvening ?? false,
         guestsCount: input.guestsCount,
         status: 'CONFIRMED',
         breakdown: {
@@ -458,20 +525,105 @@ export const mockApi: Api = {
       const booking = db.bookings.find((b) => b.id === bookingId)
       if (!booking) throw new Error('Reserva não encontrada')
       if (!booking.isManual) throw new Error('Só é possível gerar link para aluguéis manuais.')
+      if (booking.isPaid) throw new Error('Este aluguel já foi pago.')
       const token = booking.paymentLinkToken ?? crypto.randomUUID()
       booking.paymentLinkToken = token
-      return delay({ token, url: `${window.location.origin}/pagar/${token}` })
+      const space = db.spaces.find((s) => s.id === booking.spaceId)
+      // Gera o contrato digital junto com o link (se ainda não existir).
+      if (!booking.contractId) {
+        const contractId = `ct-${Date.now()}`
+        const seq = String(db.contracts.length + 1).padStart(4, '0')
+        const hostUser = db.users.find((u) => u.id === space?.hostId)
+        const hostProfile = db.hosts.find((h) => h.userId === space?.hostId)
+        const template = db.templates.find((t) => t.hostId === space?.hostId)
+        db.contracts.push({
+          id: contractId,
+          bookingId: booking.id,
+          contractNumber: `ESP-${new Date().getFullYear()}-${seq}`,
+          status: 'PENDING_SIGNATURE',
+          cancellationPolicy: template?.cancellationPolicy ?? 'MODERATE',
+          signedByClientAt: null,
+          signedByHostAt: new Date().toISOString(),
+          signatureHash: null,
+          createdAt: new Date().toISOString(),
+          clientName: booking.clientName ?? '',
+          clientDoc: booking.clientCpf ?? '',
+          hostName: hostUser?.name ?? '',
+          hostDoc: hostProfile?.cpfCnpj ?? '',
+        })
+        booking.contractId = contractId
+      }
+      // Lança o valor "a receber" no financeiro (transação pendente).
+      const hasActiveTx = db.transactions.some(
+        (t) => t.bookingId === booking.id && t.type === 'PAYMENT' && t.status !== 'CANCELLED',
+      )
+      if (!hasActiveTx) {
+        const fee = Math.round(booking.totalPrice * getPlatformFeeRate())
+        db.transactions.push({
+          id: `tx-${Date.now()}`,
+          bookingId: booking.id,
+          type: 'PAYMENT',
+          description: `Link de pagamento — ${space?.name ?? 'Espaço'} (${booking.clientName ?? 'cliente'})`,
+          amount: booking.totalPrice,
+          platformFee: fee,
+          netAmount: booking.totalPrice - fee,
+          status: 'PENDING',
+          createdAt: new Date().toISOString(),
+        })
+      }
+      return delay({
+        token,
+        url: `${window.location.origin}/pagar/${token}`,
+        contractId: booking.contractId,
+      })
+    },
+    async cancelPaymentLink(bookingId) {
+      const booking = db.bookings.find((b) => b.id === bookingId)
+      if (!booking) throw new Error('Reserva não encontrada')
+      if (booking.isPaid) throw new Error('Este aluguel já foi pago — o link não pode ser cancelado.')
+      booking.paymentLinkToken = null
+      booking.manualPaymentType = 'MANUAL'
+      const tx = db.transactions.find((t) => t.bookingId === booking.id && t.status === 'PENDING')
+      if (tx) tx.status = 'CANCELLED'
+      const contract = db.contracts.find((c) => c.id === booking.contractId)
+      if (contract && contract.status !== 'SIGNED') contract.status = 'CANCELLED'
+      booking.contractId = null
+      return delay(clone(booking))
+    },
+    async confirmManualPayment(bookingId) {
+      const booking = db.bookings.find((b) => b.id === bookingId)
+      if (!booking) throw new Error('Reserva não encontrada')
+      booking.isPaid = true
+      if (booking.paymentLinkToken) booking.manualPaymentType = 'PAYMENT_LINK'
+      const tx = db.transactions.find((t) => t.bookingId === booking.id && t.status === 'PENDING')
+      if (tx) tx.status = 'COMPLETED'
+      return delay(clone(booking))
     },
     async getByPaymentToken(token) {
       const booking = db.bookings.find((b) => b.paymentLinkToken === token) ?? null
       return delay(booking ? clone(booking) : null)
     },
-    async payByLink(token) {
+    async getPaymentLinkContract(token) {
+      const booking = db.bookings.find((b) => b.paymentLinkToken === token)
+      if (!booking) return delay({ contract: null, template: null })
+      const contract =
+        db.contracts.find((c) => c.id === booking.contractId && c.status !== 'CANCELLED') ?? null
+      const space = db.spaces.find((s) => s.id === booking.spaceId)
+      const template = db.templates.find((t) => t.hostId === space?.hostId) ?? null
+      return delay({
+        contract: contract ? clone(contract) : null,
+        template: template ? clone(template) : null,
+      })
+    },
+    async payByLink(token, method) {
       const booking = db.bookings.find((b) => b.paymentLinkToken === token)
       if (!booking) throw new Error('Link de pagamento inválido ou expirado.')
-      booking.isPaid = true
+      if (booking.isPaid) return delay({ booking: clone(booking) })
+      // Sem gateway no mock: registra o método e fica "processando" até o
+      // anfitrião confirmar o recebimento (nunca marca como pago aqui).
+      booking.paymentMethod = method === 'PIX' ? 'PIX' : 'CARD'
       booking.manualPaymentType = 'PAYMENT_LINK'
-      return delay(clone(booking))
+      return delay({ booking: clone(booking) })
     },
   },
 
@@ -483,7 +635,50 @@ export const mockApi: Api = {
 
   messages: {
     async conversations(userId) {
-      return delay(db.conversations.filter((c) => c.participantIds.includes(userId)).map(clone))
+      const list = db.conversations
+        .filter((c) => c.participantIds.includes(userId))
+        .map((c) => ({
+          ...clone(c),
+          unreadCount: db.messages.filter(
+            (m) => m.conversationId === c.id && m.senderId !== userId && !m.readAt,
+          ).length,
+        }))
+      return delay(list)
+    },
+    async getOrCreate(userId, otherUserId, spaceId = null) {
+      const existing = db.conversations.find(
+        (c) =>
+          c.participantIds.includes(userId) &&
+          c.participantIds.includes(otherUserId) &&
+          (spaceId ? c.spaceId === spaceId : true),
+      )
+      if (existing) return delay(clone(existing), 120)
+      const conv: Conversation = {
+        id: `conv-${Date.now()}`,
+        participantIds: [userId, otherUserId],
+        spaceId: spaceId ?? null,
+        lastMessageAt: new Date().toISOString(),
+        lastMessagePreview: '',
+        unreadCount: 0,
+      }
+      db.conversations.push(conv)
+      return delay(clone(conv), 120)
+    },
+    async markRead(conversationId, userId) {
+      const now = new Date().toISOString()
+      for (const m of db.messages) {
+        if (m.conversationId === conversationId && m.senderId !== userId && !m.readAt) m.readAt = now
+      }
+      return delay(undefined, 80)
+    },
+    async unreadTotal(userId) {
+      const convIds = db.conversations
+        .filter((c) => c.participantIds.includes(userId))
+        .map((c) => c.id)
+      const total = db.messages.filter(
+        (m) => convIds.includes(m.conversationId) && m.senderId !== userId && !m.readAt,
+      ).length
+      return delay(total, 80)
     },
     async messages(conversationId) {
       return delay(
@@ -533,6 +728,25 @@ export const mockApi: Api = {
       set.add(onMessage)
       messageListeners.set(conversationId, set)
       return () => set.delete(onMessage)
+    },
+  },
+
+  favorites: {
+    async ids(userId) {
+      return delay(db.favorites.filter((f) => f.userId === userId).map((f) => f.spaceId), 80)
+    },
+    async list(userId) {
+      const ids = db.favorites.filter((f) => f.userId === userId).map((f) => f.spaceId)
+      return delay(db.spaces.filter((s) => ids.includes(s.id)).map(clone))
+    },
+    async toggle(userId, spaceId) {
+      const idx = db.favorites.findIndex((f) => f.userId === userId && f.spaceId === spaceId)
+      if (idx >= 0) {
+        db.favorites.splice(idx, 1)
+        return delay(false, 80)
+      }
+      db.favorites.push({ userId, spaceId })
+      return delay(true, 80)
     },
   },
 

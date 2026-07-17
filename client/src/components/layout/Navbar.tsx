@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Logo } from './Logo'
 import { Avatar, Button } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
+import { useUnreadMessages } from '@/hooks/useUnreadMessages'
 import { cn } from '@/utils/cn'
 
 const navLinks = [
@@ -16,6 +17,7 @@ export function Navbar() {
   const { isAuthenticated, isHost, user, logout } = useAuth()
   const navigate = useNavigate()
   const [menuOpen, setMenuOpen] = useState(false)
+  const unread = useUnreadMessages()
 
   return (
     <header className="sticky top-0 z-40 hidden border-b border-line bg-white md:block">
@@ -46,8 +48,13 @@ export function Navbar() {
               <Link to="/buscar" className="rounded-input p-2 text-content-muted hover:bg-surface-alt" aria-label="Buscar">
                 <Search className="h-5 w-5" />
               </Link>
-              <Link to="/mensagens" className="rounded-input p-2 text-content-muted hover:bg-surface-alt" aria-label="Mensagens">
+              <Link to="/mensagens" className="relative rounded-input p-2 text-content-muted hover:bg-surface-alt" aria-label="Mensagens">
                 <MessageCircle className="h-5 w-5" />
+                {unread > 0 && (
+                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-semibold text-white">
+                    {unread > 9 ? '9+' : unread}
+                  </span>
+                )}
               </Link>
               <div className="relative">
                 <button

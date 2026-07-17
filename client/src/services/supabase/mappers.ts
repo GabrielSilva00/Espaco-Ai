@@ -40,8 +40,9 @@ export const toUser = (r: ProfileRow): User => ({
 export const toHostProfile = (r: HostProfileRow): HostProfile => ({
   id: r.id,
   userId: r.user_id,
-  cpfCnpj: r.cpf_cnpj,
-  bankInfo: r.bank_info,
+  cpfCnpj: r.cpf_cnpj ?? '',
+  // A view pública não expõe bank_info — defensivo para não quebrar a UI.
+  bankInfo: r.bank_info ?? { bank: '', agency: '', account: '', personType: 'PF' },
   bio: r.bio,
   responseRate: r.response_rate,
   responseTime: r.response_time,
@@ -57,6 +58,8 @@ export const toHostProfile = (r: HostProfileRow): HostProfile => ({
   companyName: r.company_name ?? null,
   notificationPrefs: r.notification_prefs ?? undefined,
   bookingPrefs: r.booking_prefs ?? undefined,
+  emailVerified: r.email_verified ?? false,
+  phoneVerified: r.phone_verified ?? false,
 })
 
 export const toSpace = (r: SpaceRow): Space => ({
@@ -87,6 +90,8 @@ export const toSpace = (r: SpaceRow): Space => ({
     period: p.period,
     price: Number(p.price),
     weekendMultiplier: Number(p.weekend_multiplier),
+    checkIn: p.check_in ?? null,
+    checkOut: p.check_out ?? null,
   })),
   rules: (r.space_rules ?? []).map((rl) => ({
     id: rl.id,
@@ -102,6 +107,9 @@ export const toSpace = (r: SpaceRow): Space => ({
     stock: a.stock,
   })),
   allowsMultiDay: r.allows_multi_day ?? false,
+  rentalMode: r.rental_mode ?? 'BOTH',
+  maxRentalDays: r.max_rental_days ?? null,
+  customInfra: r.custom_infra ?? [],
   bookingCount: r.booking_count ?? 0,
   viewCount: r.view_count ?? 0,
   createdAt: r.created_at,
@@ -115,6 +123,7 @@ export const toBooking = (r: BookingRow): Booking => ({
   date: r.date,
   endDate: r.end_date ?? null,
   period: r.period,
+  startsPreviousEvening: r.starts_previous_evening ?? false,
   guestsCount: r.guests_count,
   status: r.status,
   breakdown: r.breakdown,

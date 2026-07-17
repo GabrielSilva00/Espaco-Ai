@@ -1,14 +1,34 @@
-import { Link, useParams } from 'react-router-dom'
+import { useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
 import { MessageCircle, Clock, BadgeCheck, ShieldCheck } from 'lucide-react'
 import { Avatar, Badge, Button, Skeleton } from '@/components/ui'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { ReviewCard } from '@/components/cards/ReviewCard'
 import { useAsync } from '@/hooks/useAsync'
+import { useAuth } from '@/hooks/useAuth'
 import { api } from '@/services'
 import { isHostVerified } from '@/utils/hostVerification'
 
 export default function HostPublicProfile() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const { user: me } = useAuth()
+  const [contacting, setContacting] = useState(false)
+
+  const contact = async () => {
+    if (!me) {
+      navigate('/entrar', { state: { from: { pathname: `/anfitriao/${id}` } } })
+      return
+    }
+    setContacting(true)
+    try {
+      // Abre (ou cria) a conversa com o anfitrião e cai direto nela.
+      const conv = await api.messages.getOrCreate(me.id, id)
+      navigate(`/mensagens?conversa=${conv.id}`)
+    } finally {
+      setContacting(false)
+    }
+  }
   const { data, loading } = useAsync(async () => {
     const profile = await api.host.profile(id)
     if (!profile) return null
@@ -56,11 +76,9 @@ export default function HostPublicProfile() {
           <p className="mt-1 text-content-muted">Anfitrião desde {profile.memberSince}</p>
           <p className="mt-2 max-w-2xl text-content-muted">{profile.bio}</p>
         </div>
-        <Link to="/mensagens">
-          <Button>
-            <MessageCircle className="h-4 w-4" /> Entrar em contato
-          </Button>
-        </Link>
+        <Button loading={contacting} onClick={() => void contact()}>
+          <MessageCircle className="h-4 w-4" /> Entrar em contato
+        </Button>
       </div>
 
       <div className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">

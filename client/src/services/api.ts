@@ -85,18 +85,32 @@ export interface SpaceInput {
   status: Space['status']
   allowsMultiDay: boolean
   rentalMode?: 'PERIOD' | 'FULL_DAY' | 'BOTH'
-  checkInTime?: string | null
-  checkOutTime?: string | null
   maxRentalDays?: number | null
   photos: string[]
-  pricing: { period: Space['pricing'][number]['period']; price: number; weekendMultiplier: number }[]
+  pricing: {
+    period: Space['pricing'][number]['period']
+    price: number
+    weekendMultiplier: number
+    checkIn: string | null
+    checkOut: string | null
+  }[]
   rules: { description: string; isAllowed: boolean }[]
   infra: Space['infra']
+  customInfra: string[]
   eventTypes: Space['eventTypes']
   addons: { name: string; pricingType: SpaceAddonInput['pricingType']; price: number; isMandatory: boolean; stock: number | null }[]
 }
 
 type SpaceAddonInput = Space['addons'][number]
+
+/**
+ * Um período ocupado de um dia do espaço (reserva ou bloqueio). Bloqueios e
+ * reservas de dia inteiro ocupam o dia todo (`period: 'FULL_DAY'`).
+ */
+export interface SpaceOccupancy {
+  date: string
+  period: Space['pricing'][number]['period']
+}
 
 export interface SpaceService {
   search(filters: SearchFilters): Promise<Paginated<Space>>
@@ -104,6 +118,8 @@ export interface SpaceService {
   getById(id: string): Promise<Space | null>
   byHost(hostId: string): Promise<Space[]>
   blockedDates(spaceId: string): Promise<string[]>
+  /** Ocupação por dia+período (reservas ativas + bloqueios), sem dados pessoais. */
+  occupancy(spaceId: string): Promise<SpaceOccupancy[]>
   create(input: SpaceInput): Promise<Space>
   update(id: string, input: SpaceInput): Promise<Space>
   /** Faz upload de uma foto e retorna a URL pública. */
@@ -117,6 +133,8 @@ export interface CreateBookingInput {
   /** Data final do intervalo (reservas de múltiplos dias). */
   endDate?: string | null
   period: Booking['period']
+  /** Reserva de dia inteiro iniciando na noite do dia anterior. */
+  startsPreviousEvening?: boolean
   guestsCount: number
   /** Quando true, a reserva nasce PENDING e só é confirmada pelo webhook de pagamento. */
   requiresPayment?: boolean
@@ -130,6 +148,8 @@ export interface CreateManualBookingInput {
   /** Data final do intervalo (aluguéis de múltiplos dias). Ausente = 1 dia. */
   endDate?: string | null
   period: Booking['period']
+  /** Aluguel de dia inteiro iniciando na noite do dia anterior. */
+  startsPreviousEvening?: boolean
   guestsCount: number
   clientName: string
   clientCpf?: string
@@ -149,12 +169,25 @@ export interface BookingService {
   upcomingForHost(hostId: string): Promise<Booking[]>
   /** Todos os aluguéis manuais do anfitrião (inclui passados), para a página de link de pagamento. */
   manualForHost(hostId: string): Promise<Booking[]>
-  /** Gera (ou recupera) um link de pagamento para um aluguel manual. */
-  generatePaymentLink(bookingId: string): Promise<{ token: string; url: string }>
+  /**
+   * Gera (ou recupera) um link de pagamento para um aluguel manual. Também gera
+   * o contrato digital e lança uma transação PENDING ("a receber") no financeiro.
+   */
+  generatePaymentLink(bookingId: string): Promise<{ token: string; url: string; contractId: string | null }>
+  /** Cancela o link de pagamento: invalida o token, cancela a transação pendente e o contrato. */
+  cancelPaymentLink(bookingId: string): Promise<Booking>
+  /** Confirmação do anfitrião de que recebeu o pagamento (fallback sem gateway). */
+  confirmManualPayment(bookingId: string): Promise<Booking>
   /** Busca a reserva associada a um token de link de pagamento (página pública). */
   getByPaymentToken(token: string): Promise<Booking | null>
-  /** Confirma o pagamento feito via link: marca como pago e origem `PAYMENT_LINK`. */
-  payByLink(token: string): Promise<Booking>
+  /** Contrato digital + modelo do anfitrião para a página pública do link (CPF do cliente mascarado). */
+  getPaymentLinkContract(token: string): Promise<{ contract: Contract | null; template: ContractTemplate | null }>
+  /**
+   * Inicia o pagamento do link. Com Mercado Pago configurado retorna a URL do
+   * checkout (`redirectUrl`); sem gateway, marca a reserva como "processando"
+   * (aguardando confirmação do anfitrião). Nunca marca como paga diretamente.
+   */
+  payByLink(token: string, method: 'CARD' | 'PIX'): Promise<{ booking: Booking; redirectUrl?: string }>
 }
 
 export interface ReviewService {
@@ -165,8 +198,23 @@ export interface MessageService {
   conversations(userId: string): Promise<Conversation[]>
   messages(conversationId: string): Promise<Message[]>
   send(conversationId: string, senderId: string, content: string): Promise<Message>
+  /** Busca a conversa entre dois usuários (opcionalmente sobre um espaço) ou cria uma nova. */
+  getOrCreate(userId: string, otherUserId: string, spaceId?: string | null): Promise<Conversation>
+  /** Marca como lidas as mensagens recebidas pelo usuário nesta conversa. */
+  markRead(conversationId: string, userId: string): Promise<void>
+  /** Total de mensagens não lidas do usuário (badge do menu). */
+  unreadTotal(userId: string): Promise<number>
   /** Assina novas mensagens da conversa (realtime). Retorna função de unsubscribe. */
   subscribe(conversationId: string, onMessage: (message: Message) => void): () => void
+}
+
+export interface FavoriteService {
+  /** IDs dos espaços favoritados pelo usuário. */
+  ids(userId: string): Promise<string[]>
+  /** Espaços favoritados (para a aba Favoritos do perfil). */
+  list(userId: string): Promise<Space[]>
+  /** Alterna favorito; retorna true se ficou favoritado. */
+  toggle(userId: string, spaceId: string): Promise<boolean>
 }
 
 export interface ContractService {
@@ -244,6 +292,7 @@ export interface Api {
   bookings: BookingService
   reviews: ReviewService
   messages: MessageService
+  favorites: FavoriteService
   contracts: ContractService
   host: HostService
   settings: SettingsService

@@ -10,7 +10,9 @@ import { CANCELLATION_POLICY_LABELS } from '@/utils/constants'
 import { formatBRL } from '@/utils/format'
 
 const newTemplate = (hostId: string): ContractTemplate => ({
-  id: `ctpl-${Date.now()}`,
+  // uuid: a coluna id no Postgres é do tipo uuid — id "ctpl-<timestamp>" era
+  // rejeitado pelo banco e o salvamento falhava silenciosamente.
+  id: crypto.randomUUID(),
   hostId,
   name: 'Novo modelo',
   cancellationPolicy: 'MODERATE',
@@ -131,15 +133,19 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
   const [t, setT] = useState<ContractTemplate>(template)
   const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState<string | null>(null)
 
   const update = (patch: Partial<ContractTemplate>) => setT({ ...t, ...patch })
 
   const save = async () => {
     setSaving(true)
+    setSaveError(null)
     try {
       await api.contracts.saveTemplate(t)
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
+    } catch (e) {
+      setSaveError(e instanceof Error ? e.message : 'Não foi possível salvar o modelo.')
     } finally {
       setSaving(false)
     }
@@ -191,6 +197,9 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
             </Button>
             {saved && <span className="text-sm text-success">Modelo salvo!</span>}
           </div>
+          {saveError && (
+            <p className="rounded-input bg-error/10 px-3 py-2 text-sm text-error">{saveError}</p>
+          )}
         </div>
 
         {/* Preview ao vivo */}
@@ -208,6 +217,11 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
 
             <PreviewClause n="3" title="Horários">
               Entrada às {t.checkInTime}, saída até {t.checkOutTime}. Tolerância de {t.toleranceMinutes} minutos.
+              <span className="mt-1 block text-xs italic">
+                No contrato final, a entrada e a saída seguem os horários do período/dia reservado
+                (definidos na Precificação do espaço); estes valores são usados apenas quando o
+                período não tem horário próprio.
+              </span>
             </PreviewClause>
             <PreviewClause n="5" title="Da Caução">
               Caução de <strong>{formatBRL(t.depositAmount)}</strong>, liberada em até{' '}

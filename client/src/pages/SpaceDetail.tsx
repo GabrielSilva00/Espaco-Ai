@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Pagination } from 'swiper/modules'
 import { Check, ChevronRight, Grid3x3, MapPin, MessageCircle, Share2, X } from 'lucide-react'
@@ -8,51 +8,77 @@ import { Calendar } from '@/components/shared/Calendar'
 import { PriceCalculator } from '@/components/shared/PriceCalculator'
 import { GalleryLightbox } from '@/components/shared/GalleryLightbox'
 import { LucideIcon } from '@/components/shared/LucideIcon'
+import { FavoriteButton } from '@/components/shared/FavoriteButton'
 import { ReviewCard } from '@/components/cards/ReviewCard'
 import { Avatar, Badge, Button, RatingStars, Skeleton } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
+import { useAuth } from '@/hooks/useAuth'
 import { api } from '@/services'
 import {
   EVENT_TYPE_LABELS,
   INFRA_ICONS,
   INFRA_LABELS,
+  PERIOD_LABELS,
 } from '@/utils/constants'
 import { formatBRLShort } from '@/utils/format'
-import { startingPrice } from '@/utils/pricing'
+import { availablePeriods, periodsConflict, startingPrice } from '@/utils/pricing'
 import { isHostVerified } from '@/utils/hostVerification'
-import type { EventType } from '@/types'
+import type { EventType, SpacePeriod } from '@/types'
 import 'swiper/css'
 import 'swiper/css/pagination'
 
 export default function SpaceDetail() {
   const { id = '' } = useParams()
+  const navigate = useNavigate()
+  const { user } = useAuth()
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [endDate, setEndDate] = useState<string | null>(null)
+  const [selPeriod, setSelPeriod] = useState<SpacePeriod | null>(null)
   const [lightboxOpen, setLightboxOpen] = useState(false)
   const [reviewLimit, setReviewLimit] = useState(4)
   const [shareOpen, setShareOpen] = useState(false)
   const [shareCopied, setShareCopied] = useState(false)
+  const [contacting, setContacting] = useState(false)
 
   const { data, loading } = useAsync(
     async () => {
       const space = await api.spaces.getById(id)
       if (!space) return null
-      const [reviews, blocked, host] = await Promise.all([
+      const [reviews, occupancy, host] = await Promise.all([
         api.reviews.bySpace(id),
-        api.spaces.blockedDates(id),
+        api.spaces.occupancy(id),
         api.host.profile(space.hostId),
       ])
-      const hostUser = host
-      return { space, reviews, blocked, host: hostUser }
+      return { space, reviews, occupancy, host }
     },
     [id],
   )
 
+  // Um dia só fica "ocupado" se conflitar com o período que o cliente escolheu
+  // (dia com a manhã tomada continua reservável à noite, por exemplo).
   const dayStates = useMemo<Record<string, DayState>>(() => {
     const map: Record<string, DayState> = {}
-    data?.blocked.forEach((iso) => (map[iso] = 'blocked'))
+    if (!data) return map
+    const period = selPeriod ?? availablePeriods(data.space)[0]?.period ?? 'FULL_DAY'
+    for (const o of data.occupancy) {
+      if (periodsConflict(o.period, period)) map[o.date] = 'blocked'
+    }
     return map
-  }, [data])
+  }, [data, selPeriod])
+
+  const contactHost = async (hostId: string, spaceId: string) => {
+    if (!user) {
+      navigate('/entrar', { state: { from: { pathname: `/espaco/${spaceId}` } } })
+      return
+    }
+    setContacting(true)
+    try {
+      const conv = await api.messages.getOrCreate(user.id, hostId, spaceId)
+      navigate(`/mensagens?conversa=${conv.id}`)
+    } finally {
+      setContacting(false)
+    }
+  }
 
   if (loading) return <DetailSkeleton />
   if (!data?.space) {
@@ -67,9 +93,13 @@ export default function SpaceDetail() {
   }
 
   const { space, reviews, host } = data
-  const notAccepted = (Object.keys(EVENT_TYPE_LABELS) as EventType[]).filter(
-    (t) => !space.eventTypes.includes(t),
-  )
+  const acceptsAny = space.eventTypes.includes('ANY')
+  const notAccepted = acceptsAny
+    ? []
+    : (Object.keys(EVENT_TYPE_LABELS) as EventType[]).filter(
+        (t) => t !== 'ANY' && !space.eventTypes.includes(t),
+      )
+  const offeredPeriods = availablePeriods(space)
 
   return (
     <div className="container-page pb-28 pt-4 md:pb-12">
@@ -121,7 +151,8 @@ export default function SpaceDetail() {
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
             <h1 className="text-2xl sm:text-3xl">{space.name}</h1>
-            <div className="relative flex-shrink-0">
+            <div className="relative flex flex-shrink-0 items-center gap-1">
+              <FavoriteButton spaceId={space.id} variant="button" />
               <Button
                 variant="ghost"
                 size="sm"
@@ -249,11 +280,11 @@ export default function SpaceDetail() {
                   }
                   {host.eventCount} eventos · {host.responseRate}% de resposta · {host.responseTime}
                 </p>
-                {(space.checkInTime || space.checkOutTime) && (
+                {offeredPeriods.length > 0 && (
                   <p className="mt-1 text-xs text-content-muted">
-                    {space.checkInTime && `Check-in: ${space.checkInTime}`}
-                    {space.checkInTime && space.checkOutTime && ' · '}
-                    {space.checkOutTime && `Check-out: ${space.checkOutTime}`}
+                    {offeredPeriods
+                      .map((p) => `${PERIOD_LABELS[p.period]}: ${p.checkIn ?? '—'}–${p.checkOut ?? '—'}`)
+                      .join(' · ')}
                   </p>
                 )}
               </div>
@@ -261,11 +292,14 @@ export default function SpaceDetail() {
                 <Link to={`/anfitriao/${host.userId}`} className="hidden sm:block">
                   <Button variant="secondary" size="sm">Ver perfil</Button>
                 </Link>
-                <Link to="/mensagens">
-                  <Button variant="ghost" size="sm">
-                    <MessageCircle className="h-4 w-4" /> <span className="hidden sm:inline">Mensagem</span>
-                  </Button>
-                </Link>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  loading={contacting}
+                  onClick={() => void contactHost(host.userId, space.id)}
+                >
+                  <MessageCircle className="h-4 w-4" /> <span className="hidden sm:inline">Mensagem</span>
+                </Button>
               </div>
             </div>
           )}
@@ -319,16 +353,28 @@ export default function SpaceDetail() {
                   <span className="text-sm">{INFRA_LABELS[type]}</span>
                 </div>
               ))}
+              {(space.customInfra ?? []).map((item) => (
+                <div key={item} className="flex items-center gap-2 text-content">
+                  <LucideIcon name="Sparkles" className="h-5 w-5 text-accent" />
+                  <span className="text-sm">{item}</span>
+                </div>
+              ))}
             </div>
           </Section>
 
           <Section title="Eventos aceitos">
             <div className="flex flex-wrap gap-2">
-              {space.eventTypes.map((t) => (
-                <Badge key={t} tone="success">
-                  <Check className="h-3 w-3" /> {EVENT_TYPE_LABELS[t]}
+              {acceptsAny ? (
+                <Badge tone="success">
+                  <Check className="h-3 w-3" /> Qualquer tipo de evento
                 </Badge>
-              ))}
+              ) : (
+                space.eventTypes.map((t) => (
+                  <Badge key={t} tone="success">
+                    <Check className="h-3 w-3" /> {EVENT_TYPE_LABELS[t]}
+                  </Badge>
+                ))
+              )}
               {notAccepted.map((t) => (
                 <Badge key={t} tone="error">
                   <X className="h-3 w-3" /> {EVENT_TYPE_LABELS[t]}
@@ -389,6 +435,8 @@ export default function SpaceDetail() {
               space={space}
               date={selectedDate}
               endDate={endDate}
+              occupancy={data.occupancy}
+              onPeriodChange={setSelPeriod}
               onRequestDate={() =>
                 document.querySelector('#reservar')?.scrollIntoView({ behavior: 'smooth' })
               }

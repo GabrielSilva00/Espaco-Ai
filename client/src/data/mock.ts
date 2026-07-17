@@ -129,10 +129,10 @@ const photos = (ids: string[]) =>
   ids.map((id, i) => ({ id: `${id}-${i}`, url: u(id), order: i, isCover: i === 0 }))
 
 const fullPricing = (morning: number, afternoon: number, evening: number, fullDay: number) => [
-  { period: 'MORNING' as const, price: morning, weekendMultiplier: 1.2 },
-  { period: 'AFTERNOON' as const, price: afternoon, weekendMultiplier: 1.2 },
-  { period: 'EVENING' as const, price: evening, weekendMultiplier: 1.2 },
-  { period: 'FULL_DAY' as const, price: fullDay, weekendMultiplier: 1.2 },
+  { period: 'MORNING' as const, price: morning, weekendMultiplier: 1.2, checkIn: '08:00', checkOut: '12:00' },
+  { period: 'AFTERNOON' as const, price: afternoon, weekendMultiplier: 1.2, checkIn: '12:00', checkOut: '18:00' },
+  { period: 'EVENING' as const, price: evening, weekendMultiplier: 1.2, checkIn: '18:00', checkOut: '02:00' },
+  { period: 'FULL_DAY' as const, price: fullDay, weekendMultiplier: 1.2, checkIn: '08:00', checkOut: '02:00' },
 ]
 
 const commonRules = (extra: { description: string; isAllowed: boolean }[] = []) => [
@@ -167,7 +167,7 @@ export const spaces: Space[] = [
     pricing: fullPricing(3200, 4500, 6800, 12000),
     rules: commonRules(),
     infra: ['POOL', 'BBQ', 'KITCHEN', 'STAGE', 'PARKING', 'WIFI', 'ACCESSIBILITY', 'AIR_CONDITIONING'],
-    eventTypes: ['WEDDING', 'CORPORATE', 'GRADUATION', 'BIRTHDAY', 'QUINCEANERA', 'SHOW'],
+    eventTypes: ['WEDDING', 'CORPORATE', 'GRADUATION', 'BIRTHDAY', 'SHOW'],
     addons: [
       { id: 'a1', name: 'Equipe de limpeza pós-evento', pricingType: 'FLAT', price: 600, isMandatory: false, stock: null },
       { id: 'a2', name: 'DJ e som profissional', pricingType: 'FLAT', price: 1800, isMandatory: false, stock: null },
@@ -201,7 +201,8 @@ export const spaces: Space[] = [
     pricing: fullPricing(1800, 2400, 3200, 5500),
     rules: commonRules([{ description: 'Pernoite mediante acordo', isAllowed: true }]),
     infra: ['POOL', 'BBQ', 'KITCHEN', 'PARKING', 'WIFI'],
-    eventTypes: ['BIRTHDAY', 'PARTY', 'BABY_SHOWER', 'WEDDING'],
+    customInfra: ['Espaço kids', 'Campo de futebol'],
+    eventTypes: ['BIRTHDAY', 'PARTY', 'WEDDING'],
     addons: [
       { id: 'a1', name: 'Churrasqueiro', pricingType: 'FLAT', price: 450, isMandatory: false, stock: null },
       { id: 'a2', name: 'Aluguel de mesas e cadeiras', pricingType: 'PER_GUEST', price: 12, isMandatory: false, stock: null },
@@ -266,7 +267,7 @@ export const spaces: Space[] = [
     pricing: fullPricing(900, 1300, 1800, 3200),
     rules: commonRules([{ description: 'Capacidade máxima rigorosa', isAllowed: true }]),
     infra: ['KITCHEN', 'WIFI', 'ACOUSTIC', 'AIR_CONDITIONING'],
-    eventTypes: ['PHOTOSHOOT', 'WORKSHOP', 'CORPORATE', 'BIRTHDAY', 'SHOW'],
+    eventTypes: ['ANY'],
     addons: [
       { id: 'a1', name: 'Kit iluminação fotográfica', pricingType: 'FLAT', price: 400, isMandatory: false, stock: null },
       { id: 'a2', name: 'Coffee break (por pessoa)', pricingType: 'PER_GUEST', price: 35, isMandatory: false, stock: null },
@@ -298,7 +299,7 @@ export const spaces: Space[] = [
     pricing: fullPricing(2500, 3500, 5000, 9000),
     rules: commonRules([{ description: 'Respeitar silêncio após 22h (área residencial)', isAllowed: true }]),
     infra: ['POOL', 'BBQ', 'KITCHEN', 'WIFI', 'PARKING'],
-    eventTypes: ['WEDDING', 'BIRTHDAY', 'PARTY', 'PHOTOSHOOT'],
+    eventTypes: ['WEDDING', 'BIRTHDAY', 'PARTY'],
     addons: [
       { id: 'a1', name: 'Estrutura de tenda para praia', pricingType: 'FLAT', price: 2200, isMandatory: false, stock: null },
     ],
@@ -552,4 +553,12 @@ export const blockedDates: BlockedDate[] = [
   { id: 'bd-3', spaceId: 'sp-1', date: '2026-07-18' },
   { id: 'bd-4', spaceId: 'sp-1', date: '2026-07-25' },
   { id: 'bd-5', spaceId: 'sp-3', date: '2026-09-20' },
+]
+
+// ----------------------------------------------------------------------------
+// Favoritos
+// ----------------------------------------------------------------------------
+
+export const favorites: { userId: string; spaceId: string }[] = [
+  { userId: 'user-1', spaceId: 'sp-2' },
 ]

@@ -1,6 +1,7 @@
 import type { Booking, Contract, ContractTemplate, Space } from '@/types'
 import { CANCELLATION_POLICY_LABELS, EVENT_TYPE_LABELS, PERIOD_HOURS, PERIOD_LABELS } from '@/utils/constants'
 import { formatBRL, formatLongDate } from '@/utils/format'
+import { previousDay } from '@/utils/pricing'
 
 interface ContractDocumentProps {
   contract: Contract
@@ -27,6 +28,14 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
   const hostDoc = contract.hostDoc ?? '—'
   const clientName = contract.clientName ?? 'Locatário'
   const clientDoc = contract.clientDoc ?? '—'
+  // Horários do período reservado (fallback: template/horários padrão do período)
+  const periodPricing = space.pricing.find((p) => p.period === booking.period)
+  const eveningPricing = space.pricing.find((p) => p.period === 'EVENING')
+  const startsPrevEvening = booking.startsPreviousEvening ?? false
+  const checkIn = startsPrevEvening
+    ? `${eveningPricing?.checkIn ?? '18:00'} do dia anterior (${formatLongDate(previousDay(booking.date))})`
+    : periodPricing?.checkIn ?? t.checkInTime
+  const checkOut = periodPricing?.checkOut ?? t.checkOutTime
   return (
     <article className="contract-doc mx-auto max-w-3xl bg-white p-8 font-sans text-sm leading-relaxed text-content sm:p-12">
       <header className="border-b border-line pb-6 text-center">
@@ -66,9 +75,16 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
               O evento ocorrerá em <strong>{formatLongDate(booking.date)}</strong>
             </>
           )}
-          , no período <strong>{PERIOD_LABELS[booking.period]}</strong> ({PERIOD_HOURS[booking.period]}), com{' '}
-          {booking.guestsCount} convidados previstos. Tolerância de {t.toleranceMinutes}{' '}
-          minutos. Horário de entrada às {t.checkInTime} e saída até {t.checkOutTime}.
+          , no período{' '}
+          <strong>
+            {PERIOD_LABELS[booking.period]}
+            {startsPrevEvening ? ' com início na noite do dia anterior' : ''}
+          </strong>{' '}
+          ({periodPricing?.checkIn && periodPricing?.checkOut
+            ? `${periodPricing.checkIn}–${periodPricing.checkOut}`
+            : PERIOD_HOURS[booking.period]}
+          ), com {booking.guestsCount} convidados previstos. Tolerância de {t.toleranceMinutes}{' '}
+          minutos. Horário de entrada às {checkIn} e saída até {checkOut}.
         </p>
       </Clause>
 
@@ -76,6 +92,12 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         <table className="mt-2 w-full border-collapse text-sm">
           <tbody>
             <Row label={`Locação (${PERIOD_LABELS[booking.period]})`} value={formatBRL(b.base)} />
+            {(b.previousEveningBase ?? 0) > 0 && (
+              <Row
+                label={`Noite anterior (${formatLongDate(previousDay(booking.date))})`}
+                value={formatBRL(b.previousEveningBase ?? 0)}
+              />
+            )}
             {b.weekendAdjustment > 0 && <Row label="Acréscimo de fim de semana" value={formatBRL(b.weekendAdjustment)} />}
             <Row label="Taxa de limpeza" value={formatBRL(b.cleaningFee)} />
             <Row label="Taxa de serviço EspaçoAI" value={formatBRL(b.serviceFee)} />

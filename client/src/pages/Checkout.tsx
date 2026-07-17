@@ -7,7 +7,7 @@ import { ContractDocument } from '@/components/shared/ContractDocument'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { useBookingStore } from '@/stores/bookingStore'
-import { computeRangeBreakdown, datesInRange } from '@/utils/pricing'
+import { computeRangeBreakdown, datesInRange, previousDay } from '@/utils/pricing'
 import { formatBRL, formatLongDate, maskCEP } from '@/utils/format'
 import { EVENT_TYPE_LABELS, PERIOD_LABELS } from '@/utils/constants'
 import { api } from '@/services'
@@ -49,12 +49,19 @@ export default function Checkout() {
     period: draft.period,
     date: draft.date,
     endDate: draft.endDate,
+    startsPreviousEvening: draft.startsPreviousEvening,
   })
   const dayCount = datesInRange(draft.date, draft.endDate).length
   const dateLabel =
     draft.endDate && draft.endDate !== draft.date
       ? `${formatLongDate(draft.date)} → ${formatLongDate(draft.endDate)}`
       : formatLongDate(draft.date)
+  const selectedPricing = space.pricing.find((p) => p.period === draft.period)
+  const eveningPricing = space.pricing.find((p) => p.period === 'EVENING')
+  const checkInLabel = draft.startsPreviousEvening
+    ? `${eveningPricing?.checkIn ?? '18:00'} de ${formatLongDate(previousDay(draft.date))}`
+    : selectedPricing?.checkIn ?? null
+  const checkOutLabel = selectedPricing?.checkOut ?? null
 
   // Contrato de pré-visualização (não persistido) montado a partir do rascunho.
   const previewBooking: Booking = {
@@ -65,6 +72,7 @@ export default function Checkout() {
     date: draft.date,
     endDate: draft.endDate ?? null,
     period: draft.period,
+    startsPreviousEvening: draft.startsPreviousEvening ?? false,
     guestsCount: draft.guestsCount,
     status: 'PENDING',
     breakdown,
@@ -105,6 +113,7 @@ export default function Checkout() {
         date: draft.date,
         endDate: draft.endDate,
         period: draft.period,
+        startsPreviousEvening: draft.startsPreviousEvening,
         guestsCount: draft.guestsCount,
         // Com Mercado Pago, a reserva nasce PENDING e o webhook confirma após o pagamento.
         requiresPayment: isMercadoPagoConfigured(),
@@ -226,11 +235,27 @@ export default function Checkout() {
                 <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
                   <SummaryRow label="Evento" value={EVENT_TYPE_LABELS[draft.eventType]} />
                   <SummaryRow label="Data" value={dateLabel} />
-                  <SummaryRow label="Período" value={PERIOD_LABELS[draft.period]} />
+                  <SummaryRow
+                    label="Período"
+                    value={
+                      draft.startsPreviousEvening
+                        ? `${PERIOD_LABELS[draft.period]} + noite anterior`
+                        : PERIOD_LABELS[draft.period]
+                    }
+                  />
+                  {checkInLabel && <SummaryRow label="Check-in" value={checkInLabel} />}
+                  {checkOutLabel && <SummaryRow label="Check-out" value={checkOutLabel} />}
                   <SummaryRow label="Convidados" value={String(draft.guestsCount)} />
                 </dl>
                 <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
                   <SummaryRow label={dayCount > 1 ? `Locação (${dayCount} dias)` : 'Locação'} value={formatBRL(breakdown.base)} muted />
+                  {(breakdown.previousEveningBase ?? 0) > 0 && (
+                    <SummaryRow
+                      label={`Noite anterior (${formatLongDate(previousDay(draft.date))})`}
+                      value={formatBRL(breakdown.previousEveningBase ?? 0)}
+                      muted
+                    />
+                  )}
                   {breakdown.weekendAdjustment > 0 && (
                     <SummaryRow label="Fim de semana" value={formatBRL(breakdown.weekendAdjustment)} muted />
                   )}

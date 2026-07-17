@@ -2,10 +2,17 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlertTriangle } from 'lucide-react'
 import type { EventType, Space, SpacePeriod } from '@/types'
-import { Button, Select } from '@/components/ui'
+import type { SpaceOccupancy } from '@/services/api'
+import { Button, Checkbox, Select } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useBookingStore } from '@/stores/bookingStore'
-import { computeRangeBreakdown, datesInRange } from '@/utils/pricing'
+import {
+  availablePeriods,
+  computeRangeBreakdown,
+  datesInRange,
+  periodsConflict,
+  previousDay,
+} from '@/utils/pricing'
 import { formatBRL, formatLongDate } from '@/utils/format'
 import { EVENT_TYPE_LABELS, PERIOD_HOURS, PERIOD_LABELS } from '@/utils/constants'
 
@@ -13,28 +20,55 @@ interface PriceCalculatorProps {
   space: Space
   date: string | null
   endDate?: string | null
+  /** Ocupação por dia+período (para validar a véspera do combo noite anterior). */
+  occupancy?: SpaceOccupancy[]
   onRequestDate?: () => void
+  /** Notifica o pai quando o período muda (colore o calendário por período). */
+  onPeriodChange?: (period: SpacePeriod) => void
 }
 
-export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCalculatorProps) {
+const ALL_EVENT_TYPES = Object.keys(EVENT_TYPE_LABELS) as EventType[]
+
+export function PriceCalculator({
+  space,
+  date,
+  endDate,
+  occupancy,
+  onRequestDate,
+  onPeriodChange,
+}: PriceCalculatorProps) {
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
   const setDraft = useBookingStore((s) => s.setDraft)
 
-  const rentalMode = space.rentalMode ?? 'BOTH'
-  const periods = space.pricing.filter((p) => {
-    if (p.period === 'HOURLY') return false
-    if (rentalMode === 'FULL_DAY') return p.period === 'FULL_DAY'
-    if (rentalMode === 'PERIOD') return p.period !== 'FULL_DAY'
-    return true // BOTH
-  })
+  // Só períodos com valor preenchido e compatíveis com o modo de aluguel
+  const periods = availablePeriods(space)
   const [period, setPeriod] = useState<SpacePeriod>(periods[0]?.period ?? 'EVENING')
-  const [eventType, setEventType] = useState<EventType>(space.eventTypes[0])
+  // Espaço "Qualquer" aceita todos os tipos de evento
+  const eventOptions = space.eventTypes.includes('ANY')
+    ? ALL_EVENT_TYPES.filter((t) => t !== 'ANY')
+    : space.eventTypes
+  const [eventType, setEventType] = useState<EventType>(eventOptions[0])
   const [guests, setGuests] = useState<number | ''>('')
+  const [prevEvening, setPrevEvening] = useState(false)
+
+  const selected = periods.find((p) => p.period === period)
+  const evening = space.pricing.find((p) => p.period === 'EVENING' && p.price > 0)
+  const fullDay = space.pricing.find((p) => p.period === 'FULL_DAY')
+
+  // A véspera precisa estar livre no período Noite para oferecer o combo
+  const prevEveningFree = useMemo(() => {
+    if (!date || !evening) return false
+    const prev = previousDay(date)
+    return !(occupancy ?? []).some((o) => o.date === prev && periodsConflict(o.period, 'EVENING'))
+  }, [date, evening, occupancy])
+
+  const offerPrevEvening = period === 'FULL_DAY' && !!evening && !!date
+  const startsPreviousEvening = offerPrevEvening && prevEvening && prevEveningFree
 
   const breakdown = useMemo(
-    () => computeRangeBreakdown({ space, period, date, endDate }),
-    [space, period, date, endDate],
+    () => computeRangeBreakdown({ space, period, date, endDate, startsPreviousEvening }),
+    [space, period, date, endDate, startsPreviousEvening],
   )
   const dayCount = date ? datesInRange(date, endDate).length : 0
 
@@ -46,13 +80,23 @@ export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCa
       if (!date) onRequestDate?.()
       return
     }
-    setDraft({ space, eventType, date, endDate, period, guestsCount: guests as number })
+    setDraft({
+      space,
+      eventType,
+      date,
+      endDate,
+      period,
+      startsPreviousEvening,
+      guestsCount: guests as number,
+    })
     navigate(isAuthenticated ? '/checkout' : '/entrar', {
       state: isAuthenticated ? undefined : { from: { pathname: '/checkout' } },
     })
   }
 
-  const periodPrice = periods.find((p) => p.period === period)?.price ?? 0
+  const periodPrice = selected?.price ?? 0
+  const timesOf = (p?: { checkIn: string | null; checkOut: string | null; period: SpacePeriod }) =>
+    p?.checkIn && p?.checkOut ? `${p.checkIn}–${p.checkOut}` : p ? PERIOD_HOURS[p.period] : ''
 
   return (
     <div className="rounded-card border border-line bg-white p-5">
@@ -64,7 +108,7 @@ export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCa
       <div className="mt-4 space-y-3">
         <Select
           label="Tipo de evento"
-          options={space.eventTypes.map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }))}
+          options={eventOptions.map((t) => ({ value: t, label: EVENT_TYPE_LABELS[t] }))}
           value={eventType}
           onChange={(e) => setEventType(e.target.value as EventType)}
         />
@@ -72,10 +116,15 @@ export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCa
           label="Período"
           options={periods.map((p) => ({
             value: p.period,
-            label: `${PERIOD_LABELS[p.period]} (${PERIOD_HOURS[p.period]})`,
+            label: `${PERIOD_LABELS[p.period]} (${timesOf(p)})`,
           }))}
           value={period}
-          onChange={(e) => setPeriod(e.target.value as SpacePeriod)}
+          onChange={(e) => {
+            const next = e.target.value as SpacePeriod
+            setPeriod(next)
+            setPrevEvening(false)
+            onPeriodChange?.(next)
+          }}
         />
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-content">Data</span>
@@ -95,6 +144,27 @@ export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCa
             )}
           </button>
         </div>
+
+        {offerPrevEvening && (
+          <div className="rounded-input border border-line p-3">
+            <Checkbox
+              checked={prevEvening && prevEveningFree}
+              disabled={!prevEveningFree}
+              onChange={(e) => setPrevEvening(e.target.checked)}
+              label={
+                <span>
+                  <span className="font-medium">Iniciar na noite anterior</span>
+                  <span className="mt-0.5 block text-xs text-content-muted">
+                    {prevEveningFree
+                      ? `Soma a Noite de ${formatLongDate(previousDay(date))} (${formatBRL(evening?.price ?? 0)}): check-in às ${evening?.checkIn ?? '18:00'} da véspera e check-out às ${fullDay?.checkOut ?? '—'} do último dia.`
+                      : 'A noite anterior a esta data não está disponível.'}
+                  </span>
+                </span>
+              }
+            />
+          </div>
+        )}
+
         <div className="flex flex-col gap-1.5">
           <span className="text-sm font-medium text-content">Convidados</span>
           <input
@@ -125,6 +195,12 @@ export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCa
           label={dayCount > 1 ? `${PERIOD_LABELS[period]} × ${dayCount} dias` : PERIOD_LABELS[period]}
           value={formatBRL(breakdown.base)}
         />
+        {(breakdown.previousEveningBase ?? 0) > 0 && date && (
+          <Row
+            label={`Noite anterior (${formatLongDate(previousDay(date))})`}
+            value={formatBRL(breakdown.previousEveningBase ?? 0)}
+          />
+        )}
         {breakdown.weekendAdjustment > 0 && (
           <Row label="Acréscimo de fim de semana" value={formatBRL(breakdown.weekendAdjustment)} />
         )}
@@ -139,25 +215,26 @@ export function PriceCalculator({ space, date, endDate, onRequestDate }: PriceCa
         </p>
       </div>
 
-      {/* Info de check-in/out para múltiplos dias */}
-      {dayCount > 1 && (space.checkInTime || space.checkOutTime) && (
+      {/* Horários do aluguel (por período; considera a noite anterior) */}
+      {date && selected && (
         <div className="mt-3 rounded-input bg-surface-alt p-3 text-xs text-content-muted">
-          <p className="font-medium text-content text-sm mb-1">Horários do seu aluguel</p>
-          {space.checkInTime && (
-            <p>Entrada no primeiro dia ({date ? formatLongDate(date) : '—'}): <span className="font-medium text-content">{space.checkInTime}</span></p>
+          <p className="mb-1 text-sm font-medium text-content">Horários do seu aluguel</p>
+          {startsPreviousEvening ? (
+            <p>
+              Check-in: <span className="font-medium text-content">{evening?.checkIn ?? '18:00'}</span> de{' '}
+              {formatLongDate(previousDay(date))} (noite anterior)
+            </p>
+          ) : (
+            <p>
+              Check-in: <span className="font-medium text-content">{selected.checkIn ?? '—'}</span>
+              {dayCount > 1 ? ` no primeiro dia (${formatLongDate(date)})` : ''}
+            </p>
           )}
-          {space.checkOutTime && endDate && (
-            <p>Saída no último dia ({formatLongDate(endDate)}): <span className="font-medium text-content">{space.checkOutTime}</span></p>
-          )}
-          <p className="mt-1 italic">Dias intermediários: uso integral do espaço.</p>
-        </div>
-      )}
-
-      {/* Info de check-in/out para dia único */}
-      {dayCount === 1 && (space.checkInTime || space.checkOutTime) && (
-        <div className="mt-3 flex gap-3 text-xs text-content-muted">
-          {space.checkInTime && <span>Check-in: <span className="font-medium text-content">{space.checkInTime}</span></span>}
-          {space.checkOutTime && <span>Check-out: <span className="font-medium text-content">{space.checkOutTime}</span></span>}
+          <p>
+            Check-out: <span className="font-medium text-content">{selected.checkOut ?? '—'}</span>
+            {dayCount > 1 && endDate ? ` no último dia (${formatLongDate(endDate)})` : ''}
+          </p>
+          {dayCount > 1 && <p className="mt-1 italic">Dias intermediários: uso integral do espaço.</p>}
         </div>
       )}
 

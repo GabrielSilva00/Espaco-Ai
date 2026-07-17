@@ -59,11 +59,11 @@ on conflict (id) do nothing;
 insert into public.spaces (id, host_id, name, description, address, city, state, lat, lng, capacity_standing, capacity_seated, parking_spots, cleaning_fee, deposit_amount, status, rating, review_count, infra, event_types)
 select s.id::uuid, (select id from auth.users where email='roberto.lima@email.com'), s.name, s.description, s.address, s.city, s.state, s.lat, s.lng, s.cap, s.seated, s.parking, s.cleaning, s.deposit, 'ACTIVE', s.rating, s.reviews, s.infra::text[], s.events::text[]
 from (values
-  ('aaaa0001-0000-0000-0000-000000000001','Villa Jardim Imperial','Salão sofisticado em meio a jardins arborizados em Alphaville.','Alameda das Flores, 1200','Barueri','SP',-23.4951,-46.8492,300,220,80,350,500,4.9,64,'{POOL,BBQ,KITCHEN,STAGE,PARKING,WIFI,ACCESSIBILITY,AIR_CONDITIONING}','{WEDDING,CORPORATE,GRADUATION,BIRTHDAY,QUINCEANERA,SHOW}'),
-  ('aaaa0002-0000-0000-0000-000000000002','Chácara Recanto Verde','Chácara aconchegante cercada por natureza em Cotia.','Estrada do Capuava, 4500','Cotia','SP',-23.6039,-46.9189,150,100,40,250,400,4.8,41,'{POOL,BBQ,KITCHEN,PARKING,WIFI}','{BIRTHDAY,PARTY,BABY_SHOWER,WEDDING}'),
+  ('aaaa0001-0000-0000-0000-000000000001','Villa Jardim Imperial','Salão sofisticado em meio a jardins arborizados em Alphaville.','Alameda das Flores, 1200','Barueri','SP',-23.4951,-46.8492,300,220,80,350,500,4.9,64,'{POOL,BBQ,KITCHEN,STAGE,PARKING,WIFI,ACCESSIBILITY,AIR_CONDITIONING}','{WEDDING,CORPORATE,GRADUATION,BIRTHDAY,SHOW}'),
+  ('aaaa0002-0000-0000-0000-000000000002','Chácara Recanto Verde','Chácara aconchegante cercada por natureza em Cotia.','Estrada do Capuava, 4500','Cotia','SP',-23.6039,-46.9189,150,100,40,250,400,4.8,41,'{POOL,BBQ,KITCHEN,PARKING,WIFI}','{BIRTHDAY,PARTY,WEDDING}'),
   ('aaaa0003-0000-0000-0000-000000000003','Fazenda Santa Helena','Fazenda histórica em Itu com capela e lago.','Rodovia Itu-Salto, km 12','Itu','SP',-23.2641,-47.2992,400,300,120,500,800,5.0,28,'{KITCHEN,STAGE,PARKING,WIFI,ACCESSIBILITY,GENERATOR}','{WEDDING,CORPORATE,GRADUATION}'),
-  ('aaaa0004-0000-0000-0000-000000000004','Loft Industrial Vila Madalena','Loft de estética industrial no coração da Vila Madalena.','Rua Harmonia, 567','São Paulo','SP',-23.5546,-46.6916,80,50,10,200,300,4.7,53,'{KITCHEN,WIFI,ACOUSTIC,AIR_CONDITIONING}','{PHOTOSHOOT,WORKSHOP,CORPORATE,BIRTHDAY,SHOW}'),
-  ('aaaa0005-0000-0000-0000-000000000005','Casa Beira-Mar Camburi','Casa de frente para o mar em São Sebastião.','Rua da Praia, 88','São Sebastião','SP',-23.7806,-45.6489,120,80,25,400,600,4.9,37,'{POOL,BBQ,KITCHEN,WIFI,PARKING}','{WEDDING,BIRTHDAY,PARTY,PHOTOSHOOT}'),
+  ('aaaa0004-0000-0000-0000-000000000004','Loft Industrial Vila Madalena','Loft de estética industrial no coração da Vila Madalena.','Rua Harmonia, 567','São Paulo','SP',-23.5546,-46.6916,80,50,10,200,300,4.7,53,'{KITCHEN,WIFI,ACOUSTIC,AIR_CONDITIONING}','{ANY}'),
+  ('aaaa0005-0000-0000-0000-000000000005','Casa Beira-Mar Camburi','Casa de frente para o mar em São Sebastião.','Rua da Praia, 88','São Sebastião','SP',-23.7806,-45.6489,120,80,25,400,600,4.9,37,'{POOL,BBQ,KITCHEN,WIFI,PARKING}','{WEDDING,BIRTHDAY,PARTY}'),
   ('aaaa0006-0000-0000-0000-000000000006','Rooftop Sky Garden','Rooftop com vista panorâmica do skyline paulistano.','Av. Faria Lima, 3900','São Paulo','SP',-23.5862,-46.6819,180,110,60,300,500,4.8,45,'{KITCHEN,WIFI,PARKING,AIR_CONDITIONING,ACOUSTIC,STAGE}','{CORPORATE,BIRTHDAY,PARTY,GRADUATION,SHOW}')
 ) as s(id,name,description,address,city,state,lat,lng,cap,seated,parking,cleaning,deposit,rating,reviews,infra,events);
 
@@ -82,9 +82,12 @@ insert into public.space_photos (space_id, url, "order", is_cover) values
   ('aaaa0006-0000-0000-0000-000000000006','https://images.unsplash.com/photo-1519671482749-fd09be7ccebf?auto=format&fit=crop&w=1200&q=80',0,true),
   ('aaaa0006-0000-0000-0000-000000000006','https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=1200&q=80',1,false);
 
--- Precificação (4 períodos por espaço)
-insert into public.space_pricing (space_id, period, price, weekend_multiplier)
-select p.id::uuid, p.period, p.price, 1.2 from (values
+-- Precificação (4 períodos por espaço, com horários de check-in/check-out)
+insert into public.space_pricing (space_id, period, price, weekend_multiplier, check_in, check_out)
+select p.id::uuid, p.period, p.price, 1.2,
+       case p.period when 'MORNING' then '08:00' when 'AFTERNOON' then '12:00' when 'EVENING' then '18:00' else '08:00' end,
+       case p.period when 'MORNING' then '12:00' when 'AFTERNOON' then '18:00' when 'EVENING' then '02:00' else '02:00' end
+from (values
   ('aaaa0001-0000-0000-0000-000000000001','MORNING',3200),('aaaa0001-0000-0000-0000-000000000001','AFTERNOON',4500),('aaaa0001-0000-0000-0000-000000000001','EVENING',6800),('aaaa0001-0000-0000-0000-000000000001','FULL_DAY',12000),
   ('aaaa0002-0000-0000-0000-000000000002','MORNING',1800),('aaaa0002-0000-0000-0000-000000000002','AFTERNOON',2400),('aaaa0002-0000-0000-0000-000000000002','EVENING',3200),('aaaa0002-0000-0000-0000-000000000002','FULL_DAY',5500),
   ('aaaa0003-0000-0000-0000-000000000003','MORNING',4000),('aaaa0003-0000-0000-0000-000000000003','AFTERNOON',5500),('aaaa0003-0000-0000-0000-000000000003','EVENING',8500),('aaaa0003-0000-0000-0000-000000000003','FULL_DAY',15000),

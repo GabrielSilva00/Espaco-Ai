@@ -77,13 +77,88 @@ Deno.serve(async (req) => {
 
     if (payment.status === 'approved') {
       const { data: booking } = await admin.from('bookings').select('*').eq('id', bookingId).single()
+      if (booking && booking.is_manual) {
+        // ---- Link de pagamento (aluguel manual) ----------------------------
+        // Idempotência: is_paid já marcado = replay.
+        if (booking.is_paid) return json({ ok: true, duplicate: true })
+
+        await admin
+          .from('bookings')
+          .update({ is_paid: true, manual_payment_type: 'PAYMENT_LINK' })
+          .eq('id', bookingId)
+
+        const { data: space } = await admin
+          .from('spaces')
+          .select('host_id, name')
+          .eq('id', booking.space_id)
+          .single()
+
+        // Completa a transação PENDING criada na geração do link (ou cria uma).
+        const { data: pendingTx } = await admin
+          .from('transactions')
+          .select('id')
+          .eq('booking_id', bookingId)
+          .eq('status', 'PENDING')
+          .maybeSingle()
+        if (pendingTx) {
+          await admin.from('transactions').update({ status: 'COMPLETED' }).eq('id', pendingTx.id)
+        } else if (space) {
+          const { data: settings } = await admin
+            .from('site_settings')
+            .select('service_fee_rate')
+            .eq('id', 1)
+            .maybeSingle()
+          const rate = Number(settings?.service_fee_rate ?? 0.05)
+          const amount = Number(booking.total_price)
+          const fee = Math.round(amount * rate)
+          await admin.from('transactions').insert({
+            booking_id: bookingId,
+            host_id: space.host_id,
+            type: 'PAYMENT',
+            description: `Link de pagamento pago — ${space.name}`,
+            amount,
+            platform_fee: fee,
+            net_amount: amount - fee,
+            status: 'COMPLETED',
+          })
+        }
+
+        // O pagamento implica o aceite do contrato: registra a assinatura do cliente.
+        await admin
+          .from('contracts')
+          .update({ signed_by_client_at: new Date().toISOString(), status: 'SIGNED' })
+          .eq('booking_id', bookingId)
+          .eq('status', 'PENDING_SIGNATURE')
+
+        // E-mail ao cliente offline, se informado no registro manual
+        try {
+          if (booking.client_email) {
+            await sendEmail({
+              to: booking.client_email,
+              subject: 'Pagamento confirmado — EspaçoAI',
+              html: bookingConfirmationHtml({
+                clientName: booking.client_name ?? 'cliente',
+                spaceName: space?.name ?? 'Espaço',
+                dateLong: formatLongDate(booking.date),
+                period: PERIOD_LABELS[booking.period] ?? booking.period,
+                total: Number(booking.total_price),
+              }),
+            })
+          }
+        } catch (mailErr) {
+          console.error('Falha ao enviar e-mail do link de pagamento:', mailErr)
+        }
+
+        return json({ ok: true, status: payment.status })
+      }
       if (booking) {
-        // Idempotência: se a reserva já foi confirmada ou já existe uma
-        // transação para ela, não reprocessa (evita duplicar em replays).
+        // ---- Reserva online (checkout do cliente) --------------------------
+        // Idempotência: reserva confirmada ou transação COMPLETED = replay.
         const { count: txCount } = await admin
           .from('transactions')
           .select('id', { count: 'exact', head: true })
           .eq('booking_id', bookingId)
+          .eq('status', 'COMPLETED')
         if (booking.status === 'CONFIRMED' || (txCount ?? 0) > 0) {
           return json({ ok: true, duplicate: true })
         }

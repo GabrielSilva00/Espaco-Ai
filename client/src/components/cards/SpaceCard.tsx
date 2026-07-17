@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { MapPin } from 'lucide-react'
 import type { Space } from '@/types'
 import { Badge, Img, RatingStars } from '@/components/ui'
+import { FavoriteButton } from '@/components/shared/FavoriteButton'
 import { EVENT_TYPE_LABELS } from '@/utils/constants'
 import { formatBRLShort } from '@/utils/format'
 import { startingPrice } from '@/utils/pricing'
@@ -31,6 +32,7 @@ export function SpaceCard({ space, featured, className }: SpaceCardProps) {
         <div className="absolute left-3 top-3">
           <Badge tone="dark">{EVENT_TYPE_LABELS[space.eventTypes[0]]}</Badge>
         </div>
+        <FavoriteButton spaceId={space.id} />
       </div>
       <div className="p-4">
         <div className="flex items-start justify-between gap-2">

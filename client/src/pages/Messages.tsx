@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { ArrowLeft, MessageSquare, Send } from 'lucide-react'
 import type { Conversation, Space, User } from '@/types'
 import { Avatar, Badge } from '@/components/ui'
@@ -18,7 +19,10 @@ interface ConvView {
 
 export default function Messages() {
   const { user } = useAuth()
-  const [activeId, setActiveId] = useState<string | null>(null)
+  // Deep-link: /mensagens?conversa=<id> abre a conversa direto (ex.: botão
+  // "Entrar em contato" do perfil do anfitrião).
+  const [params, setParams] = useSearchParams()
+  const [activeId, setActiveId] = useState<string | null>(params.get('conversa'))
 
   const { data: convs, loading } = useAsync(async () => {
     if (!user) return []
@@ -39,6 +43,18 @@ export default function Messages() {
   }, [user?.id])
 
   const active = convs?.find((c) => c.conversation.id === activeId) ?? null
+
+  const openConversation = (id: string) => {
+    setActiveId(id)
+    if (params.get('conversa')) setParams({}, { replace: true })
+  }
+
+  // Abrir a conversa zera o contador de não lidas dela.
+  useEffect(() => {
+    if (active && user && active.conversation.unreadCount > 0) {
+      void api.messages.markRead(active.conversation.id, user.id)
+    }
+  }, [active, user])
 
   if (!user) return null
 
@@ -64,7 +80,7 @@ export default function Messages() {
               {convs.map((c) => (
                 <li key={c.conversation.id}>
                   <button
-                    onClick={() => setActiveId(c.conversation.id)}
+                    onClick={() => openConversation(c.conversation.id)}
                     className={cn(
                       'flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition-colors hover:bg-surface-alt',
                       activeId === c.conversation.id && 'bg-surface-alt',

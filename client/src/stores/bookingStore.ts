@@ -9,6 +9,8 @@ export interface BookingDraft {
   /** Data final do intervalo (reservas de múltiplos dias). Ausente = 1 dia. */
   endDate?: string | null
   period: SpacePeriod
+  /** Reserva de dia inteiro iniciando na noite do dia anterior. */
+  startsPreviousEvening?: boolean
   guestsCount: number
 }
 
