@@ -55,7 +55,8 @@ export default function Settings() {
   const [error, setError] = useState<string | null>(null)
   const [simConnected, setSimConnected] = useState(false)
 
-  const { data: profile, loading } = useAsync(() => api.host.profile(hostId), [hostId])
+  const { data: profile, loading, reload: reloadProfile } = useAsync(() => api.host.profile(hostId), [hostId])
+  const [disconnecting, setDisconnecting] = useState(false)
 
   const [form, setForm] = useState<Form>({
     name: '',
@@ -137,6 +138,19 @@ export default function Settings() {
       await startMercadoPagoConnect()
     } catch {
       setConnecting(false)
+    }
+  }
+  const disconnect = async () => {
+    if (!realConfigured) {
+      setSimConnected(false)
+      return
+    }
+    setDisconnecting(true)
+    try {
+      await api.host.disconnectMercadoPago()
+      reloadProfile()
+    } finally {
+      setDisconnecting(false)
     }
   }
 
@@ -238,9 +252,42 @@ export default function Settings() {
               </div>
 
               {!connected ? (
-                <Button type="button" className="mt-4" loading={connecting} onClick={() => void connect()}>
-                  <Link2 className="h-4 w-4" /> Conectar com Mercado Pago
-                </Button>
+                <>
+                  <Button type="button" className="mt-4" loading={connecting} onClick={() => void connect()}>
+                    <Link2 className="h-4 w-4" /> Conectar com Mercado Pago
+                  </Button>
+
+                  <details className="mt-4 rounded-input border border-line p-3">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Ainda não tem conta no Mercado Pago? Veja como criar
+                    </summary>
+                    <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-content-muted">
+                      <li>
+                        Acesse{' '}
+                        <a
+                          href="https://www.mercadopago.com.br/hub/registration/landing"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-primary underline"
+                        >
+                          mercadopago.com.br
+                        </a>{' '}
+                        e clique em <strong>Criar conta</strong>.
+                      </li>
+                      <li>Informe seu e-mail e crie uma senha.</li>
+                      <li>Escolha o tipo de conta e preencha seus dados (CPF ou CNPJ).</li>
+                      <li>Confirme o e-mail e o telefone enviados pelo Mercado Pago.</li>
+                      <li>
+                        Para receber transferências, cadastre uma chave Pix ou conta bancária em{' '}
+                        <strong>Seu dinheiro</strong>.
+                      </li>
+                      <li>
+                        Volte aqui e clique em <strong>Conectar com Mercado Pago</strong> para
+                        autorizar a EspaçoAI a repassar seus aluguéis.
+                      </li>
+                    </ol>
+                  </details>
+                </>
               ) : (
                 <div className="mt-4 space-y-3">
                   <Input label="ID da conta (collector_id)" value={collectorId} readOnly disabled />
@@ -248,12 +295,56 @@ export default function Settings() {
                     <Input label="Taxa de serviço da plataforma" value={`${feePercent}% (retida no split)`} readOnly disabled />
                     <Input label="Você recebe" value={`${100 - Number(feePercent)}% do aluguel`} readOnly disabled />
                   </div>
-                  <Button type="button" variant="ghost" size="sm" onClick={() => setSimConnected(false)} disabled={realConfigured}>
+                  <Button type="button" variant="ghost" size="sm" loading={disconnecting} onClick={() => void disconnect()}>
                     <Unlink className="h-4 w-4" /> Desconectar conta
                   </Button>
+                  <p className="text-xs text-content-muted">
+                    O botão acima remove a conexão aqui no site. Isso não revoga o acesso no lado do
+                    Mercado Pago.
+                  </p>
+
+                  <details className="rounded-input border border-line p-3">
+                    <summary className="cursor-pointer text-sm font-medium">
+                      Conectou a conta errada? Como revogar o acesso no Mercado Pago
+                    </summary>
+                    <ol className="mt-3 list-decimal space-y-1.5 pl-5 text-sm text-content-muted">
+                      <li>Clique em <strong>Desconectar conta</strong> acima.</li>
+                      <li>
+                        Entre na conta do Mercado Pago que você conectou por engano em{' '}
+                        <a
+                          href="https://www.mercadopago.com.br"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-primary underline"
+                        >
+                          mercadopago.com.br
+                        </a>
+                        .
+                      </li>
+                      <li>
+                        Abra{' '}
+                        <a
+                          href="https://www.mercadopago.com.br/security/connected-apps"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-medium text-primary underline"
+                        >
+                          Segurança → Aplicativos conectados
+                        </a>{' '}
+                        (ou "Apps e sites conectados").
+                      </li>
+                      <li>Localize <strong>EspaçoAI</strong> na lista.</li>
+                      <li>Clique em <strong>Remover</strong> / <strong>Revogar acesso</strong>.</li>
+                      <li>
+                        Volte aqui, entre na conta correta do Mercado Pago e clique em{' '}
+                        <strong>Conectar com Mercado Pago</strong> novamente.
+                      </li>
+                    </ol>
+                  </details>
                   {realConfigured && (
                     <p className="text-xs text-content-muted">
-                      Para desconectar, remova a autorização no painel do Mercado Pago.
+                      Para revogar totalmente o acesso, siga também o passo a passo acima no painel
+                      do Mercado Pago.
                     </p>
                   )}
                 </div>

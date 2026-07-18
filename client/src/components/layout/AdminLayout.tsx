@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
-import { ArrowLeft, Mail, Menu, Percent, Phone, Share2, ShieldCheck, X } from 'lucide-react'
+import { ArrowLeft, Mail, Menu, Percent, Phone, Share2, ShieldCheck, Users, X } from 'lucide-react'
 import { Logo } from './Logo'
 import { Avatar, Badge } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
 
 const menu = [
+  { to: '/admin/anfitrioes', label: 'Anfitriões', icon: Users },
   { to: '/admin/contato', label: 'Contato do site', icon: Phone },
   { to: '/admin/redes-sociais', label: 'Redes sociais', icon: Share2 },
   { to: '/admin/taxa', label: 'Taxa de serviço', icon: Percent },

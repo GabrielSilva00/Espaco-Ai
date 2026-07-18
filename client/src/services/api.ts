@@ -1,4 +1,5 @@
 import type {
+  AdminHost,
   Booking,
   Contract,
   ContractTemplate,
@@ -87,6 +88,7 @@ export interface SpaceInput {
   rentalMode?: 'PERIOD' | 'FULL_DAY' | 'BOTH'
   maxRentalDays?: number | null
   photos: string[]
+  videoUrl?: string | null
   pricing: {
     period: Space['pricing'][number]['period']
     price: number
@@ -118,6 +120,10 @@ export interface SpaceService {
   getById(id: string): Promise<Space | null>
   byHost(hostId: string): Promise<Space[]>
   blockedDates(spaceId: string): Promise<string[]>
+  /** Bloqueia uma ou mais datas do espaço (indisponíveis para reserva). */
+  blockDates(spaceId: string, dates: string[]): Promise<void>
+  /** Remove o bloqueio de uma data do espaço. */
+  unblockDate(spaceId: string, date: string): Promise<void>
   /** Ocupação por dia+período (reservas ativas + bloqueios), sem dados pessoais. */
   occupancy(spaceId: string): Promise<SpaceOccupancy[]>
   create(input: SpaceInput): Promise<Space>
@@ -248,6 +254,8 @@ export interface HostService {
   updateProfile(hostId: string, patch: Partial<HostProfile>): Promise<HostProfile>
   metrics(hostId: string): Promise<HostMetrics>
   transactions(hostId: string): Promise<Transaction[]>
+  /** Desconecta a conta Mercado Pago do anfitrião (remove credenciais + status). */
+  disconnectMercadoPago(): Promise<void>
 }
 
 export interface HostMetrics {
@@ -263,6 +271,12 @@ export interface HostMetrics {
 
 export interface UserService {
   getById(id: string): Promise<User | null>
+}
+
+/** Operações restritas ao desenvolvedor/admin. */
+export interface AdminService {
+  /** Lista os anfitriões com o status da conexão com o Mercado Pago. */
+  hosts(): Promise<AdminHost[]>
 }
 
 /** Configurações globais do site, editáveis pelo desenvolvedor/admin. */
@@ -304,4 +318,5 @@ export interface Api {
   contracts: ContractService
   host: HostService
   settings: SettingsService
+  admin: AdminService
 }

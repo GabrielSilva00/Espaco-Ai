@@ -34,6 +34,7 @@ const AdminContactSettings = lazy(() => import('@/pages/admin/ContactSettings'))
 const AdminSocialSettings = lazy(() => import('@/pages/admin/SocialSettings'))
 const AdminPlatformFee = lazy(() => import('@/pages/admin/PlatformFee'))
 const AdminEmailSettings = lazy(() => import('@/pages/admin/EmailSettings'))
+const AdminHosts = lazy(() => import('@/pages/admin/Hosts'))
 const PrivacyPolicy = lazy(() => import('@/pages/legal/PrivacyPolicy'))
 const TermsOfUse = lazy(() => import('@/pages/legal/TermsOfUse'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
@@ -110,7 +111,8 @@ export default function App() {
         {/* Painel do desenvolvedor/admin (layout próprio, exige papel ADMIN) */}
         <Route element={<ProtectedRoute requireAdmin />}>
           <Route element={<AdminLayout />}>
-            <Route path="/admin" element={<Navigate to="/admin/contato" replace />} />
+            <Route path="/admin" element={<Navigate to="/admin/anfitrioes" replace />} />
+            <Route path="/admin/anfitrioes" element={<AdminHosts />} />
             <Route path="/admin/contato" element={<AdminContactSettings />} />
             <Route path="/admin/redes-sociais" element={<AdminSocialSettings />} />
             <Route path="/admin/taxa" element={<AdminPlatformFee />} />

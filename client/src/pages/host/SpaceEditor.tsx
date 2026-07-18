@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Check, ImagePlus, Loader2, Plus, Trash2, X } from 'lucide-react'
+import { Check, ImagePlus, Loader2, Plus, Trash2, Video, X } from 'lucide-react'
 import type { EventType, InfraType, SpacePeriod, SpaceRule } from '@/types'
 import { Button, Checkbox, Input, Textarea } from '@/components/ui'
 import { LucideIcon } from '@/components/shared/LucideIcon'
@@ -38,6 +38,7 @@ interface EditorState {
   state: string
   capacityStanding: number
   photos: string[]
+  videoUrl: string
   prices: Record<SpacePeriod, number>
   periodTimes: Record<SpacePeriod, { checkIn: string; checkOut: string }>
   weekendMultiplier: number
@@ -61,6 +62,7 @@ const emptyState: EditorState = {
   state: 'SP',
   capacityStanding: 100,
   photos: [],
+  videoUrl: '',
   prices: { MORNING: 0, AFTERNOON: 0, EVENING: 0, FULL_DAY: 0, HOURLY: 0 },
   periodTimes: DEFAULT_TIMES,
   weekendMultiplier: 1.2,
@@ -102,9 +104,11 @@ export default function SpaceEditor() {
   const [s, setS] = useState<EditorState>(emptyState)
   const [saving, setSaving] = useState(false)
   const [uploading, setUploading] = useState(false)
+  const [uploadingVideo, setUploadingVideo] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [newInfra, setNewInfra] = useState('')
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const videoInputRef = useRef<HTMLInputElement>(null)
 
   const { data: existing } = useAsync(() => (id ? api.spaces.getById(id) : Promise.resolve(null)), [id])
   useEffect(() => {
@@ -117,6 +121,7 @@ export default function SpaceEditor() {
       state: existing.state,
       capacityStanding: existing.capacityStanding,
       photos: existing.photos.map((p) => p.url),
+      videoUrl: existing.videoUrl ?? '',
       prices: {
         MORNING: existing.pricing.find((p) => p.period === 'MORNING')?.price ?? 0,
         AFTERNOON: existing.pricing.find((p) => p.period === 'AFTERNOON')?.price ?? 0,
@@ -162,17 +167,39 @@ export default function SpaceEditor() {
     setNewInfra('')
   }
 
+  const MAX_PHOTOS = 5
+
   const handleFiles = async (files: FileList | null) => {
     if (!files?.length) return
+    const room = MAX_PHOTOS - s.photos.length
+    if (room <= 0) {
+      setError(`Máximo de ${MAX_PHOTOS} fotos.`)
+      return
+    }
+    const toSend = Array.from(files).slice(0, room)
     setUploading(true)
     setError(null)
     try {
-      const urls = await Promise.all(Array.from(files).map((f) => api.spaces.uploadPhoto(f)))
-      setS((prev) => ({ ...prev, photos: [...prev.photos, ...urls] }))
+      const urls = await Promise.all(toSend.map((f) => api.spaces.uploadPhoto(f)))
+      setS((prev) => ({ ...prev, photos: [...prev.photos, ...urls].slice(0, MAX_PHOTOS) }))
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Falha ao enviar a foto')
     } finally {
       setUploading(false)
+    }
+  }
+
+  const handleVideo = async (file: File | undefined) => {
+    if (!file) return
+    setUploadingVideo(true)
+    setError(null)
+    try {
+      const url = await api.spaces.uploadPhoto(file) // mesmo bucket público
+      setS((prev) => ({ ...prev, videoUrl: url }))
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Falha ao enviar o vídeo')
+    } finally {
+      setUploadingVideo(false)
     }
   }
 
@@ -195,6 +222,7 @@ export default function SpaceEditor() {
       rentalMode: s.rentalMode,
       maxRentalDays: s.maxRentalDays,
       photos: s.photos,
+      videoUrl: s.videoUrl.trim() || null,
       // Só os períodos do modo escolhido e com valor preenchido — período sem
       // valor não é ofertado ao cliente.
       pricing: visiblePeriods
@@ -265,7 +293,7 @@ export default function SpaceEditor() {
             <Input
               label="Capacidade (em pé)"
               type="number"
-              value={s.capacityStanding}
+              value={s.capacityStanding || ''}
               onChange={(e) => update({ capacityStanding: Number(e.target.value) })}
             />
             <div>
@@ -290,40 +318,88 @@ export default function SpaceEditor() {
         )}
 
         {step === 1 && (
-          <div>
-            <p className="mb-3 text-sm text-content-muted">
-              Adicione fotos de alta qualidade. (Demo — upload real via Supabase Storage na próxima fase.)
-            </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-              {s.photos.map((url, i) => (
-                <div key={i} className="relative aspect-square overflow-hidden rounded-input border border-line">
-                  <img src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
+          <div className="space-y-6">
+            <div>
+              <p className="mb-1 text-sm font-medium">Fotos ({s.photos.length}/{MAX_PHOTOS})</p>
+              <p className="mb-3 text-sm text-content-muted">
+                Adicione até {MAX_PHOTOS} fotos de alta qualidade. A primeira é a capa.
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+                {s.photos.map((url, i) => (
+                  <div key={i} className="relative aspect-square overflow-hidden rounded-input border border-line">
+                    <img src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
+                    {i === 0 && (
+                      <span className="absolute left-1 top-1 rounded-badge bg-primary px-1.5 py-0.5 text-[10px] font-medium text-white">
+                        Capa
+                      </span>
+                    )}
+                    <button
+                      onClick={() => update({ photos: s.photos.filter((_, j) => j !== i) })}
+                      className="absolute right-1 top-1 rounded-full bg-primary/80 p-1 text-white"
+                      aria-label="Remover foto"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                ))}
+                {s.photos.length < MAX_PHOTOS && (
                   <button
-                    onClick={() => update({ photos: s.photos.filter((_, j) => j !== i) })}
-                    className="absolute right-1 top-1 rounded-full bg-primary/80 p-1 text-white"
-                    aria-label="Remover foto"
+                    type="button"
+                    disabled={uploading}
+                    onClick={() => fileInputRef.current?.click()}
+                    className="flex aspect-square flex-col items-center justify-center gap-1 rounded-input border-2 border-dashed border-line text-content-muted hover:border-accent disabled:opacity-60"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
+                    {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}
+                    <span className="text-xs">{uploading ? 'Enviando…' : 'Adicionar'}</span>
+                  </button>
+                )}
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="hidden"
+                  onChange={(e) => {
+                    void handleFiles(e.target.files)
+                    e.target.value = ''
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Vídeo (opcional, 1) */}
+            <div>
+              <p className="mb-1 text-sm font-medium">Vídeo (opcional)</p>
+              <p className="mb-3 text-sm text-content-muted">Um vídeo curto de apresentação do espaço.</p>
+              {s.videoUrl ? (
+                <div className="relative overflow-hidden rounded-input border border-line">
+                  <video src={s.videoUrl} controls className="max-h-64 w-full bg-black" />
+                  <button
+                    onClick={() => update({ videoUrl: '' })}
+                    className="absolute right-2 top-2 rounded-full bg-primary/80 p-1.5 text-white"
+                    aria-label="Remover vídeo"
+                  >
+                    <Trash2 className="h-4 w-4" />
                   </button>
                 </div>
-              ))}
-              <button
-                type="button"
-                disabled={uploading}
-                onClick={() => fileInputRef.current?.click()}
-                className="flex aspect-square flex-col items-center justify-center gap-1 rounded-input border-2 border-dashed border-line text-content-muted hover:border-accent disabled:opacity-60"
-              >
-                {uploading ? <Loader2 className="h-6 w-6 animate-spin" /> : <ImagePlus className="h-6 w-6" />}
-                <span className="text-xs">{uploading ? 'Enviando…' : 'Adicionar'}</span>
-              </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={uploadingVideo}
+                  onClick={() => videoInputRef.current?.click()}
+                  className="flex h-28 w-full flex-col items-center justify-center gap-1 rounded-input border-2 border-dashed border-line text-content-muted hover:border-accent disabled:opacity-60"
+                >
+                  {uploadingVideo ? <Loader2 className="h-6 w-6 animate-spin" /> : <Video className="h-6 w-6" />}
+                  <span className="text-xs">{uploadingVideo ? 'Enviando…' : 'Adicionar vídeo'}</span>
+                </button>
+              )}
               <input
-                ref={fileInputRef}
+                ref={videoInputRef}
                 type="file"
-                accept="image/*"
-                multiple
+                accept="video/*"
                 className="hidden"
                 onChange={(e) => {
-                  void handleFiles(e.target.files)
+                  void handleVideo(e.target.files?.[0])
                   e.target.value = ''
                 }}
               />
@@ -371,7 +447,7 @@ export default function SpaceEditor() {
                         label="Valor (R$)"
                         type="number"
                         min={0}
-                        value={s.prices[p]}
+                        value={s.prices[p] || ''}
                         onChange={(e) => update({ prices: { ...s.prices, [p]: Number(e.target.value) } })}
                       />
                       <Input
@@ -408,12 +484,12 @@ export default function SpaceEditor() {
               label="Multiplicador de fim de semana (ex.: 1.2 = +20%)"
               type="number"
               step="0.1"
-              value={s.weekendMultiplier}
+              value={s.weekendMultiplier || ''}
               onChange={(e) => update({ weekendMultiplier: Number(e.target.value) })}
             />
             <div className="grid grid-cols-2 gap-3">
-              <Input label="Taxa de limpeza" type="number" value={s.cleaningFee} onChange={(e) => update({ cleaningFee: Number(e.target.value) })} />
-              <Input label="Caução" type="number" value={s.depositAmount} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
+              <Input label="Taxa de limpeza" type="number" value={s.cleaningFee || ''} onChange={(e) => update({ cleaningFee: Number(e.target.value) })} />
+              <Input label="Caução" type="number" value={s.depositAmount || ''} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
             </div>
 
             {/* Multi-day + max days */}
@@ -436,7 +512,7 @@ export default function SpaceEditor() {
                   type="number"
                   min={2}
                   max={365}
-                  value={s.maxRentalDays}
+                  value={s.maxRentalDays || ''}
                   onChange={(e) => update({ maxRentalDays: Number(e.target.value) })}
                 />
               )}

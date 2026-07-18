@@ -307,6 +307,16 @@ export default function SpaceDetail() {
             <p className="leading-relaxed text-content-muted">{space.description}</p>
           </Section>
 
+          {space.videoUrl && (
+            <Section title="Vídeo">
+              <video
+                src={space.videoUrl}
+                controls
+                className="w-full rounded-card border border-line bg-black"
+              />
+            </Section>
+          )}
+
           <Section title="Disponibilidade">
             <div className="max-w-md">
               {space.allowsMultiDay ? (

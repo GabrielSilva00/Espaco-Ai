@@ -181,6 +181,8 @@ export interface Space {
   rating: number
   reviewCount: number
   photos: SpacePhoto[]
+  /** Vídeo de apresentação (opcional; URL pública). */
+  videoUrl?: string | null
   pricing: SpacePricing[]
   rules: SpaceRule[]
   infra: InfraType[]
@@ -344,6 +346,18 @@ export interface BlockedDate {
   id: string
   spaceId: string
   date: string
+}
+
+/** Anfitrião listado no painel do desenvolvedor (com status do Mercado Pago). */
+export interface AdminHost {
+  userId: string
+  name: string
+  email: string
+  mpConnected: boolean
+  mpCollectorId: string | null
+  mpConnectedAt: string | null
+  spaceCount: number
+  memberSince: string | null
 }
 
 /** Configurações globais de contato do site (editáveis pelo desenvolvedor/admin). */

@@ -95,7 +95,8 @@ export default function CalendarManager() {
   const [blockStart, setBlockStart] = useState<string | null>(null)
   const [blockEnd, setBlockEnd] = useState<string | null>(null)
   const [isDragging, setIsDragging] = useState(false)
-  const [manualBlocks, setManualBlocks] = useState<Set<string>>(new Set())
+  const [selectedBlocked, setSelectedBlocked] = useState<string | null>(null)
+  const [blockBusy, setBlockBusy] = useState(false)
   const [selectedBooking, setSelectedBooking] = useState<{ booking: Booking; space?: Space; client?: string } | null>(null)
   const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null)
   const [detailsOpen, setDetailsOpen] = useState(false)
@@ -258,12 +259,8 @@ export default function CalendarManager() {
           }
         }
       })
-    manualBlocks.forEach((iso) => {
-      const d = ensure(iso)
-      if (!d.full && !d.partials.length) d.blocked = true
-    })
     return map
-  }, [data, activeSpaceId, manualBlocks])
+  }, [data, activeSpaceId])
 
   const days = useMemo(() => {
     const start = startOfMonth(cursor)
@@ -317,15 +314,31 @@ export default function CalendarManager() {
     [selectedDates, dayMap, today],
   )
 
-  const confirmBlock = () => {
+  const confirmBlock = async () => {
     if (!freeSelectedDates.length) {
       clearBlockSelection()
       return
     }
-    const next = new Set(manualBlocks)
-    freeSelectedDates.forEach((iso) => next.add(iso))
-    setManualBlocks(next)
+    const dates = [...freeSelectedDates]
     clearBlockSelection()
+    setBlockBusy(true)
+    try {
+      await api.spaces.blockDates(activeSpaceId, dates)
+      reload()
+    } finally {
+      setBlockBusy(false)
+    }
+  }
+
+  const unblock = async (iso: string) => {
+    setBlockBusy(true)
+    try {
+      await api.spaces.unblockDate(activeSpaceId, iso)
+      setSelectedBlocked(null)
+      reload()
+    } finally {
+      setBlockBusy(false)
+    }
   }
 
   const reserveSelection = () => {
@@ -338,6 +351,7 @@ export default function CalendarManager() {
 
   const selectBooking = (bk: Booking) => {
     clearBlockSelection()
+    setSelectedBlocked(null)
     setSelectedBooking({
       booking: bk,
       space: data?.spaces.find((s) => s.id === bk.spaceId),
@@ -486,21 +500,36 @@ export default function CalendarManager() {
                     disabled={isPast}
                     onPointerDown={(e) => {
                       if (isPast) return
+                      if (blocked) {
+                        // Data bloqueada: seleciona para permitir desbloquear.
+                        clearBlockSelection()
+                        setSelectedBooking(null)
+                        setSelectedDayIso(null)
+                        setSelectedBlocked(iso)
+                        return
+                      }
                       if (hasBooking) {
                         selectDay(iso, info!)
+                        return
+                      }
+                      // Clicar de novo no dia já selecionado desmarca.
+                      if (!isDragging && blockStart === iso && blockEnd === iso) {
+                        clearBlockSelection()
                         return
                       }
                       e.preventDefault()
                       startDrag(iso)
                     }}
                     onPointerEnter={() => {
-                      if (isDragging && !isPast && !hasBooking) extendDrag(iso)
+                      if (isDragging && !isPast && !hasBooking && !blocked) extendDrag(iso)
                     }}
                     className={cn(
                       'relative flex min-h-[3rem] w-full touch-none flex-col items-center justify-center gap-1 rounded-input border text-sm font-medium transition-colors sm:min-h-[3.75rem] sm:text-base',
                       isPast && 'cursor-not-allowed border-transparent text-content-muted/40',
                       !isPast && !hasBooking && !blocked && 'border-transparent hover:bg-surface-alt',
-                      blocked && 'border-error/30 bg-error/15 text-error',
+                      // Bloqueado = cor invertida (vermelho sólido)
+                      blocked && 'border-error bg-error text-white',
+                      blocked && selectedBlocked === iso && 'ring-2 ring-error ring-offset-1',
                       full && full.status === 'CONFIRMED' && 'border-success/40 bg-success/20 text-success',
                       full && full.status !== 'CONFIRMED' && 'border-accent/40 bg-accent/20 text-accent-hover',
                       !full && partials.length > 0 && 'border-line bg-white',
@@ -560,7 +589,7 @@ export default function CalendarManager() {
             <Legend className="border border-line bg-white" label="Disponível" />
             <Legend className="bg-success/40" label="Dia inteiro confirmado" />
             <Legend className="bg-accent/40" label="Pendente" />
-            <Legend className="bg-error/30" label="Bloqueado" />
+            <Legend className="bg-error" label="Bloqueado" />
             <span className="flex items-center gap-1.5">
               <span className="flex gap-0.5">
                 <span className="inline-block h-1.5 w-3.5 rounded-full bg-success" />
@@ -731,11 +760,28 @@ export default function CalendarManager() {
                 )
               })()}
             </>
+          ) : selectedBlocked ? (
+            <div className="mt-3">
+              <Badge tone="error">Data bloqueada</Badge>
+              <p className="mt-3 text-sm text-content">{formatLongDate(selectedBlocked)}</p>
+              <p className="mt-1 text-sm text-content-muted">
+                Esta data está bloqueada e indisponível para reservas.
+              </p>
+              <Button
+                variant="secondary"
+                size="sm"
+                className="mt-4 w-full"
+                loading={blockBusy}
+                onClick={() => void unblock(selectedBlocked)}
+              >
+                <Lock className="h-4 w-4" /> Desbloquear data
+              </Button>
+            </div>
           ) : (
             <p className="mt-3 text-sm text-content-muted">
               Clique em um dia com reserva para ver os detalhes. Em dias livres, clique (ou clique
               e arraste para vários dias) e escolha <strong>Reservar manualmente</strong> ou{' '}
-              <strong>Bloquear dia(s)</strong>.
+              <strong>Bloquear dia(s)</strong>. Para desbloquear, clique numa data bloqueada.
             </p>
           )}
         </aside>

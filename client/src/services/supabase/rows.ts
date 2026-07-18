@@ -116,6 +116,7 @@ export interface SpaceRow {
   infra: InfraType[]
   event_types: EventType[]
   allows_multi_day: boolean | null
+  video_url?: string | null
   rental_mode?: 'PERIOD' | 'FULL_DAY' | 'BOTH' | null
   max_rental_days?: number | null
   custom_infra?: string[] | null

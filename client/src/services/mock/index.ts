@@ -137,6 +137,7 @@ function buildSpaceFromInput(id: string, hostId: string, input: SpaceInput, prev
     rating: prev?.rating ?? 0,
     reviewCount: prev?.reviewCount ?? 0,
     photos: input.photos.map((url, i) => ({ id: `${id}-p${i}`, url, order: i, isCover: i === 0 })),
+    videoUrl: input.videoUrl ?? null,
     pricing: input.pricing,
     rules: input.rules.map((r, i) => ({ id: `${id}-r${i}`, description: r.description, isAllowed: r.isAllowed })),
     infra: input.infra,
@@ -382,6 +383,18 @@ export const mockApi: Api = {
         .filter((b) => b.spaceId === spaceId && b.isManual && b.status !== 'CANCELLED')
         .flatMap((b) => datesInRange(b.date, b.endDate))
       return delay([...new Set([...blocked, ...manual])])
+    },
+    async blockDates(spaceId, dates) {
+      for (const d of dates) {
+        if (!db.blocked.some((b) => b.spaceId === spaceId && b.date === d)) {
+          db.blocked.push({ id: `bd-${Date.now()}-${d}`, spaceId, date: d })
+        }
+      }
+      return delay(undefined, 120)
+    },
+    async unblockDate(spaceId, date) {
+      db.blocked = db.blocked.filter((b) => !(b.spaceId === spaceId && b.date === date))
+      return delay(undefined, 120)
     },
     async occupancy(spaceId) {
       return delay(spaceOccupancy(spaceId), 120)
@@ -922,6 +935,12 @@ export const mockApi: Api = {
       void hostId
       return delay(db.transactions.map(clone))
     },
+    async disconnectMercadoPago() {
+      const current = loadSession()
+      const idx = db.hosts.findIndex((h) => h.userId === current?.id)
+      if (idx >= 0) db.hosts[idx] = { ...db.hosts[idx], mpCollectorId: null, mpEmail: null }
+      return delay(undefined, 120)
+    },
   },
 
   settings: {
@@ -984,6 +1003,27 @@ export const mockApi: Api = {
     },
     async sendTestEmail() {
       return delay({ to: db.emailSettings.smtpUser || 'admin@exemplo.com' })
+    },
+  },
+
+  admin: {
+    async hosts() {
+      const hostUsers = db.users.filter((u) => u.role === 'HOST' || u.role === 'BOTH')
+      return delay(
+        hostUsers.map((u) => {
+          const hp = db.hosts.find((h) => h.userId === u.id)
+          return {
+            userId: u.id,
+            name: u.name,
+            email: u.email,
+            mpConnected: !!hp?.mpCollectorId,
+            mpCollectorId: hp?.mpCollectorId ?? null,
+            mpConnectedAt: hp?.mpCollectorId ? '2026-07-01T10:00:00Z' : null,
+            spaceCount: db.spaces.filter((s) => s.hostId === u.id).length,
+            memberSince: hp?.memberSince ?? null,
+          }
+        }),
+      )
     },
   },
 }

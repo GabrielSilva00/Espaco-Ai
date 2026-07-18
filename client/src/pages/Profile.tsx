@@ -31,10 +31,17 @@ export default function Profile() {
 
   if (!user) return null
 
+  const [avatarBusy, setAvatarBusy] = useState(false)
   const changeAvatar = async (file: File | undefined) => {
     if (!file) return
-    // Demo: usa object URL local; upload real para Storage fica para a fase Supabase.
-    await updateProfile({ avatar: URL.createObjectURL(file) })
+    setAvatarBusy(true)
+    try {
+      // Sobe a imagem para o Storage e salva a URL pública (persiste após recarregar).
+      const url = await api.spaces.uploadPhoto(file)
+      await updateProfile({ avatar: url })
+    } finally {
+      setAvatarBusy(false)
+    }
   }
 
   return (
@@ -45,10 +52,11 @@ export default function Profile() {
           <button
             type="button"
             onClick={() => avatarInputRef.current?.click()}
+            disabled={avatarBusy}
             aria-label="Alterar foto de perfil"
-            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-content shadow-lift hover:bg-surface-alt"
+            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-content shadow-lift hover:bg-surface-alt disabled:opacity-60"
           >
-            <Camera className="h-4 w-4" />
+            {avatarBusy ? <Sparkles className="h-4 w-4 animate-pulse" /> : <Camera className="h-4 w-4" />}
           </button>
           <input
             ref={avatarInputRef}

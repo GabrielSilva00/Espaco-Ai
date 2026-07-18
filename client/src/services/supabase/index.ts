@@ -134,6 +134,7 @@ function spaceRowFromInput(input: SpaceInput, hostId: string) {
     custom_infra: input.customInfra,
     event_types: input.eventTypes,
     allows_multi_day: input.allowsMultiDay,
+    video_url: input.videoUrl ?? null,
     rental_mode: input.rentalMode ?? 'BOTH',
     max_rental_days: input.maxRentalDays ?? null,
   }
@@ -411,6 +412,18 @@ export const supabaseApi: Api = {
         ...(unwrap(manualRows) as { date: string }[]),
       ].map((r) => r.date)
       return [...new Set(dates)]
+    },
+    async blockDates(spaceId, dates) {
+      if (!dates.length) return
+      // owns_space garante que só o dono bloqueia; unique(space_id,date) evita duplicar.
+      unwrap(
+        await supabase
+          .from('blocked_dates')
+          .upsert(dates.map((d) => ({ space_id: spaceId, date: d })), { onConflict: 'space_id,date' }),
+      )
+    },
+    async unblockDate(spaceId, date) {
+      unwrap(await supabase.from('blocked_dates').delete().eq('space_id', spaceId).eq('date', date))
     },
     async occupancy(spaceId) {
       return fetchOccupancy(spaceId)
@@ -1043,6 +1056,10 @@ export const supabaseApi: Api = {
       )
       return (rows as TransactionRow[]).map(toTransaction)
     },
+    async disconnectMercadoPago() {
+      const { error } = await supabase.rpc('disconnect_mercadopago')
+      if (error) throw new Error(error.message)
+    },
   },
 
   settings: {
@@ -1145,6 +1162,32 @@ export const supabaseApi: Api = {
       const res = data as { ok?: boolean; to?: string; error?: string } | null
       if (!res?.ok) throw new Error(res?.error ?? 'Falha ao enviar o e-mail de teste')
       return { to: res.to ?? '' }
+    },
+  },
+
+  admin: {
+    async hosts() {
+      const { data, error } = await supabase.rpc('admin_list_hosts')
+      if (error) throw new Error(error.message)
+      const rows = (data ?? []) as {
+        user_id: string
+        name: string
+        email: string
+        mp_collector_id: string | null
+        mp_connected_at: string | null
+        space_count: number
+        member_since: string | null
+      }[]
+      return rows.map((r) => ({
+        userId: r.user_id,
+        name: r.name,
+        email: r.email,
+        mpConnected: !!r.mp_collector_id,
+        mpCollectorId: r.mp_collector_id,
+        mpConnectedAt: r.mp_connected_at,
+        spaceCount: Number(r.space_count ?? 0),
+        memberSince: r.member_since,
+      }))
     },
   },
 }

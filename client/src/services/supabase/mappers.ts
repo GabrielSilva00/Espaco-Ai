@@ -107,6 +107,7 @@ export const toSpace = (r: SpaceRow): Space => ({
     stock: a.stock,
   })),
   allowsMultiDay: r.allows_multi_day ?? false,
+  videoUrl: r.video_url ?? null,
   rentalMode: r.rental_mode ?? 'BOTH',
   maxRentalDays: r.max_rental_days ?? null,
   customInfra: r.custom_infra ?? [],

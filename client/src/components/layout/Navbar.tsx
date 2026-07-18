@@ -25,7 +25,9 @@ export function Navbar() {
         <div className="flex items-center gap-8">
           <Logo />
           <nav className="flex items-center gap-6">
-            {navLinks.map((l) => (
+            {navLinks
+              .filter((l) => !(isHost && l.to === '/seja-anfitriao'))
+              .map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
