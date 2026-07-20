@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronDown, LayoutGrid, LayoutList, SlidersHorizontal, SearchX } from 'lucide-react'
+import { ChevronDown, LayoutGrid, LayoutList, SlidersHorizontal, SearchX, CalendarHeart, Wallet, Users, Wrench, Star } from 'lucide-react'
 import type { EventType, InfraType, SearchFilters } from '@/types'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { LucideIcon } from '@/components/shared/LucideIcon'
@@ -9,6 +9,7 @@ import { SpaceCard } from '@/components/cards/SpaceCard'
 import { Badge, Button, Checkbox, Select, Sheet, SpaceCardSkeleton } from '@/components/ui'
 import { useSpaceSearch } from '@/hooks/useSpaceSearch'
 import {
+  EVENT_TYPE_ICONS,
   EVENT_TYPE_LABELS,
   INFRA_ICONS,
   INFRA_LABELS,
@@ -66,12 +67,25 @@ export default function Search() {
     (filters.minRating ? 1 : 0) +
     (filters.maxPrice ? 1 : 0)
 
+  const clearFilters = () =>
+    setFilters((f) => ({
+      ...f,
+      eventTypes: [],
+      infra: [],
+      minRating: undefined,
+      minPrice: undefined,
+      maxPrice: undefined,
+      minCapacity: undefined,
+    }))
+
   const panel = (
     <FilterPanel
       filters={filters}
+      activeCount={activeCount}
       onToggleEvent={toggleEvent}
       onToggleInfra={toggleInfra}
       onChange={(patch) => setFilters((f) => ({ ...f, ...patch }))}
+      onClear={clearFilters}
     />
   )
 
@@ -152,7 +166,7 @@ export default function Search() {
               title="Nenhum espaço encontrado"
               description="Tente ajustar os filtros ou ampliar a faixa de preço e capacidade."
               action={
-                <Button variant="secondary" onClick={() => setFilters((f) => ({ ...f, eventTypes: [], infra: [], minRating: undefined, maxPrice: undefined, minCapacity: undefined }))}>
+                <Button variant="secondary" onClick={clearFilters}>
                   Limpar filtros
                 </Button>
               }
@@ -179,103 +193,151 @@ export default function Search() {
 
 interface FilterPanelProps {
   filters: SearchFilters
+  activeCount: number
   onToggleEvent: (type: EventType) => void
   onToggleInfra: (type: InfraType) => void
   onChange: (patch: Partial<SearchFilters>) => void
+  onClear: () => void
 }
 
-function FilterPanel({ filters, onToggleEvent, onToggleInfra, onChange }: FilterPanelProps) {
+function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onChange, onClear }: FilterPanelProps) {
   return (
-    <div className="divide-y divide-line rounded-card border border-line bg-white">
-      <FilterGroup title="Tipo de evento" defaultOpen={false}>
-        <div className="space-y-2">
-          {ALL_EVENTS.map((type) => (
-            <Checkbox
-              key={type}
-              label={EVENT_TYPE_LABELS[type]}
-              checked={filters.eventTypes?.includes(type) ?? false}
-              onChange={() => onToggleEvent(type)}
-            />
-          ))}
-        </div>
-      </FilterGroup>
+    <div className="overflow-hidden rounded-card border border-line bg-white">
+      {/* Cabeçalho do painel */}
+      <div className="flex items-center justify-between gap-2 border-b border-line bg-surface-alt/50 px-4 py-3">
+        <span className="inline-flex items-center gap-2 font-display text-base font-semibold text-content">
+          <SlidersHorizontal className="h-4 w-4 text-accent" />
+          Filtros
+          {activeCount > 0 && (
+            <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-white">
+              {activeCount}
+            </span>
+          )}
+        </span>
+        {activeCount > 0 && (
+          <button
+            type="button"
+            onClick={onClear}
+            className="text-xs font-medium text-accent underline-offset-2 hover:underline"
+          >
+            Limpar
+          </button>
+        )}
+      </div>
 
-      <FilterGroup title="Faixa de preço (por período)">
-        <div className="flex items-center gap-2">
+      <div className="divide-y divide-line">
+        <FilterGroup title="Tipo de evento" icon={CalendarHeart} defaultOpen={false} count={filters.eventTypes?.length ?? 0}>
+          <div className="grid grid-cols-2 gap-1.5">
+            {ALL_EVENTS.map((type) => {
+              const active = filters.eventTypes?.includes(type) ?? false
+              return (
+                <button
+                  key={type}
+                  type="button"
+                  onClick={() => onToggleEvent(type)}
+                  aria-pressed={active}
+                  className={`inline-flex items-center gap-2 rounded-input border px-2.5 py-2 text-left text-sm transition-colors ${
+                    active
+                      ? 'border-primary bg-primary/5 font-medium text-primary'
+                      : 'border-line text-content hover:border-primary/40 hover:bg-surface-alt'
+                  }`}
+                >
+                  <LucideIcon
+                    name={EVENT_TYPE_ICONS[type]}
+                    className={`h-4 w-4 flex-shrink-0 ${active ? 'text-primary' : 'text-content-muted'}`}
+                  />
+                  <span className="truncate">{EVENT_TYPE_LABELS[type]}</span>
+                </button>
+              )
+            })}
+          </div>
+        </FilterGroup>
+
+        <FilterGroup title="Faixa de preço" icon={Wallet} count={filters.minPrice || filters.maxPrice ? 1 : 0}>
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              placeholder="Mín"
+              value={filters.minPrice ?? ''}
+              onChange={(e) => onChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })}
+              className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+            />
+            <span className="text-content-muted">–</span>
+            <input
+              type="number"
+              placeholder="Máx"
+              value={filters.maxPrice ?? ''}
+              onChange={(e) => onChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })}
+              className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+            />
+          </div>
+          <p className="mt-1.5 text-xs text-content-muted">Valor por período</p>
+          {filters.maxPrice ? (
+            <p className="mt-0.5 text-xs font-medium text-accent">até {formatBRLShort(filters.maxPrice)}</p>
+          ) : null}
+        </FilterGroup>
+
+        <FilterGroup title="Capacidade mínima" icon={Users} count={filters.minCapacity ? 1 : 0}>
           <input
             type="number"
-            placeholder="Mín"
-            value={filters.minPrice ?? ''}
-            onChange={(e) => onChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })}
-            className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none"
+            placeholder="Nº de convidados"
+            value={filters.minCapacity ?? ''}
+            onChange={(e) => onChange({ minCapacity: e.target.value ? Number(e.target.value) : undefined })}
+            className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
           />
-          <span className="text-content-muted">–</span>
-          <input
-            type="number"
-            placeholder="Máx"
-            value={filters.maxPrice ?? ''}
-            onChange={(e) => onChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })}
-            className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none"
-          />
-        </div>
-        {filters.maxPrice ? (
-          <p className="mt-1 text-xs text-content-muted">até {formatBRLShort(filters.maxPrice)}</p>
-        ) : null}
-      </FilterGroup>
+        </FilterGroup>
 
-      <FilterGroup title="Capacidade mínima">
-        <input
-          type="number"
-          placeholder="Nº de convidados"
-          value={filters.minCapacity ?? ''}
-          onChange={(e) => onChange({ minCapacity: e.target.value ? Number(e.target.value) : undefined })}
-          className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none"
-        />
-      </FilterGroup>
+        <FilterGroup title="Infraestrutura" icon={Wrench} defaultOpen={false} count={filters.infra?.length ?? 0}>
+          <div className="space-y-2">
+            {ALL_INFRA.map((type) => (
+              <Checkbox
+                key={type}
+                checked={filters.infra?.includes(type) ?? false}
+                onChange={() => onToggleInfra(type)}
+                label={
+                  <span className="inline-flex items-center gap-2">
+                    <LucideIcon name={INFRA_ICONS[type]} className="h-4 w-4 text-content-muted" />
+                    {INFRA_LABELS[type]}
+                  </span>
+                }
+              />
+            ))}
+          </div>
+        </FilterGroup>
 
-      <FilterGroup title="Infraestrutura" defaultOpen={false}>
-        <div className="space-y-2">
-          {ALL_INFRA.map((type) => (
-            <Checkbox
-              key={type}
-              checked={filters.infra?.includes(type) ?? false}
-              onChange={() => onToggleInfra(type)}
-              label={
-                <span className="inline-flex items-center gap-2">
-                  <LucideIcon name={INFRA_ICONS[type]} className="h-4 w-4 text-content-muted" />
-                  {INFRA_LABELS[type]}
-                </span>
-              }
-            />
-          ))}
-        </div>
-      </FilterGroup>
-
-      <FilterGroup title="Avaliação mínima">
-        <div className="flex gap-2">
-          {[4, 4.5, 4.8].map((r) => (
-            <button
-              key={r}
-              onClick={() => onChange({ minRating: filters.minRating === r ? undefined : r })}
-              className={`rounded-input border px-3 py-1.5 text-sm transition-colors ${
-                filters.minRating === r ? 'border-primary bg-primary text-white' : 'border-line text-content'
-              }`}
-            >
-              {r}+
-            </button>
-          ))}
-        </div>
-      </FilterGroup>
+        <FilterGroup title="Avaliação mínima" icon={Star} count={filters.minRating ? 1 : 0}>
+          <div className="flex gap-2">
+            {[4, 4.5, 4.8].map((r) => (
+              <button
+                key={r}
+                onClick={() => onChange({ minRating: filters.minRating === r ? undefined : r })}
+                className={`inline-flex items-center gap-1 rounded-input border px-3 py-1.5 text-sm font-medium transition-colors ${
+                  filters.minRating === r
+                    ? 'border-primary bg-primary text-white'
+                    : 'border-line text-content hover:border-primary/40 hover:bg-surface-alt'
+                }`}
+              >
+                <Star className={`h-3.5 w-3.5 ${filters.minRating === r ? 'fill-white' : 'fill-accent text-accent'}`} />
+                {r}+
+              </button>
+            ))}
+          </div>
+        </FilterGroup>
+      </div>
     </div>
   )
 }
 
 function FilterGroup({
   title,
+  icon: Icon,
+  count = 0,
   children,
   defaultOpen = true,
 }: {
   title: string
+  icon: React.ComponentType<{ className?: string }>
+  count?: number
   children: React.ReactNode
   defaultOpen?: boolean
 }) {
@@ -286,11 +348,17 @@ function FilterGroup({
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        className="flex w-full items-center justify-between py-3.5 text-left font-sans text-sm font-semibold text-content"
+        className="flex w-full items-center gap-2 py-3.5 text-left font-sans text-sm font-semibold text-content"
       >
+        <Icon className="h-4 w-4 flex-shrink-0 text-accent" />
         {title}
+        {count > 0 && (
+          <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent/15 px-1 text-[11px] font-semibold text-accent-hover">
+            {count}
+          </span>
+        )}
         <ChevronDown
-          className={`h-4 w-4 flex-shrink-0 text-content-muted transition-transform ${open ? 'rotate-180' : ''}`}
+          className={`ml-auto h-4 w-4 flex-shrink-0 text-content-muted transition-transform ${open ? 'rotate-180' : ''}`}
         />
       </button>
       {open && <div className="pb-4">{children}</div>}

@@ -43,7 +43,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
           onChange={(e) => setEventType(e.target.value)}
           className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
         >
-          <option value="">Qualquer evento</option>
+          <option value="">Outros eventos</option>
           {eventOptions.map(([value, label]) => (
             <option key={value} value={value}>
               {label}

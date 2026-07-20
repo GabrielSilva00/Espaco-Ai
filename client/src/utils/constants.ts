@@ -20,7 +20,7 @@ export const EVENT_TYPE_LABELS: Record<EventType, string> = {
   WORKSHOP: 'Workshop',
   PARTY: 'Confraternização',
   SHOW: 'Shows',
-  ANY: 'Qualquer',
+  ANY: 'Outros eventos',
 }
 
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {

@@ -375,7 +375,7 @@ export default function SpaceDetail() {
             <div className="flex flex-wrap gap-2">
               {acceptsAny ? (
                 <Badge tone="success">
-                  <Check className="h-3 w-3" /> Qualquer tipo de evento
+                  <Check className="h-3 w-3" /> Aceita outros tipos de evento
                 </Badge>
               ) : (
                 space.eventTypes.map((t) => (
