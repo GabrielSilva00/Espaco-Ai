@@ -434,7 +434,9 @@ export const mockApi: Api = {
       const policy = contract?.cancellationPolicy ?? 'MODERATE'
       const { amount: refund } = computeRefund(booking.date, booking.totalPrice, policy)
       booking.status = 'CANCELLED'
-      if (contract && contract.status !== 'SIGNED') contract.status = 'CANCELLED'
+      // O contrato é cancelado mesmo se já estava assinado — refletir o
+      // cancelamento na página de contratos.
+      if (contract) contract.status = 'CANCELLED'
       // Reembolso só faz sentido se houve pagamento concluído.
       const paidTx = db.transactions.find(
         (t) => t.bookingId === booking.id && t.type === 'PAYMENT' && t.status === 'COMPLETED',

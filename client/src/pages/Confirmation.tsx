@@ -1,5 +1,6 @@
+import { useEffect, useRef } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { CheckCircle2, FileText, MessageCircle, CalendarDays } from 'lucide-react'
+import { CheckCircle2, Clock, FileText, MessageCircle, CalendarDays } from 'lucide-react'
 import { Button, Skeleton } from '@/components/ui'
 import { useContractByBooking } from '@/hooks/useContractBundle'
 import { formatBRL, formatLongDate } from '@/utils/format'
@@ -7,7 +8,24 @@ import { PERIOD_LABELS } from '@/utils/constants'
 
 export default function Confirmation() {
   const { bookingId = '' } = useParams()
-  const { data, loading } = useContractByBooking(bookingId)
+  const { data, loading, reload } = useContractByBooking(bookingId)
+
+  // Enquanto a reserva estiver PENDENTE, o pagamento ainda não foi confirmado
+  // pelo webhook — refaz o fetch a cada 4s (limite ~2min) até confirmar.
+  const pending = data?.booking.status === 'PENDING'
+  const attempts = useRef(0)
+  useEffect(() => {
+    if (!pending) {
+      attempts.current = 0
+      return
+    }
+    if (attempts.current >= 30) return
+    const t = setTimeout(() => {
+      attempts.current += 1
+      reload()
+    }, 4000)
+    return () => clearTimeout(t)
+  }, [pending, data, reload])
 
   if (loading) {
     return (
@@ -34,16 +52,23 @@ export default function Confirmation() {
 
   return (
     <div className="container-page flex max-w-xl flex-col items-center py-16 text-center">
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-success/10 text-success">
-        <CheckCircle2 className="h-9 w-9" />
+      <span
+        className={`flex h-16 w-16 items-center justify-center rounded-full ${
+          booking.status === 'PENDING' ? 'bg-accent/15 text-accent-hover' : 'bg-success/10 text-success'
+        }`}
+      >
+        {booking.status === 'PENDING' ? <Clock className="h-9 w-9" /> : <CheckCircle2 className="h-9 w-9" />}
       </span>
       {booking.status === 'PENDING' ? (
         <>
           <h1 className="mt-5 text-3xl">Aguardando pagamento</h1>
+          <p className="mt-2 flex items-center justify-center gap-2 text-content-muted">
+            <Clock className="h-4 w-4 animate-pulse" />
+            Verificando a confirmação do pagamento…
+          </p>
           <p className="mt-2 text-content-muted">
-            Sua reserva em <strong className="text-content">{space.name}</strong> só será confirmada
-            quando o pagamento for aprovado. Assim que isso acontecer, você receberá um e-mail de
-            confirmação.
+            Sua reserva em <strong className="text-content">{space.name}</strong> será confirmada
+            automaticamente assim que o pagamento for aprovado. Você também receberá um e-mail.
           </p>
         </>
       ) : (

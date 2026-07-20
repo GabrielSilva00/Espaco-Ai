@@ -7,6 +7,7 @@ import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button, Checkbox, Input } from '@/components/ui'
 import { loginSchema, type LoginValues } from '@/schemas/auth'
 import { useAuth } from '@/hooks/useAuth'
+import { isHostRole, useAuthStore } from '@/stores/authStore'
 
 interface LocationState {
   from?: { pathname: string }
@@ -38,7 +39,11 @@ export default function Login() {
     try {
       await login({ email: values.email, password: values.password })
       const dest = (location.state as LocationState | null)?.from?.pathname ?? '/'
-      navigate(dest, { replace: true })
+      // Não leva um cliente para a área do anfitrião (o guard `requireHost`
+      // rebateria para /seja-anfitriao). Nesse caso, cai na home.
+      const u = useAuthStore.getState().user
+      const safeDest = !isHostRole(u) && dest.startsWith('/anfitriao') ? '/' : dest
+      navigate(safeDest, { replace: true })
     } catch {
       setServerError('Não foi possível entrar. Verifique suas credenciais.')
     }

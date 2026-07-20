@@ -958,6 +958,7 @@ export default function CalendarManager() {
         onClose={() => setDetailsOpen(false)}
         booking={selectedBooking?.booking ?? null}
         spaceName={selectedBooking?.space?.name}
+        space={selectedBooking?.space}
         clientName={selectedBooking?.client}
       />
     </div>

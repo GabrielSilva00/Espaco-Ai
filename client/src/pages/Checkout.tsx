@@ -1,21 +1,32 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { CreditCard, Lock, QrCode, ShieldCheck } from 'lucide-react'
+import { CheckCircle2, Copy, CreditCard, Lock, QrCode, ShieldCheck } from 'lucide-react'
 import type { Booking, Contract } from '@/types'
-import { Button, Checkbox, Img, Input, Modal } from '@/components/ui'
+import { Button, Checkbox, Img, Modal } from '@/components/ui'
 import { ContractDocument } from '@/components/shared/ContractDocument'
+import { MercadoPagoBrick } from '@/components/shared/MercadoPagoBrick'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { useBookingStore } from '@/stores/bookingStore'
 import { computeRangeBreakdown, datesInRange, previousDay } from '@/utils/pricing'
-import { formatBRL, formatLongDate, maskCEP } from '@/utils/format'
+import { formatBRL, formatLongDate } from '@/utils/format'
 import { EVENT_TYPE_LABELS, PERIOD_LABELS } from '@/utils/constants'
 import { api } from '@/services'
-import { createCheckoutPreference, isMercadoPagoConfigured } from '@/lib/payments'
+import {
+  createCheckoutPreference,
+  getCheckoutPublicKey,
+  isMercadoPagoConfigured,
+  processPayment,
+  type ProcessPaymentResult,
+} from '@/lib/payments'
 import { sendBookingConfirmation } from '@/lib/notify'
-import { cn } from '@/utils/cn'
 
-type PaymentMethod = 'CARD' | 'PIX'
+type Phase = 'review' | 'pay' | 'pix'
+interface PixData {
+  qrCode: string
+  qrCodeBase64: string | null
+  ticketUrl: string | null
+}
 
 export default function Checkout() {
   const navigate = useNavigate()
@@ -23,14 +34,19 @@ export default function Checkout() {
   const draft = useBookingStore((s) => s.draft)
   const clearDraft = useBookingStore((s) => s.clearDraft)
 
-  const [payment, setPayment] = useState<PaymentMethod>('CARD')
   const [acceptRules, setAcceptRules] = useState(false)
   const [acceptContract, setAcceptContract] = useState(false)
   const [contractRead, setContractRead] = useState(false)
   const [contractOpen, setContractOpen] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [submitted, setSubmitted] = useState(false)
-  const [cardCep, setCardCep] = useState('')
+
+  const [phase, setPhase] = useState<Phase>('review')
+  const [publicKey, setPublicKey] = useState<string | null>(null)
+  const [bookingId, setBookingId] = useState<string | null>(null)
+  const [pix, setPix] = useState<PixData | null>(null)
+  const [payError, setPayError] = useState<string | null>(null)
+  const [copied, setCopied] = useState(false)
 
   // Dados para pré-visualizar o contrato completo antes do aceite.
   const { data: preview } = useAsync(async () => {
@@ -42,8 +58,7 @@ export default function Checkout() {
     return { template, hostUser }
   }, [draft?.space.id])
 
-  // Não redireciona quando o draft foi limpo logo após confirmar (evita corrida
-  // com a navegação para a confirmação).
+  // Não redireciona quando o draft foi limpo logo após confirmar.
   if (!draft && !submitted) return <Navigate to="/buscar" replace />
   if (!draft) return null
 
@@ -103,15 +118,23 @@ export default function Checkout() {
     clientDoc: user?.cpf ?? '—',
   }
 
-  const canSubmit = acceptRules && acceptContract && !submitting
+  const canContinue = acceptRules && acceptContract && !submitting
 
   const openContract = () => {
     setContractRead(true)
     setContractOpen(true)
   }
 
-  const confirm = async () => {
+  const goToConfirmation = (id: string) => {
+    setSubmitted(true)
+    clearDraft()
+    navigate(`/confirmacao/${id}`, { replace: true })
+  }
+
+  // Cria a reserva (PENDING) e decide o meio de pagamento.
+  const proceed = async () => {
     setSubmitting(true)
+    setPayError(null)
     try {
       const booking = await api.bookings.create({
         spaceId: space.id,
@@ -122,27 +145,73 @@ export default function Checkout() {
         startsPreviousEvening: draft.startsPreviousEvening,
         guestsCount: draft.guestsCount,
         addons: addons.map((a) => ({ addonId: a.addonId, quantity: a.quantity })),
-        // A reserva nasce sempre PENDING e só é CONFIRMADA quando o pagamento é
-        // efetivamente aprovado (webhook do Mercado Pago). Nunca confirma no clique.
+        // A reserva nasce PENDING e só é confirmada quando o pagamento é
+        // aprovado (webhook do Mercado Pago). Nunca confirma no clique.
         requiresPayment: true,
       })
-      setSubmitted(true)
-      clearDraft()
-      // Se o Mercado Pago estiver configurado, vai para o Checkout Pro (split).
+      setBookingId(booking.id)
+
       if (isMercadoPagoConfigured()) {
+        // Checkout Transparente (embutido): busca a public key do anfitrião.
+        let pk: string | null = null
+        try {
+          pk = await getCheckoutPublicKey(booking.id)
+        } catch {
+          pk = null
+        }
+        if (pk) {
+          setPublicKey(pk)
+          setPhase('pay')
+          return
+        }
+        // Sem public key (anfitrião não conectou): tenta o Checkout Pro.
         try {
           const initPoint = await createCheckoutPreference(booking.id)
+          setSubmitted(true)
+          clearDraft()
           window.location.href = initPoint
           return
         } catch (err) {
           console.warn('Mercado Pago indisponível, seguindo para confirmação:', err)
         }
       }
-      // Sem redirecionamento ao MP: dispara o e-mail de confirmação (contrato + reserva).
+      // Ambiente sem Mercado Pago (demo/local): confirma e segue.
       void sendBookingConfirmation(booking.id)
-      navigate(`/confirmacao/${booking.id}`, { replace: true })
+      goToConfirmation(booking.id)
+    } catch (e) {
+      setPayError(e instanceof Error ? e.message : 'Não foi possível iniciar o pagamento.')
     } finally {
       setSubmitting(false)
+    }
+  }
+
+  const handleProcessed = (result: ProcessPaymentResult) => {
+    if (result.qr_code) {
+      // Pix: mostra o QR Code / copia-e-cola na própria página.
+      setPix({ qrCode: result.qr_code, qrCodeBase64: result.qr_code_base64 ?? null, ticketUrl: result.ticket_url ?? null })
+      setPhase('pix')
+      return
+    }
+    if (result.status === 'approved' && bookingId) {
+      goToConfirmation(bookingId)
+      return
+    }
+    // Recusado / pendente sem Pix: informa e mantém na tela de pagamento.
+    setPayError(
+      result.status === 'rejected'
+        ? 'Pagamento recusado. Verifique os dados do cartão ou tente outro meio.'
+        : 'Pagamento em processamento. Você será avisado assim que for aprovado.',
+    )
+  }
+
+  const copyPix = async () => {
+    if (!pix) return
+    try {
+      await navigator.clipboard.writeText(pix.qrCode)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2000)
+    } catch {
+      /* clipboard indisponível */
     }
   }
 
@@ -151,86 +220,105 @@ export default function Checkout() {
       <h1 className="text-2xl sm:text-3xl">Finalizar reserva</h1>
 
       <div className="mt-6 flex flex-col gap-8 lg:flex-row">
-        {/* Coluna de formulários */}
+        {/* Coluna de conteúdo (muda conforme a fase) */}
         <div className="min-w-0 flex-1 space-y-8">
-          <Card title="Pagamento" icon={<CreditCard className="h-5 w-5" />}>
-            <p className="mb-4 text-sm text-content-muted">
-              Ambiente de demonstração — nenhum valor é cobrado.
-            </p>
-
-            {/* Seletor de forma de pagamento */}
-            <div className="mb-4 grid grid-cols-2 gap-2">
-              <PaymentTab active={payment === 'CARD'} onClick={() => setPayment('CARD')} icon={<CreditCard className="h-4 w-4" />} label="Cartão de crédito" />
-              <PaymentTab active={payment === 'PIX'} onClick={() => setPayment('PIX')} icon={<QrCode className="h-4 w-4" />} label="Pix" />
-            </div>
-
-            {payment === 'CARD' ? (
-              <div className="space-y-3">
-                <Input label="Número do cartão" placeholder="0000 0000 0000 0000" inputMode="numeric" />
-                <div className="grid grid-cols-2 gap-3">
-                  <Input label="Validade" placeholder="MM/AA" />
-                  <Input label="CVV" placeholder="123" inputMode="numeric" />
-                </div>
-                <Input label="Nome no cartão" placeholder="Como impresso no cartão" />
-                <Input
-                  label="CEP de cobrança"
-                  placeholder="00000-000"
-                  value={cardCep}
-                  onChange={(e) => setCardCep(maskCEP(e.target.value))}
+          {phase === 'review' && (
+            <>
+              <Card title="Regras da casa" icon={<ShieldCheck className="h-5 w-5" />}>
+                <ul className="mb-4 space-y-1.5 text-sm text-content-muted">
+                  {space.rules.map((r) => (
+                    <li key={r.id}>
+                      {r.isAllowed ? '✓' : '✕'} {r.description}
+                    </li>
+                  ))}
+                </ul>
+                <Checkbox
+                  label="Li e aceito as regras da casa deste espaço"
+                  checked={acceptRules}
+                  onChange={(e) => setAcceptRules(e.target.checked)}
                 />
-              </div>
-            ) : (
-              <div className="flex flex-col items-center gap-3 rounded-input border border-line bg-surface-alt/50 p-5 text-center">
-                <div className="flex h-32 w-32 items-center justify-center rounded-card border border-line bg-white text-content-muted">
-                  <QrCode className="h-16 w-16" />
-                </div>
+              </Card>
+
+              <Card title="Contrato de locação">
+                <p className="mb-3 text-sm text-content-muted">
+                  Ao confirmar, o contrato é gerado com o seu nome (<strong>{user?.name}</strong>) e
+                  enviado, junto da confirmação da reserva, para o seu e-mail.
+                </p>
+                <button
+                  type="button"
+                  onClick={openContract}
+                  className="mb-3 text-sm font-medium text-primary underline"
+                >
+                  Ler contrato completo
+                </button>
+                <Checkbox
+                  label="Li e aceito o contrato de locação"
+                  checked={acceptContract}
+                  disabled={!contractRead}
+                  onChange={(e) => setAcceptContract(e.target.checked)}
+                />
+                {!contractRead && (
+                  <p className="mt-1 text-xs text-content-muted">
+                    Leia o contrato completo para habilitar o aceite.
+                  </p>
+                )}
+              </Card>
+            </>
+          )}
+
+          {phase === 'pay' && publicKey && (
+            <Card title="Pagamento" icon={<CreditCard className="h-5 w-5" />}>
+              <p className="mb-4 flex items-center gap-2 text-sm text-content-muted">
+                <Lock className="h-4 w-4 text-success" />
+                Pagamento seguro processado pelo Mercado Pago. Os dados do seu cartão são
+                criptografados e não passam pela EspaçoAI.
+              </p>
+              {payError && (
+                <p className="mb-3 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{payError}</p>
+              )}
+              <MercadoPagoBrick
+                publicKey={publicKey}
+                amount={breakdown.total}
+                onSubmit={(formData) => processPayment(bookingId!, formData)}
+                onProcessed={handleProcessed}
+                onError={(m) => setPayError(m)}
+              />
+            </Card>
+          )}
+
+          {phase === 'pix' && pix && (
+            <Card title="Pague com Pix" icon={<QrCode className="h-5 w-5" />}>
+              <div className="flex flex-col items-center gap-4 text-center">
+                {pix.qrCodeBase64 ? (
+                  <img
+                    src={`data:image/png;base64,${pix.qrCodeBase64}`}
+                    alt="QR Code Pix"
+                    className="h-56 w-56 rounded-card border border-line"
+                  />
+                ) : (
+                  <div className="flex h-56 w-56 items-center justify-center rounded-card border border-line text-content-muted">
+                    <QrCode className="h-16 w-16" />
+                  </div>
+                )}
                 <p className="text-sm text-content-muted">
-                  Ao confirmar, geramos o QR Code e o código copia-e-cola do Pix. A reserva é
+                  Escaneie o QR Code no app do seu banco ou copie o código abaixo. A reserva é
                   confirmada automaticamente após a compensação (segundos).
                 </p>
+                <div className="flex w-full items-center gap-2">
+                  <code className="min-w-0 flex-1 truncate rounded-input border border-line bg-surface-alt px-3 py-2 text-left text-xs">
+                    {pix.qrCode}
+                  </code>
+                  <Button variant="secondary" size="sm" onClick={copyPix}>
+                    {copied ? <CheckCircle2 className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
+                    {copied ? 'Copiado' : 'Copiar'}
+                  </Button>
+                </div>
+                <Button fullWidth className="mt-2" onClick={() => bookingId && goToConfirmation(bookingId)}>
+                  Já paguei — acompanhar reserva
+                </Button>
               </div>
-            )}
-          </Card>
-
-          <Card title="Regras da casa" icon={<ShieldCheck className="h-5 w-5" />}>
-            <ul className="mb-4 space-y-1.5 text-sm text-content-muted">
-              {space.rules.map((r) => (
-                <li key={r.id}>
-                  {r.isAllowed ? '✓' : '✕'} {r.description}
-                </li>
-              ))}
-            </ul>
-            <Checkbox
-              label="Li e aceito as regras da casa deste espaço"
-              checked={acceptRules}
-              onChange={(e) => setAcceptRules(e.target.checked)}
-            />
-          </Card>
-
-          <Card title="Contrato de locação">
-            <p className="mb-3 text-sm text-content-muted">
-              Ao confirmar, o contrato é gerado com o seu nome (<strong>{user?.name}</strong>) e
-              enviado, junto da confirmação da reserva, para o seu e-mail.
-            </p>
-            <button
-              type="button"
-              onClick={openContract}
-              className="mb-3 text-sm font-medium text-primary underline"
-            >
-              Ler contrato completo
-            </button>
-            <Checkbox
-              label="Li e aceito o contrato de locação"
-              checked={acceptContract}
-              disabled={!contractRead}
-              onChange={(e) => setAcceptContract(e.target.checked)}
-            />
-            {!contractRead && (
-              <p className="mt-1 text-xs text-content-muted">
-                Leia o contrato completo para habilitar o aceite.
-              </p>
-            )}
-          </Card>
+            </Card>
+          )}
         </div>
 
         {/* Resumo */}
@@ -277,9 +365,17 @@ export default function Checkout() {
                     <span>{formatBRL(breakdown.total)}</span>
                   </div>
                 </dl>
-                <Button fullWidth size="lg" className="mt-5" disabled={!canSubmit} loading={submitting} onClick={confirm}>
-                  <Lock className="h-4 w-4" /> {payment === 'PIX' ? 'Confirmar e gerar Pix' : 'Confirmar e pagar'}
-                </Button>
+
+                {phase === 'review' && (
+                  <>
+                    {payError && (
+                      <p className="mt-4 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{payError}</p>
+                    )}
+                    <Button fullWidth size="lg" className="mt-5" disabled={!canContinue} loading={submitting} onClick={proceed}>
+                      <Lock className="h-4 w-4" /> Continuar para o pagamento
+                    </Button>
+                  </>
+                )}
                 <p className="mt-2 text-center text-xs text-content-muted">
                   + caução de {formatBRL(space.depositAmount)} (pré-autorizada)
                 </p>
@@ -313,23 +409,6 @@ export default function Checkout() {
   )
 }
 
-function PaymentTab({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={active}
-      className={cn(
-        'flex items-center justify-center gap-2 rounded-input border px-3 py-2.5 text-sm font-medium transition-colors',
-        active ? 'border-primary bg-primary text-white' : 'border-line text-content hover:bg-surface-alt',
-      )}
-    >
-      {icon}
-      {label}
-    </button>
-  )
-}
-
 function Card({ title, icon, children }: { title: string; icon?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className="rounded-card border border-line bg-white p-5">
@@ -343,9 +422,10 @@ function Card({ title, icon, children }: { title: string; icon?: React.ReactNode
 }
 
 function SummaryRow({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
+  void muted
   return (
     <div className="flex justify-between">
-      <span className={muted ? 'text-content-muted' : 'text-content-muted'}>{label}</span>
+      <span className="text-content-muted">{label}</span>
       <span className="text-content">{value}</span>
     </div>
   )

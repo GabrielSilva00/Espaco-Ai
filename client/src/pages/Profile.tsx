@@ -231,6 +231,7 @@ function ReservasTab({ userId }: { userId: string }) {
         onClose={() => setSelected(null)}
         booking={selected?.booking ?? null}
         spaceName={selected?.space.name}
+        space={selected?.space}
         clientName={user?.name}
       />
 

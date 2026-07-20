@@ -123,6 +123,7 @@ export default function Dashboard() {
         onClose={() => setSelected(null)}
         booking={selected?.booking ?? null}
         spaceName={selected?.space?.name}
+        space={selected?.space ?? undefined}
         clientName={selected?.client?.name}
       />
 

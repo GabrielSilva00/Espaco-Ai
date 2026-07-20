@@ -34,6 +34,56 @@ export async function createCheckoutPreference(bookingId: string): Promise<strin
 }
 
 /**
+ * Public key do anfitrião do espaço da reserva, para o Checkout Transparente
+ * (Bricks) tokenizar o cartão NO NAVEGADOR. Retorna null se o anfitrião não
+ * conectou o Mercado Pago (cai no fluxo de redirecionamento/simulado).
+ */
+export async function getCheckoutPublicKey(bookingId: string): Promise<string | null> {
+  const { data, error } = await supabase.rpc('checkout_public_key', { p_booking_id: bookingId })
+  if (error) throw new Error(error.message)
+  return (data as string | null) ?? null
+}
+
+/** Resultado do processamento de um pagamento (cartão ou Pix). */
+export interface ProcessPaymentResult {
+  status: string
+  status_detail?: string
+  payment_id?: number | string
+  qr_code?: string | null
+  qr_code_base64?: string | null
+  ticket_url?: string | null
+}
+
+/**
+ * Processa o pagamento embutido (Checkout Transparente). Recebe o `formData`
+ * do Payment Brick — que já contém o TOKEN do cartão gerado no navegador — e
+ * cria o pagamento com split via Edge Function `mp-process-payment`.
+ */
+export async function processPayment(
+  bookingId: string,
+  formData: {
+    token?: string
+    installments?: number
+    payment_method_id: string
+    issuer_id?: string
+    payer?: unknown
+  },
+): Promise<ProcessPaymentResult> {
+  const { data, error } = await supabase.functions.invoke('mp-process-payment', {
+    body: {
+      bookingId,
+      token: formData.token,
+      installments: formData.installments,
+      paymentMethodId: formData.payment_method_id,
+      issuerId: formData.issuer_id,
+      payer: formData.payer,
+    },
+  })
+  if (error) throw new Error(error.message)
+  return data as ProcessPaymentResult
+}
+
+/**
  * Cria o checkout do LINK DE PAGAMENTO (aluguel manual) via Edge Function
  * `mp-pay-link`. O token do link é a credencial — o pagador não precisa de
  * conta. Retorna a URL do Checkout Pro para redirecionar o cliente.
