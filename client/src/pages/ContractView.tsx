@@ -37,7 +37,7 @@ export default function ContractView() {
   const { contract } = data
   const role: 'CLIENT' | 'HOST' = isHost && user?.id === data.space.hostId ? 'HOST' : 'CLIENT'
   // Volta para a origem informada (state); senão decide pelo papel do usuário.
-  const backTo = origin?.from ?? (role === 'HOST' ? '/anfitriao/contratos' : '/perfil')
+  const backTo = origin?.from ?? (role === 'HOST' ? '/anfitriao/contratos' : '/minhas-reservas')
   const backLabel = origin?.label ?? (role === 'HOST' ? 'Contratos' : 'Minhas reservas')
   const alreadySigned =
     role === 'CLIENT' ? !!contract.signedByClientAt : !!contract.signedByHostAt

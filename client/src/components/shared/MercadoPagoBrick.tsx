@@ -7,6 +7,9 @@ interface MercadoPagoBrickProps {
   publicKey: string
   /** Valor total a cobrar. */
   amount: number
+  /** E-mail do usuário cadastrado (pagador). Necessário para o Brick montar o
+   *  formulário de cartão/parcelas e para o Pix gerar o QR Code. */
+  payerEmail: string
   /** Recebe o formData do Brick (token do cartão já gerado no navegador). */
   onSubmit: (formData: {
     token?: string
@@ -28,7 +31,7 @@ let initializedFor: string | null = null
  * são iframes hospedados pelo MP — o número/CVV NUNCA passam pelo nosso código.
  * Parcelamento limitado a 3x (também validado no servidor).
  */
-export function MercadoPagoBrick({ publicKey, amount, onSubmit, onProcessed, onError }: MercadoPagoBrickProps) {
+export function MercadoPagoBrick({ publicKey, amount, payerEmail, onSubmit, onProcessed, onError }: MercadoPagoBrickProps) {
   const [ready, setReady] = useState(initializedFor === publicKey)
 
   useEffect(() => {
@@ -43,11 +46,12 @@ export function MercadoPagoBrick({ publicKey, amount, onSubmit, onProcessed, onE
 
   return (
     <Payment
-      initialization={{ amount }}
+      // O e-mail do pagador é obrigatório para o Brick calcular parcelas do
+      // cartão e para o Pix gerar o QR Code.
+      initialization={{ amount, payer: { email: payerEmail } }}
       customization={{
         paymentMethods: {
           creditCard: 'all',
-          debitCard: 'all',
           bankTransfer: 'all', // Pix
           maxInstallments: 3,
         },

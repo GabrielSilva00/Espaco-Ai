@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { CheckCircle2, Copy, CreditCard, Lock, QrCode, ShieldCheck } from 'lucide-react'
+import { Lock, ShieldCheck } from 'lucide-react'
 import type { Booking, Contract } from '@/types'
 import { Button, Checkbox, Img, Modal } from '@/components/ui'
 import { ContractDocument } from '@/components/shared/ContractDocument'
-import { MercadoPagoBrick } from '@/components/shared/MercadoPagoBrick'
+import { BookingPayment } from '@/components/shared/BookingPayment'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { useBookingStore } from '@/stores/bookingStore'
@@ -16,17 +16,10 @@ import {
   createCheckoutPreference,
   getCheckoutPublicKey,
   isMercadoPagoConfigured,
-  processPayment,
-  type ProcessPaymentResult,
 } from '@/lib/payments'
 import { sendBookingConfirmation } from '@/lib/notify'
 
-type Phase = 'review' | 'pay' | 'pix'
-interface PixData {
-  qrCode: string
-  qrCodeBase64: string | null
-  ticketUrl: string | null
-}
+type Phase = 'review' | 'pay'
 
 export default function Checkout() {
   const navigate = useNavigate()
@@ -44,9 +37,7 @@ export default function Checkout() {
   const [phase, setPhase] = useState<Phase>('review')
   const [publicKey, setPublicKey] = useState<string | null>(null)
   const [bookingId, setBookingId] = useState<string | null>(null)
-  const [pix, setPix] = useState<PixData | null>(null)
   const [payError, setPayError] = useState<string | null>(null)
-  const [copied, setCopied] = useState(false)
 
   // Dados para pré-visualizar o contrato completo antes do aceite.
   const { data: preview } = useAsync(async () => {
@@ -175,43 +166,21 @@ export default function Checkout() {
           console.warn('Mercado Pago indisponível, seguindo para confirmação:', err)
         }
       }
-      // Ambiente sem Mercado Pago (demo/local): confirma e segue.
+      // Ambiente sem Mercado Pago (demo/local): confirma e segue. O aceite do
+      // contrato no checkout equivale à assinatura do cliente.
+      if (booking.contractId) {
+        try {
+          await api.contracts.sign(booking.contractId, 'CLIENT')
+        } catch {
+          /* não bloqueia a confirmação */
+        }
+      }
       void sendBookingConfirmation(booking.id)
       goToConfirmation(booking.id)
     } catch (e) {
       setPayError(e instanceof Error ? e.message : 'Não foi possível iniciar o pagamento.')
     } finally {
       setSubmitting(false)
-    }
-  }
-
-  const handleProcessed = (result: ProcessPaymentResult) => {
-    if (result.qr_code) {
-      // Pix: mostra o QR Code / copia-e-cola na própria página.
-      setPix({ qrCode: result.qr_code, qrCodeBase64: result.qr_code_base64 ?? null, ticketUrl: result.ticket_url ?? null })
-      setPhase('pix')
-      return
-    }
-    if (result.status === 'approved' && bookingId) {
-      goToConfirmation(bookingId)
-      return
-    }
-    // Recusado / pendente sem Pix: informa e mantém na tela de pagamento.
-    setPayError(
-      result.status === 'rejected'
-        ? 'Pagamento recusado. Verifique os dados do cartão ou tente outro meio.'
-        : 'Pagamento em processamento. Você será avisado assim que for aprovado.',
-    )
-  }
-
-  const copyPix = async () => {
-    if (!pix) return
-    try {
-      await navigator.clipboard.writeText(pix.qrCode)
-      setCopied(true)
-      setTimeout(() => setCopied(false), 2000)
-    } catch {
-      /* clipboard indisponível */
     }
   }
 
@@ -266,58 +235,14 @@ export default function Checkout() {
             </>
           )}
 
-          {phase === 'pay' && publicKey && (
-            <Card title="Pagamento" icon={<CreditCard className="h-5 w-5" />}>
-              <p className="mb-4 flex items-center gap-2 text-sm text-content-muted">
-                <Lock className="h-4 w-4 text-success" />
-                Pagamento seguro processado pelo Mercado Pago. Os dados do seu cartão são
-                criptografados e não passam pela EspaçoAI.
-              </p>
-              {payError && (
-                <p className="mb-3 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{payError}</p>
-              )}
-              <MercadoPagoBrick
-                publicKey={publicKey}
-                amount={breakdown.total}
-                onSubmit={(formData) => processPayment(bookingId!, formData)}
-                onProcessed={handleProcessed}
-                onError={(m) => setPayError(m)}
-              />
-            </Card>
-          )}
-
-          {phase === 'pix' && pix && (
-            <Card title="Pague com Pix" icon={<QrCode className="h-5 w-5" />}>
-              <div className="flex flex-col items-center gap-4 text-center">
-                {pix.qrCodeBase64 ? (
-                  <img
-                    src={`data:image/png;base64,${pix.qrCodeBase64}`}
-                    alt="QR Code Pix"
-                    className="h-56 w-56 rounded-card border border-line"
-                  />
-                ) : (
-                  <div className="flex h-56 w-56 items-center justify-center rounded-card border border-line text-content-muted">
-                    <QrCode className="h-16 w-16" />
-                  </div>
-                )}
-                <p className="text-sm text-content-muted">
-                  Escaneie o QR Code no app do seu banco ou copie o código abaixo. A reserva é
-                  confirmada automaticamente após a compensação (segundos).
-                </p>
-                <div className="flex w-full items-center gap-2">
-                  <code className="min-w-0 flex-1 truncate rounded-input border border-line bg-surface-alt px-3 py-2 text-left text-xs">
-                    {pix.qrCode}
-                  </code>
-                  <Button variant="secondary" size="sm" onClick={copyPix}>
-                    {copied ? <CheckCircle2 className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
-                    {copied ? 'Copiado' : 'Copiar'}
-                  </Button>
-                </div>
-                <Button fullWidth className="mt-2" onClick={() => bookingId && goToConfirmation(bookingId)}>
-                  Já paguei — acompanhar reserva
-                </Button>
-              </div>
-            </Card>
+          {phase === 'pay' && publicKey && bookingId && (
+            <BookingPayment
+              bookingId={bookingId}
+              amount={breakdown.total}
+              publicKey={publicKey}
+              payerEmail={user?.email ?? ''}
+              onApproved={() => goToConfirmation(bookingId)}
+            />
           )}
         </div>
 

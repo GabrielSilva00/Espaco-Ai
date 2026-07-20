@@ -571,6 +571,13 @@ export const mockApi: Api = {
         .sort((a, b) => a.date.localeCompare(b.date))
       return delay(list.map(clone))
     },
+    async byHost(hostId) {
+      const hostSpaceIds = db.spaces.filter((s) => s.hostId === hostId).map((s) => s.id)
+      const list = db.bookings
+        .filter((b) => hostSpaceIds.includes(b.spaceId))
+        .sort((a, b) => a.date.localeCompare(b.date))
+      return delay(list.map(clone))
+    },
     async manualForHost(hostId) {
       const hostSpaceIds = db.spaces.filter((s) => s.hostId === hostId).map((s) => s.id)
       const list = db.bookings
@@ -916,8 +923,12 @@ export const mockApi: Api = {
         const d = new Date(b.date)
         return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
       }).length
+      // Contadores só de reservas efetivas (ativas/pagas); pendentes e canceladas à parte.
+      const activeBookings = hostBookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED')
       return delay({
-        totalBookings: hostBookings.length,
+        totalBookings: activeBookings.length,
+        pendingBookings: hostBookings.filter((b) => b.status === 'PENDING').length,
+        cancelledBookings: hostBookings.filter((b) => b.status === 'CANCELLED').length,
         monthRevenue: 68200,
         monthBookings,
         averageRating: Math.round(avg * 10) / 10,

@@ -18,6 +18,8 @@ const Confirmation = lazy(() => import('@/pages/Confirmation'))
 const ContractView = lazy(() => import('@/pages/ContractView'))
 const PayLink = lazy(() => import('@/pages/PayLink'))
 const Profile = lazy(() => import('@/pages/Profile'))
+const MyBookings = lazy(() => import('@/pages/MyBookings'))
+const BookingPaymentPage = lazy(() => import('@/pages/BookingPaymentPage'))
 const Messages = lazy(() => import('@/pages/Messages'))
 const HostPublicProfile = lazy(() => import('@/pages/HostPublicProfile'))
 const HostOnboarding = lazy(() => import('@/pages/HostOnboarding'))
@@ -85,6 +87,8 @@ export default function App() {
             <Route path="/confirmacao/:bookingId" element={<Confirmation />} />
             <Route path="/contrato/:id" element={<ContractView />} />
             <Route path="/perfil" element={<Profile />} />
+            <Route path="/minhas-reservas" element={<MyBookings />} />
+            <Route path="/minhas-reservas/:bookingId/pagar" element={<BookingPaymentPage />} />
             <Route path="/mensagens" element={<Messages />} />
           </Route>
 

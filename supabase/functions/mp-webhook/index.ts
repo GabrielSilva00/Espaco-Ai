@@ -165,6 +165,15 @@ Deno.serve(async (req) => {
 
         await admin.from('bookings').update({ status: 'CONFIRMED' }).eq('id', bookingId)
 
+        // O pagamento aprovado implica o aceite do contrato (o cliente aceitou no
+        // checkout): registra a assinatura do cliente. O host já pré-assinou, então
+        // o contrato passa a SIGNED.
+        await admin
+          .from('contracts')
+          .update({ signed_by_client_at: new Date().toISOString(), status: 'SIGNED' })
+          .eq('booking_id', bookingId)
+          .eq('status', 'PENDING_SIGNATURE')
+
         const { data: space } = await admin.from('spaces').select('host_id, name').eq('id', booking.space_id).single()
         const breakdown = booking.breakdown ?? {}
         const fee = Number(breakdown.serviceFee ?? 0)

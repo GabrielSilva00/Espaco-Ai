@@ -10,13 +10,17 @@ export function BookingCard({
   space,
   onDetails,
   onCancel,
+  onPay,
 }: {
   booking: Booking
   space: Space
   onDetails?: () => void
   onCancel?: () => void
+  /** Ação de pagamento (só faz sentido em reservas pendentes). */
+  onPay?: () => void
 }) {
   const cancelable = booking.status === 'PENDING' || booking.status === 'CONFIRMED'
+  const payable = booking.status === 'PENDING' && !!onPay
   return (
     <div className="flex flex-col gap-4 rounded-card border border-line bg-white p-4 sm:flex-row">
       <Link to={`/espaco/${space.id}`} className="block sm:w-40 sm:flex-shrink-0">
@@ -50,14 +54,17 @@ export function BookingCard({
           </span>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-2">
+        <div className="mt-3 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-display text-lg font-semibold">{formatBRL(booking.totalPrice)}</span>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            {payable && (
+              <Button size="sm" onClick={onPay}>Pagar agora</Button>
+            )}
             {onDetails && (
               <Button variant="secondary" size="sm" onClick={onDetails}>Detalhes</Button>
             )}
             {booking.contractId && (
-              <Link to={`/contrato/${booking.contractId}`} state={{ from: '/perfil', label: 'Minhas reservas' }}>
+              <Link to={`/contrato/${booking.contractId}`} state={{ from: '/minhas-reservas', label: 'Minhas reservas' }}>
                 <Button variant="secondary" size="sm">Ver contrato</Button>
               </Link>
             )}

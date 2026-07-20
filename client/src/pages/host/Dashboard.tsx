@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom'
 import {
   CalendarCheck,
   CalendarDays,
+  CalendarX,
   ChevronRight,
+  Clock,
   FileText,
   Link as LinkIcon,
   Megaphone,
@@ -40,11 +42,16 @@ export default function Dashboard() {
 
   const { data: metrics } = useAsync(() => api.host.metrics(hostId), [hostId])
   const { data: bundle } = useAsync(async () => {
-    const bookings = await api.bookings.upcomingForHost(hostId)
+    const bookings = await api.bookings.byHost(hostId)
     const spaces = await Promise.all(bookings.map((b) => api.spaces.getById(b.spaceId)))
     const clients = await Promise.all(bookings.map((b) => api.users.getById(b.clientId)))
     return bookings.map((b, i) => ({ booking: b, space: spaces[i], client: clients[i] }))
   }, [hostId])
+
+  // Separa por status: próximas (confirmadas), pendentes e canceladas.
+  const upcoming = bundle?.filter((x) => x.booking.status === 'CONFIRMED' || x.booking.status === 'COMPLETED') ?? []
+  const pendingList = bundle?.filter((x) => x.booking.status === 'PENDING') ?? []
+  const cancelledList = bundle?.filter((x) => x.booking.status === 'CANCELLED') ?? []
 
   return (
     <div>
@@ -55,13 +62,15 @@ export default function Dashboard() {
       <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
         {metrics ? (
           <>
-            <Kpi icon={<CalendarDays className="h-5 w-5" />} label="Total de reservas" value={String(metrics.totalBookings)} />
-            <Kpi icon={<TrendingUp className="h-5 w-5" />} label="Receita do mês" value={formatBRLShort(metrics.monthRevenue)} />
-            <Kpi icon={<CalendarCheck className="h-5 w-5" />} label="Reservas no mês" value={String(metrics.monthBookings)} />
+            <Kpi icon={<CalendarCheck className="h-5 w-5" />} label="Reservas ativas" value={String(metrics.totalBookings)} />
+            <Kpi icon={<Clock className="h-5 w-5" />} label="Pendentes" value={String(metrics.pendingBookings)} />
+            <Kpi icon={<CalendarX className="h-5 w-5" />} label="Canceladas" value={String(metrics.cancelledBookings)} />
             <Kpi icon={<Star className="h-5 w-5" />} label="Avaliação média" value={metrics.averageRating.toFixed(1)} />
+            <Kpi icon={<TrendingUp className="h-5 w-5" />} label="Receita do mês" value={formatBRLShort(metrics.monthRevenue)} />
+            <Kpi icon={<CalendarDays className="h-5 w-5" />} label="Reservas no mês" value={String(metrics.monthBookings)} />
           </>
         ) : (
-          Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-24" />)
+          Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24" />)
         )}
       </div>
 
@@ -94,28 +103,30 @@ export default function Dashboard() {
         </section>
 
         {/* Próximas reservas */}
-        <section className="rounded-card border border-line bg-white p-5 lg:col-span-2">
-          <h2 className="mb-4 text-lg">Próximas reservas</h2>
-          <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
-            {bundle?.length ? (
-              bundle.map((x) => (
-                <BookingRow
-                  key={x.booking.id}
-                  title={x.space?.name ?? 'Espaço'}
-                  date={formatLongDate(x.booking.date)}
-                  period={PERIOD_LABELS[x.booking.period]}
-                  status={x.booking.status}
-                  client={x.client?.name ?? 'Cliente'}
-                  guests={x.booking.guestsCount}
-                  total={formatBRLShort(x.booking.totalPrice)}
-                  onDetails={() => setSelected(x)}
-                />
-              ))
-            ) : (
-              <p className="text-sm text-content-muted">Nenhuma reserva futura.</p>
-            )}
-          </div>
-        </section>
+        <div className="lg:col-span-2">
+          <BookingListCard
+            title="Próximas reservas"
+            emptyText="Nenhuma reserva futura."
+            items={upcoming}
+            onSelect={setSelected}
+          />
+        </div>
+      </div>
+
+      {/* Pendentes e canceladas */}
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <BookingListCard
+          title="Reservas pendentes"
+          emptyText="Nenhuma reserva aguardando pagamento."
+          items={pendingList}
+          onSelect={setSelected}
+        />
+        <BookingListCard
+          title="Reservas canceladas"
+          emptyText="Nenhuma reserva cancelada."
+          items={cancelledList}
+          onSelect={setSelected}
+        />
       </div>
 
       <BookingDetailsModal
@@ -220,6 +231,43 @@ export default function Dashboard() {
         </div>
       </section>
     </div>
+  )
+}
+
+function BookingListCard({
+  title,
+  emptyText,
+  items,
+  onSelect,
+}: {
+  title: string
+  emptyText: string
+  items: BookingBundle[]
+  onSelect: (x: BookingBundle) => void
+}) {
+  return (
+    <section className="rounded-card border border-line bg-white p-5">
+      <h2 className="mb-4 text-lg">{title}</h2>
+      <div className="max-h-[420px] space-y-2 overflow-y-auto pr-1">
+        {items.length ? (
+          items.map((x) => (
+            <BookingRow
+              key={x.booking.id}
+              title={x.space?.name ?? 'Espaço'}
+              date={formatLongDate(x.booking.date)}
+              period={PERIOD_LABELS[x.booking.period]}
+              status={x.booking.status}
+              client={x.client?.name ?? 'Cliente'}
+              guests={x.booking.guestsCount}
+              total={formatBRLShort(x.booking.totalPrice)}
+              onDetails={() => onSelect(x)}
+            />
+          ))
+        ) : (
+          <p className="text-sm text-content-muted">{emptyText}</p>
+        )}
+      </div>
+    </section>
   )
 }
 

@@ -1,5 +1,5 @@
 import { Link, NavLink, useNavigate } from 'react-router-dom'
-import { Heart, LayoutDashboard, LogOut, MessageCircle, Search, User as UserIcon } from 'lucide-react'
+import { CalendarDays, Heart, LayoutDashboard, LogOut, MessageCircle, Search, User as UserIcon } from 'lucide-react'
 import { useState } from 'react'
 import { Logo } from './Logo'
 import { Avatar, Button } from '@/components/ui'
@@ -72,6 +72,9 @@ export function Navbar() {
                     <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-modal border border-line bg-white py-1 shadow-modal">
                       <MenuLink to="/perfil" icon={<UserIcon className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
                         Meu perfil
+                      </MenuLink>
+                      <MenuLink to="/minhas-reservas" icon={<CalendarDays className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
+                        Minhas reservas
                       </MenuLink>
                       <MenuLink to="/perfil?tab=favoritos" icon={<Heart className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
                         Favoritos

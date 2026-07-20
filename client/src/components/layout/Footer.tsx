@@ -79,7 +79,7 @@ const columns = [
     links: [
       { label: 'Buscar espaços', to: '/buscar' },
       { label: 'Como funciona', to: '/#como-funciona' },
-      { label: 'Minhas reservas', to: '/perfil' },
+      { label: 'Minhas reservas', to: '/minhas-reservas' },
     ],
   },
   {

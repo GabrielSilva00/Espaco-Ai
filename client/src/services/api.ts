@@ -181,6 +181,8 @@ export interface BookingService {
   /** Registra um aluguel manual (dono do espaço). Nasce CONFIRMED e bloqueia a data. */
   createManual(input: CreateManualBookingInput): Promise<Booking>
   upcomingForHost(hostId: string): Promise<Booking[]>
+  /** Todas as reservas dos espaços do anfitrião (todos os status), para o painel. */
+  byHost(hostId: string): Promise<Booking[]>
   /** Todos os aluguéis manuais do anfitrião (inclui passados), para a página de link de pagamento. */
   manualForHost(hostId: string): Promise<Booking[]>
   /**
@@ -259,7 +261,12 @@ export interface HostService {
 }
 
 export interface HostMetrics {
+  /** Reservas efetivas (ativas/pagas: CONFIRMED + COMPLETED). */
   totalBookings: number
+  /** Reservas aguardando pagamento (PENDING). */
+  pendingBookings: number
+  /** Reservas canceladas (CANCELLED). */
+  cancelledBookings: number
   monthRevenue: number
   /** Reservas do host no mês corrente (calculado). */
   monthBookings: number

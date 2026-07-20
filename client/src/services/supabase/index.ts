@@ -611,6 +611,18 @@ export const supabaseApi: Api = {
       )
       return attachContractIds((rows as BookingRow[]).map(toBooking))
     },
+    async byHost(hostId) {
+      const ids = await hostSpaceIds(hostId)
+      if (!ids.length) return []
+      const rows = unwrap(
+        await supabase
+          .from('bookings')
+          .select('*')
+          .in('space_id', ids)
+          .order('date', { ascending: true }),
+      )
+      return attachContractIds((rows as BookingRow[]).map(toBooking))
+    },
     async manualForHost(hostId) {
       const ids = await hostSpaceIds(hostId)
       if (!ids.length) return []
@@ -1009,10 +1021,19 @@ export const supabaseApi: Api = {
       const pending = txs.filter((t) => t.type === 'PAYMENT' && t.status === 'PENDING').reduce((s, t) => s + t.netAmount, 0)
 
       let totalBookings = 0
+      let pendingBookings = 0
+      let cancelledBookings = 0
       let monthBookings = 0
       if (ids.length) {
-        const { count } = await supabase.from('bookings').select('*', { count: 'exact', head: true }).in('space_id', ids)
-        totalBookings = count ?? 0
+        // Total conta só reservas efetivas (ativas/pagas). Pendentes e canceladas à parte.
+        const [{ count: activeCount }, { count: pendingCount }, { count: cancelledCount }] = await Promise.all([
+          supabase.from('bookings').select('*', { count: 'exact', head: true }).in('space_id', ids).in('status', ['CONFIRMED', 'COMPLETED']),
+          supabase.from('bookings').select('*', { count: 'exact', head: true }).in('space_id', ids).eq('status', 'PENDING'),
+          supabase.from('bookings').select('*', { count: 'exact', head: true }).in('space_id', ids).eq('status', 'CANCELLED'),
+        ])
+        totalBookings = activeCount ?? 0
+        pendingBookings = pendingCount ?? 0
+        cancelledBookings = cancelledCount ?? 0
 
         // Reservas no mês corrente (por data do evento).
         const now = new Date()
@@ -1042,6 +1063,8 @@ export const supabaseApi: Api = {
 
       return {
         totalBookings,
+        pendingBookings,
+        cancelledBookings,
         monthRevenue: available,
         monthBookings,
         averageRating: Math.round(avg * 10) / 10,

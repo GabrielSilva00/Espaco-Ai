@@ -69,10 +69,20 @@ Deno.serve(async (req) => {
     const breakdown = booking.breakdown ?? {}
     const total = Number(booking.total_price)
     let fee = Number(breakdown.serviceFee ?? 0)
-    if (!(fee > 0) || fee >= total) fee = 0
+    if (!(fee > 0) || fee >= total) {
+      // Split zerado: o developer NÃO recebe a comissão. Em produção isso indica
+      // breakdown.serviceFee ausente/zero — investigar o trigger de preço.
+      console.warn(`[split] application_fee zerado para booking=${bookingId} (serviceFee=${breakdown.serviceFee}, total=${total})`)
+      fee = 0
+    }
 
     // Parcelamento: máximo 3x (item 6).
     const inst = Math.min(Math.max(Number(installments) || 1, 1), MAX_INSTALLMENTS)
+
+    // Garante o e-mail do pagador (Pix exige; cartão calcula parcelas com ele).
+    // O e-mail cadastrado do usuário autenticado é a fonte da verdade.
+    const payerObj: Record<string, unknown> = (payer && typeof payer === 'object') ? { ...payer } : {}
+    if (!payerObj.email && userData.user.email) payerObj.email = userData.user.email
 
     const payload: Record<string, unknown> = {
       transaction_amount: total,
@@ -81,7 +91,7 @@ Deno.serve(async (req) => {
       installments: inst,
       external_reference: bookingId,
       notification_url: Deno.env.get('MP_WEBHOOK_URL'),
-      payer,
+      payer: payerObj,
     }
     if (token) payload.token = token
     if (issuerId) payload.issuer_id = issuerId
@@ -103,6 +113,18 @@ Deno.serve(async (req) => {
       console.error('MP payment error', JSON.stringify(payment))
       return json({ error: payment?.message ?? 'Falha ao processar o pagamento' }, 502)
     }
+
+    // Diagnóstico do split: confirma se a MP aceitou o application_fee e para
+    // qual conta o pagamento foi coletado. Se application_fee vier ausente/0 mas
+    // enviamos fee > 0, o app provavelmente NÃO está em modo Marketplace/split.
+    console.log('[split] payment', JSON.stringify({
+      payment_id: payment.id,
+      status: payment.status,
+      sent_application_fee: fee,
+      application_fee: payment.application_fee,
+      collector_id: payment.collector_id,
+      fee_details: payment.fee_details,
+    }))
 
     const poi = payment?.point_of_interaction?.transaction_data
     return json({

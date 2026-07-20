@@ -41,7 +41,7 @@ export default function Confirmation() {
     return (
       <div className="container-page py-24 text-center">
         <h1 className="text-2xl">Reserva não encontrada</h1>
-        <Link to="/perfil" className="mt-4 inline-block text-primary underline">
+        <Link to="/minhas-reservas" className="mt-4 inline-block text-primary underline">
           Ver minhas reservas
         </Link>
       </div>
@@ -116,7 +116,7 @@ export default function Confirmation() {
             <MessageCircle className="h-4 w-4" /> Mensagem
           </Button>
         </Link>
-        <Link to="/perfil">
+        <Link to="/minhas-reservas">
           <Button fullWidth>
             <CalendarDays className="h-4 w-4" /> Minhas reservas
           </Button>
