@@ -58,22 +58,47 @@ Deno.serve(async (req) => {
 
     // Valida a assinatura antes de processar
     if (!(await validSignature(req, String(paymentId)))) {
+      console.error('[webhook] assinatura inválida', { paymentId })
       return json({ error: 'assinatura inválida' }, 401)
     }
-
-    const payRes = await fetch(`${MP_API}/v1/payments/${paymentId}`, {
-      headers: { Authorization: `Bearer ${Deno.env.get('MP_ACCESS_TOKEN')}` },
-    })
-    if (!payRes.ok) return json({ error: 'payment fetch failed' }, 502)
-    const payment = await payRes.json()
-
-    const bookingId = payment.external_reference
-    if (!bookingId) return json({ ignored: 'sem external_reference' })
 
     const admin = createClient(
       Deno.env.get('SUPABASE_URL')!,
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
+
+    // IMPORTANTE (split): o pagamento pertence à conta do ANFITRIÃO (a cobrança
+    // foi criada com o access_token dele). O token do marketplace
+    // (MP_ACCESS_TOKEN) NÃO consegue ler esse pagamento — a API do MP retorna
+    // 404 e a reserva ficava presa em "Aguardando pagamento". Usamos o token do
+    // vendedor, identificado pelo user_id (conta coletora) da notificação.
+    const sellerUserId = body?.user_id ?? url.searchParams.get('user_id')
+    let mpToken = Deno.env.get('MP_ACCESS_TOKEN')
+    if (sellerUserId) {
+      const { data: cred } = await admin
+        .from('mp_credentials')
+        .select('access_token')
+        .eq('mp_user_id', String(sellerUserId))
+        .maybeSingle()
+      if (cred?.access_token) mpToken = cred.access_token
+      else console.warn('[webhook] sem credencial p/ user_id, usando token do marketplace', { sellerUserId })
+    } else {
+      console.warn('[webhook] notificação sem user_id — token do marketplace pode falhar em split')
+    }
+
+    const payRes = await fetch(`${MP_API}/v1/payments/${paymentId}`, {
+      headers: { Authorization: `Bearer ${mpToken}` },
+    })
+    if (!payRes.ok) {
+      console.error('[webhook] falha ao buscar pagamento', { paymentId, status: payRes.status, detail: await payRes.text() })
+      return json({ error: 'payment fetch failed' }, 502)
+    }
+    const payment = await payRes.json()
+
+    const bookingId = payment.external_reference
+    if (!bookingId) return json({ ignored: 'sem external_reference' })
+
+    console.log('[webhook] pagamento', { paymentId, status: payment.status, bookingId, application_fee: payment.application_fee, collector_id: payment.collector_id })
 
     if (payment.status === 'approved') {
       const { data: booking } = await admin.from('bookings').select('*').eq('id', bookingId).single()
