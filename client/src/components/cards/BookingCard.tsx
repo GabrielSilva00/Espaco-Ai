@@ -54,6 +54,10 @@ export function BookingCard({
           </span>
         </div>
 
+        <p className="mt-1 text-xs text-content-muted">
+          Reserva feita em {formatLongDate(booking.createdAt)}
+        </p>
+
         <div className="mt-3 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
           <span className="font-display text-lg font-semibold">{formatBRL(booking.totalPrice)}</span>
           <div className="flex flex-wrap gap-2">

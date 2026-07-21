@@ -109,7 +109,7 @@ Deno.serve(async (req) => {
 
         await admin
           .from('bookings')
-          .update({ is_paid: true, manual_payment_type: 'PAYMENT_LINK' })
+          .update({ is_paid: true, manual_payment_type: 'PAYMENT_LINK', mp_payment_id: String(payment.id) })
           .eq('id', bookingId)
 
         const { data: space } = await admin
@@ -188,7 +188,10 @@ Deno.serve(async (req) => {
           return json({ ok: true, duplicate: true })
         }
 
-        await admin.from('bookings').update({ status: 'CONFIRMED' }).eq('id', bookingId)
+        await admin
+          .from('bookings')
+          .update({ status: 'CONFIRMED', mp_payment_id: String(payment.id) })
+          .eq('id', bookingId)
 
         // O pagamento aprovado implica o aceite do contrato (o cliente aceitou no
         // checkout): registra a assinatura do cliente. O host já pré-assinou, então

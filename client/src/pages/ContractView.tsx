@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Link, useLocation, useParams } from 'react-router-dom'
 import { Download, Printer, PenLine } from 'lucide-react'
 import { ContractDocument } from '@/components/shared/ContractDocument'
@@ -6,6 +6,7 @@ import { Button, Checkbox, Skeleton } from '@/components/ui'
 import { useContractById } from '@/hooks/useContractBundle'
 import { api } from '@/services'
 import { useAuth } from '@/hooks/useAuth'
+import { exportElementToPdf } from '@/utils/pdf'
 
 export default function ContractView() {
   const { id = '' } = useParams()
@@ -15,6 +16,8 @@ export default function ContractView() {
   const { data, loading, reload } = useContractById(id)
   const [agreed, setAgreed] = useState(false)
   const [signing, setSigning] = useState(false)
+  const [pdfBusy, setPdfBusy] = useState(false)
+  const docRef = useRef<HTMLDivElement>(null)
 
   if (loading) {
     return (
@@ -52,6 +55,19 @@ export default function ContractView() {
     }
   }
 
+  const downloadPdf = async () => {
+    if (!docRef.current) return
+    setPdfBusy(true)
+    try {
+      await exportElementToPdf(docRef.current, `contrato-${contract.contractNumber}.pdf`)
+    } catch {
+      // Fallback: se a geração falhar, cai no diálogo de impressão do navegador.
+      window.print()
+    } finally {
+      setPdfBusy(false)
+    }
+  }
+
   return (
     <div className="bg-surface-alt py-8">
       {/* Barra de ações (oculta na impressão) */}
@@ -63,14 +79,14 @@ export default function ContractView() {
           <Button variant="secondary" size="sm" onClick={() => window.print()}>
             <Printer className="h-4 w-4" /> Imprimir
           </Button>
-          <Button variant="secondary" size="sm" onClick={() => window.print()}>
+          <Button variant="secondary" size="sm" loading={pdfBusy} onClick={downloadPdf}>
             <Download className="h-4 w-4" /> Baixar PDF
           </Button>
         </div>
       </div>
 
       <div className="container-page">
-        <div className="overflow-hidden rounded-card border border-line shadow-lift print:border-0 print:shadow-none">
+        <div ref={docRef} className="overflow-hidden rounded-card border border-line bg-white shadow-lift print:border-0 print:shadow-none">
           <ContractDocument
             contract={data.contract}
             booking={data.booking}

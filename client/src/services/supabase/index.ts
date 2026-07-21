@@ -486,11 +486,12 @@ export const supabaseApi: Api = {
       return booking
     },
     async cancel(bookingId) {
-      // RPC security definer: valida o dono, aplica a política de reembolso,
-      // cancela o contrato e registra o reembolso quando já houve pagamento.
-      const { data, error } = await supabase
-        .rpc('cancel_booking', { p_booking_id: bookingId })
-        .maybeSingle()
+      // Edge Function mp-refund: cancela (via RPC cancel_booking, que valida o
+      // dono, aplica a política e registra o reembolso) e, quando houve pagamento
+      // online, ESTORNA o valor no Mercado Pago com o token do anfitrião.
+      const { data, error } = await supabase.functions.invoke('mp-refund', {
+        body: { bookingId },
+      })
       if (error) throw new Error(error.message)
       const refund = Number((data as { refund?: number } | null)?.refund ?? 0)
       const booking = await this.getById(bookingId)
