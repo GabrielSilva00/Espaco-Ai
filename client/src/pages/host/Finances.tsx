@@ -46,7 +46,7 @@ export default function Finances() {
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {metrics ? (
           <>
-            <SummaryCard label="Recebido (total)" value={formatBRL(totalReceived)} highlight />
+            <SummaryCard label="Recebido (líquido)" value={formatBRL(totalReceived)} highlight />
             <SummaryCard label="A receber" value={formatBRL(metrics.pendingBalance)} />
             <SummaryCard label="Próximo pagamento" value={formatBRLShort(metrics.pendingBalance)} />
           </>
