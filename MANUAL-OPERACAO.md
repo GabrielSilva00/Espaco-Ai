@@ -1,4 +1,4 @@
-# Manual de Operação — EspaçoAI
+# Manual de Operação — GFespaço
 
 Tudo que **você** precisa fazer manualmente (eu não tenho acesso às suas contas/segredos).
 Os passos estão em ordem. O que é só para produção está marcado com 🏭.
@@ -144,11 +144,11 @@ Sem essa variável, o app fica em "modo demo" (conexão simulada e checkout sem 
 ## 4. E-mail transacional (Resend)
 
 1. Conta em [resend.com](https://resend.com) → **API Keys** → criar uma chave.
-2. 🏭 **Domains** → verifique um domínio para enviar de `reservas@seudominio.com`. (Em teste,
+2. 🏭 **Domains** → verifique um domínio para enviar de `sac@gfespaco.com.br`. (Em teste,
    dá para enviar de `onboarding@resend.dev` para o **seu próprio** e-mail.)
 3. Segredos:
    ```bash
-   supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="EspaçoAI <reservas@seudominio.com>"
+   supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="GFespaço <sac@gfespaco.com.br>"
    ```
 4. O deploy da `notify` já foi feito no passo 3.3.
 
@@ -190,7 +190,7 @@ O código já minimiza exposição de dados (RLS + views seguras) e implementa:
 
 Ainda depende de você (produto/jurídico):
 - **Revisão jurídica** dos textos de Termos/Privacidade (hoje são modelos).
-- Nomear um **DPO** real e o canal de contato (hoje `privacidade@espacoai.com.br`, ajuste).
+- Nomear um **DPO** real e o canal de contato (hoje `contato@gfespaco.com.br`, ajuste).
 - Definir formalmente prazos de **retenção** por tipo de dado.
 
 ---

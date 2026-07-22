@@ -3,7 +3,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 
 // E-mail de contato configurável pelo desenvolvedor em Admin → Contato do site.
-const FALLBACK_EMAIL = 'oficialgfespaco@gmail.com'
+const FALLBACK_EMAIL = 'contato@gfespaco.com.br'
 
 export default function TermsOfUse() {
   const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])

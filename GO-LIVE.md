@@ -1,6 +1,6 @@
 # Go-Live em produção — Mercado Pago, Resend e publicação (ordem definitiva)
 
-Runbook para colocar o EspaçoAI no ar **com pagamento online ativo**. Cobre, na ordem
+Runbook para colocar o GFespaço no ar **com pagamento online ativo**. Cobre, na ordem
 correta: **split de pagamento (Mercado Pago)**, **e-mail transacional (Resend)** e a
 **publicação com domínio próprio**. Os passos batem 1:1 com o código real das Edge Functions
 (`supabase/functions/*`) e do frontend (`client/src/lib/payments.ts`). Projeto Supabase:
@@ -23,8 +23,8 @@ O sistema tem **dois grupos de URL** e confundi-los é o erro clássico:
   - `MP_WEBHOOK_URL`  = `https://<REF>.supabase.co/functions/v1/mp-webhook`
 - **URLs que DEPENDEM do domínio:** só duas.
   - `APP_URL` = a URL pública do site (para onde o cliente volta após pagar e para onde o
-    OAuth do anfitrião retorna). Ex.: `https://seudominio.com`.
-  - `EMAIL_FROM` do Resend = `reservas@seudominio.com` (exige o domínio verificado no Resend).
+    OAuth do anfitrião retorna). Ex.: `https://gfespaco.com.br`.
+  - `EMAIL_FROM` do Resend = `sac@gfespaco.com.br` (exige o domínio verificado no Resend).
 
 Quem faz o quê no pagamento (split marketplace):
 - `mp-oauth-start` → gera a URL de autorização (com `state` assinado) para o **anfitrião**
@@ -135,10 +135,10 @@ configurável pelo painel `/admin/email`, tem **prioridade**; se estiver desliga
 ### Opção B — Resend (recomendado quando houver domínio)
 1. [resend.com](https://resend.com) → **API Keys** → criar chave (`re_...`).
 2. **Em teste**, dá para enviar de `onboarding@resend.dev` **para o seu próprio e-mail** sem
-   verificar domínio. A verificação de domínio (`reservas@seudominio.com`) fica para a Fase 6.
+   verificar domínio. A verificação de domínio (`sac@gfespaco.com.br`) fica para a Fase 6.
 3. Setar segredos (uma linha) e deixar o SMTP **desligado** no painel:
    ```powershell
-   supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="EspaçoAI <onboarding@resend.dev>"
+   supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="GFespaço <onboarding@resend.dev>"
    ```
    > Se `EMAIL_FROM` não for setado, o código usa `onboarding@resend.dev` como padrão.
 
@@ -190,7 +190,7 @@ Agora que o site tem URL final e o fluxo já foi validado em teste:
 ### 6.1 Credenciais de produção do Mercado Pago
 - Troque para as credenciais de **produção** da aplicação e atualize `APP_URL` para o domínio:
   ```powershell
-  supabase secrets set MP_CLIENT_ID=<prod> MP_CLIENT_SECRET=<prod> MP_ACCESS_TOKEN=<prod> APP_URL=https://seudominio.com
+  supabase secrets set MP_CLIENT_ID=<prod> MP_CLIENT_SECRET=<prod> MP_ACCESS_TOKEN=<prod> APP_URL=https://gfespaco.com.br
   ```
 - Vercel: troque `VITE_MP_CLIENT_ID` para o **client id de produção** → redeploy.
 - No painel do MP, confirme que a **Redirect URI** e o **Webhook** (produção) apontam para as
@@ -199,10 +199,10 @@ Agora que o site tem URL final e o fluxo já foi validado em teste:
   Conectar), agora com a conta **real** dele — senão não há token de produção para o split.
 
 ### 6.2 Domínio de e-mail no Resend
-- Resend → **Domains** → adicione `seudominio.com` e configure os registros **DNS** (SPF/DKIM).
+- Resend → **Domains** → adicione `gfespaco.com.br` e configure os registros **DNS** (SPF/DKIM).
 - Depois de verificado:
   ```powershell
-  supabase secrets set EMAIL_FROM="EspaçoAI <reservas@seudominio.com>"
+  supabase secrets set EMAIL_FROM="GFespaço <sac@gfespaco.com.br>"
   ```
 
 ### 6.3 URLs externas de login que dependem do domínio
@@ -216,7 +216,7 @@ Como o site mudou de endereço, atualize também (necessário para o login funci
 
 - Refaça o teste da Fase 4, agora **em produção** com uma conta/cartão reais de baixo valor:
   anfitrião conecta → cliente reserva e paga → reserva CONFIRMED → transação com comissão →
-  e-mail chega de `reservas@seudominio.com`.
+  e-mail chega de `sac@gfespaco.com.br`.
 - Confira os **logs** das functions `mp-webhook`, `mp-create-preference` e `notify` no painel
   do Supabase (sem erros 401/409/502).
 - Checklist de segredos em produção: `MP_WEBHOOK_SECRET` setado, `MP_WEBHOOK_ALLOW_UNSIGNED`

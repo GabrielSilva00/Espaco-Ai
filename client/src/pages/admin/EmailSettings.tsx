@@ -111,7 +111,7 @@ export default function EmailSettings() {
         <Input
           label="Usuário (e-mail da conta)"
           type="email"
-          placeholder="oficialgfespaco@gmail.com"
+          placeholder="seuemail@gmail.com"
           value={form.smtpUser}
           onChange={(e) => setForm({ ...form, smtpUser: e.target.value })}
         />

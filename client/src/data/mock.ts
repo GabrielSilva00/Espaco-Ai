@@ -104,7 +104,7 @@ export const HOST_USER_ID = 'user-3'
 // ----------------------------------------------------------------------------
 
 export const siteContact: SiteContact = {
-  email: 'oficialgfespaco@gmail.com',
+  email: 'contato@gfespaco.com.br',
   phone: '(11) 4000-0000',
   whatsapp: '(11) 90000-0000',
 }
