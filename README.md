@@ -1,4 +1,4 @@
-# EspaçoAI
+# GFespaço
 
 Marketplace brasileiro de aluguel de **espaços para eventos** (casamentos, corporativo,
 aniversários, formaturas, workshops, ensaios e mais) — um "Airbnb" especializado, com
@@ -185,7 +185,7 @@ e-mail quando o pagamento é aprovado. Template em `supabase/functions/_shared/e
 2. Deploy: `supabase functions deploy notify` (e redeploy do `mp-webhook`).
 3. Secrets:
    ```
-   supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="EspaçoAI <reservas@seudominio.com>"
+   supabase secrets set RESEND_API_KEY=re_... EMAIL_FROM="GFespaço <sac@gfespaco.com.br>"
    ```
 
 No modo mock (ou sem `VITE_USE_SUPABASE`), o envio é um no-op — nada é disparado.
@@ -196,4 +196,4 @@ No modo mock (ou sem `VITE_USE_SUPABASE`), o envio é um no-op — nada é dispa
   até o pagamento aprovado (hoje é criada como `CONFIRMED` para o fluxo demo).
 - Outros e-mails (contrato assinado, lembrete de evento) seguem o mesmo padrão em `notify`.
 
-O vídeo do hero está em `client/public/videos/hero-espacoai.mp4`.
+O vídeo do hero está em `client/public/videos/hero-gfespaco.mp4`.
