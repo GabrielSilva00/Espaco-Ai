@@ -59,7 +59,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
           className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
         />
       </Field>
-      <Button type="submit" size="lg" className="sm:w-12 sm:px-0">
+      <Button type="submit" size="lg" aria-label="Buscar espaços" className="sm:w-12 sm:px-0">
         <Search className="h-5 w-5" />
         <span className="sm:hidden">Buscar</span>
       </Button>

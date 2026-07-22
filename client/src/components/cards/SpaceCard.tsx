@@ -20,6 +20,7 @@ export function SpaceCard({ space, featured, className }: SpaceCardProps) {
   return (
     <Link
       to={`/espaco/${space.id}`}
+      aria-label={`${space.name} — ${space.city}, ${space.state}`}
       className={cn('card-base card-lift group block overflow-hidden', className)}
     >
       <div className={cn('relative overflow-hidden', featured ? 'aspect-[16/10]' : 'aspect-[4/3]')}>
