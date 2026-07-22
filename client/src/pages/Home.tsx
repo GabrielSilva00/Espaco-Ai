@@ -136,7 +136,7 @@ export default function Home() {
               >
                 <span className="relative flex h-16 w-16 items-center justify-center rounded-full bg-primary text-white">
                   <step.icon className="h-6 w-6" />
-                  <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs font-semibold text-white">
+                  <span className="absolute -right-1 -top-1 flex h-6 w-6 items-center justify-center rounded-full bg-accent text-xs font-semibold text-primary">
                     {i + 1}
                   </span>
                 </span>
@@ -160,6 +160,37 @@ export default function Home() {
             <Link to="/seja-anfitriao" className="mt-6 inline-block">
               <Button variant="accent" size="lg">
                 Comece agora <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* SOBRE — texto claro explicando o que é o site */}
+      <section className="border-t border-line bg-surface-alt py-16 sm:py-20">
+        <div className="container-page max-w-3xl text-center">
+          <p className="micro-label">Sobre a plataforma</p>
+          <h2 className="mt-1 text-2xl sm:text-3xl">O que é a GFespaço?</h2>
+          <p className="mx-auto mt-4 text-base leading-relaxed text-content sm:text-lg">
+            A <strong>GFespaço</strong> é um marketplace que conecta quem procura um espaço para
+            eventos a quem tem um espaço para alugar. Casamentos, festas, confraternizações, shows e
+            produções — tudo em um só lugar. Busque por cidade, data, número de convidados e
+            infraestrutura, compare as opções e reserve online, com contrato digital e pagamento
+            garantido pela plataforma.
+          </p>
+          <p className="mx-auto mt-4 text-base leading-relaxed text-content-muted sm:text-lg">
+            Tem um espaço? Você também pode anunciá-lo gratuitamente e transformá-lo em uma nova
+            fonte de renda, com toda a burocracia de contrato e cobrança por nossa conta.
+          </p>
+          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+            <Link to="/buscar">
+              <Button size="lg">
+                Explorar espaços <ArrowRight className="h-4 w-4" />
+              </Button>
+            </Link>
+            <Link to="/seja-anfitriao">
+              <Button variant="secondary" size="lg">
+                Anunciar meu espaço
               </Button>
             </Link>
           </div>
