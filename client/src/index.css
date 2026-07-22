@@ -9,14 +9,19 @@
     --color-primary: #2c1810;
     --color-primary-light: #5c3d2e;
     --color-accent: #c4956a;
-    --color-accent-hover: #d4a574;
+    --color-accent-hover: #b8875c;
+    --color-accent-strong: #8a5e38;
     --color-surface: #faf8f5;
     --color-surface-alt: #f0ebe3;
     --color-text: #1a1814;
-    --color-text-muted: #8c8279;
+    --color-text-muted: #6a615a;
     --color-success: #4a7c59;
+    --color-warning: #9a6a15;
     --color-error: #b54b4b;
     --color-border: #e5dfd7;
+    --color-border-strong: #b9afa2;
+    --color-placeholder: #6a615a;
+    --color-focus: #2c1810;
   }
 
   html {
@@ -43,8 +48,21 @@
 
   /* Foco visível e acessível em toda a interface */
   :focus-visible {
-    outline: 2px solid var(--color-primary);
+    outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+
+  /* Placeholder com contraste AA (5.1:1) — não usar cor fraca/Tailwind gray. */
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-placeholder);
+    opacity: 1; /* Firefox reduz a opacidade por padrão */
+  }
+
+  /* Rede de segurança para controles inativos: cor sólida, não opacidade. */
+  *:disabled,
+  [aria-disabled='true'] {
+    cursor: not-allowed;
   }
 }
 

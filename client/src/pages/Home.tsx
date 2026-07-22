@@ -16,7 +16,7 @@ export default function Home() {
       <section className="relative flex min-h-[88vh] items-center overflow-hidden">
         <video
           className="absolute inset-0 h-full w-full object-cover"
-          src="/videos/hero-espacoai.mp4"
+          src="/videos/hero-gfespaco.mp4"
           autoPlay
           muted
           loop
@@ -24,11 +24,11 @@ export default function Home() {
           poster=""
           aria-hidden
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-primary/85 via-primary/40 to-primary/30" />
+        <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/55 to-primary/45" />
         {/* Logotipo — só mobile, topo centralizado, revelado da esquerda para a direita */}
         <img
           src="/logo.png"
-          alt="EspaçoAI"
+          alt="GFespaço"
           className="absolute left-1/2 top-8 z-10 h-14 w-auto -translate-x-1/2 animate-logo-reveal md:hidden"
         />
         <div className="container-page relative z-10 py-20">
@@ -36,7 +36,7 @@ export default function Home() {
             <h1 className="font-display text-3xl font-semibold leading-[1.05] text-white sm:text-[3.5rem]">
               O espaço ideal para o seu evento
             </h1>
-            <p className="mt-3 max-w-lg text-base text-white/85 sm:mt-4 sm:text-lg">
+            <p className="mt-3 max-w-lg text-base text-white sm:mt-4 sm:text-lg">
               Encontre e reserve espaços para eventos, shows e produções em todo o Brasil.
             </p>
           </div>
@@ -72,7 +72,7 @@ export default function Home() {
               </div>
               {/* gradiente + label */}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-2 pb-2 pt-8 md:px-3 md:pb-3 md:pt-10">
-                <span className="text-xs font-semibold leading-tight text-white drop-shadow md:text-sm">
+                <span className="block min-w-0 break-words text-xs font-semibold leading-tight text-white drop-shadow md:text-sm">
                   {EVENT_TYPE_LABELS[type]}
                 </span>
               </div>
@@ -119,7 +119,7 @@ export default function Home() {
           <p className="micro-label text-center">Simples e rápido</p>
           <h2 className="mt-1 text-center text-2xl sm:text-3xl">Como funciona</h2>
           <p className="mx-auto mt-3 max-w-xl text-center text-content-muted">
-            Do primeiro clique ao evento realizado, a EspaçoAI cuida de cada etapa por você.
+            Do primeiro clique ao evento realizado, a GFespaço cuida de cada etapa por você.
           </p>
 
           <div className="relative mt-12 grid gap-6 md:grid-cols-3">

@@ -41,7 +41,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
         <select
           value={eventType}
           onChange={(e) => setEventType(e.target.value)}
-          className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
+          className="h-10 w-full rounded-input border border-line-strong bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary sm:h-11 sm:text-base"
         >
           <option value="">Outros eventos</option>
           {eventOptions.map(([value, label]) => (
@@ -56,7 +56,7 @@ export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
-          className="h-10 w-full rounded-input border border-line bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15 sm:h-11 sm:text-base"
+          className="h-10 w-full rounded-input border border-line-strong bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary sm:h-11 sm:text-base"
         />
       </Field>
       <Button type="submit" size="lg" aria-label="Buscar espaços" className="sm:w-12 sm:px-0">

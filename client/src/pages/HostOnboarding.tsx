@@ -19,7 +19,7 @@ export default function HostOnboarding() {
 
 const benefits = [
   { icon: TrendingUp, title: 'Renda extra', text: 'Monetize seu espaço nos dias e períodos que quiser.' },
-  { icon: ShieldCheck, title: 'Pagamento garantido', text: 'A EspaçoAI processa o pagamento e gera o contrato.' },
+  { icon: ShieldCheck, title: 'Pagamento garantido', text: 'A GFespaço processa o pagamento e gera o contrato.' },
   { icon: CalendarClock, title: 'Você no controle', text: 'Defina disponibilidade, preços e regras da casa.' },
 ]
 
@@ -29,7 +29,7 @@ const testimonials = [
 ]
 
 const faqs = [
-  { q: 'Quanto custa para anunciar?', a: 'Anunciar é gratuito. A EspaçoAI cobra uma taxa de serviço apenas quando você recebe uma reserva.' },
+  { q: 'Quanto custa para anunciar?', a: 'Anunciar é gratuito. A GFespaço cobra uma taxa de serviço apenas quando você recebe uma reserva.' },
   { q: 'Como recebo os pagamentos?', a: 'Os valores são depositados na sua conta bancária após o evento, descontada a comissão da plataforma.' },
   { q: 'Posso bloquear datas?', a: 'Sim. Pelo calendário do painel você bloqueia datas e gerencia a disponibilidade do seu espaço.' },
   { q: 'E se houver danos ao espaço?', a: 'Cada reserva inclui uma caução pré-autorizada, liberada após o evento descontados eventuais danos.' },
@@ -53,7 +53,7 @@ function Landing() {
             </h1>
             <p className="mt-4 text-lg text-white/85">
               Anuncie gratuitamente e receba reservas de eventos com contrato e pagamento garantidos
-              pela EspaçoAI.
+              pela GFespaço.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link to="/cadastrar">
@@ -226,16 +226,29 @@ function OnboardingWizard() {
             onChange={(e) => set('personType', e.target.value as 'PF' | 'PJ')}
           />
           <Input
-            label={form.personType === 'PJ' ? 'CNPJ' : 'CPF'}
+            label={
+              <>
+                {form.personType === 'PJ' ? 'CNPJ' : 'CPF'}{' '}
+                <span aria-hidden className="text-error">
+                  *
+                </span>
+              </>
+            }
             placeholder={form.personType === 'PJ' ? '00.000.000/0000-00' : '000.000.000-00'}
+            inputMode="numeric"
+            autoComplete="off"
             value={form.cpfCnpj}
             onChange={(e) =>
               set('cpfCnpj', form.personType === 'PJ' ? maskCNPJ(e.target.value) : maskCPF(e.target.value))
             }
             required
+            aria-required="true"
           />
           <Input
             label="Telefone / WhatsApp"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel"
             placeholder="(11) 99999-9999"
             value={form.phone}
             onChange={(e) => set('phone', maskPhone(e.target.value))}

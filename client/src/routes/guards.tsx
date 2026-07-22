@@ -1,13 +1,8 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { FullPageSpinner } from '@/components/shared/FullPageSpinner'
 import { useAuth } from '@/hooks/useAuth'
 
-function FullScreenLoader() {
-  return (
-    <div className="flex min-h-screen items-center justify-center">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-primary" />
-    </div>
-  )
-}
+const FullScreenLoader = () => <FullPageSpinner />
 
 /** Exige autenticação; redireciona para /entrar preservando o destino. */
 export function ProtectedRoute({

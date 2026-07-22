@@ -164,7 +164,8 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
           <button
             type="button"
             onClick={onRequestDate}
-            className="h-11 rounded-input border border-line px-3 text-left text-base text-content hover:border-primary"
+            aria-label="Selecionar datas no calendário"
+            className="h-11 rounded-input border border-line-strong px-3 text-left text-base text-content hover:border-primary"
           >
             {date ? (
               endDate && endDate !== date ? (
@@ -173,7 +174,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
                 formatLongDate(date)
               )
             ) : (
-              <span className="text-content-muted/70">Selecione no calendário</span>
+              <span className="text-content-muted">Selecione no calendário</span>
             )}
           </button>
         </div>
@@ -238,18 +239,24 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
         )}
 
         <div className="flex flex-col gap-1.5">
-          <span className="text-sm font-medium text-content">Convidados</span>
+          <label htmlFor="guests-input" className="text-sm font-medium text-content">
+            Convidados
+          </label>
           <input
+            id="guests-input"
             type="number"
             min={1}
             max={space.capacityStanding}
             required
+            inputMode="numeric"
+            aria-invalid={overCapacity}
+            aria-describedby={overCapacity ? 'guests-error' : 'guests-hint'}
             placeholder={`Informe o nº de convidados (máx. ${space.capacityStanding})`}
             value={guests}
             onChange={(e) => setGuests(e.target.value === '' ? '' : Number(e.target.value))}
-            className="h-11 w-full rounded-input border border-line px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+            className="h-11 w-full rounded-input border border-line-strong px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
           />
-          <span className="text-xs text-content-muted">
+          <span id="guests-hint" className="text-xs text-content-muted">
             Capacidade máxima deste espaço: {space.capacityStanding} convidados
           </span>
         </div>
@@ -263,11 +270,14 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
               return (
                 <label
                   key={a.id}
+                  htmlFor={`addon-${a.id}`}
                   className="flex items-start justify-between gap-3 rounded-input border border-line p-2.5 text-sm"
                 >
                   <span className="flex items-start gap-2">
                     <input
+                      id={`addon-${a.id}`}
                       type="checkbox"
+                      aria-describedby={`addon-${a.id}-desc`}
                       className="mt-0.5 h-4 w-4 accent-primary"
                       checked={a.isMandatory || chosenAddons.includes(a.id)}
                       disabled={a.isMandatory}
@@ -279,13 +289,15 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
                     />
                     <span>
                       <span className="font-medium text-content">{a.name}</span>
-                      <span className="block text-xs text-content-muted">
+                      <span id={`addon-${a.id}-desc`} className="block text-xs text-content-muted">
                         {formatBRL(a.price)} {ADDON_PRICING_LABELS[a.pricingType]}
                         {a.isMandatory ? ' · obrigatório' : ''}
                       </span>
                     </span>
                   </span>
-                  <span className="whitespace-nowrap font-medium text-content">{formatBRL(line)}</span>
+                  <span className="whitespace-nowrap font-medium text-content" aria-hidden>
+                    {formatBRL(line)}
+                  </span>
                 </label>
               )
             })}
@@ -294,8 +306,12 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
       </div>
 
       {overCapacity && (
-        <p className="mt-3 flex items-center gap-2 rounded-input bg-error/10 px-3 py-2 text-sm text-error">
-          <AlertTriangle className="h-4 w-4 flex-shrink-0" />
+        <p
+          id="guests-error"
+          role="alert"
+          className="mt-3 flex items-center gap-2 rounded-input bg-error/10 px-3 py-2 text-sm text-error"
+        >
+          <AlertTriangle className="h-4 w-4 flex-shrink-0" aria-hidden />
           Excede a capacidade de {space.capacityStanding} convidados.
         </p>
       )}

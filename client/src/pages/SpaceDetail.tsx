@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { Swiper, SwiperSlide } from 'swiper/react'
 import { Pagination } from 'swiper/modules'
@@ -52,6 +52,20 @@ export default function SpaceDetail() {
     },
     [id],
   )
+
+  // Barra fixa mobile serve só de gatilho: some quando a calculadora entra em
+  // viewport, evitando dois CTAs "Reservar" simultâneos (e sobreposição do form).
+  const calcRef = useRef<HTMLElement>(null)
+  const [calcVisible, setCalcVisible] = useState(false)
+  useEffect(() => {
+    const el = calcRef.current
+    if (!el) return
+    const obs = new IntersectionObserver(([entry]) => setCalcVisible(entry.isIntersecting), {
+      threshold: 0.15,
+    })
+    obs.observe(el)
+    return () => obs.disconnect()
+  }, [data])
 
   // Só marca como indisponível o dia TOTALMENTE ocupado (reserva de dia inteiro
   // ou bloqueio). Dias com apenas um período tomado seguem selecionáveis — o
@@ -438,7 +452,7 @@ export default function SpaceDetail() {
         </div>
 
         {/* Calculadora — sticky no desktop */}
-        <aside id="reservar" className="lg:w-[360px] lg:flex-shrink-0">
+        <aside ref={calcRef} id="reservar" className="lg:w-[360px] lg:flex-shrink-0">
           <div className="lg:sticky lg:top-20">
             <PriceCalculator
               space={space}
@@ -453,8 +467,12 @@ export default function SpaceDetail() {
         </aside>
       </div>
 
-      {/* Barra fixa mobile */}
-      <div className="fixed inset-x-0 bottom-16 z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 md:hidden">
+      {/* Barra fixa mobile — só enquanto a calculadora não está visível */}
+      <div
+        className={`fixed inset-x-0 bottom-16 z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 transition-opacity md:hidden ${
+          calcVisible ? 'pointer-events-none opacity-0' : 'opacity-100'
+        }`}
+      >
         <div>
           <p className="font-display text-lg font-semibold">{formatBRLShort(startingPrice(space))}</p>
           <p className="text-xs text-content-muted">por período</p>

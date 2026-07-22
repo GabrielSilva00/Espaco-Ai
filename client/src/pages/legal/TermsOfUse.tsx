@@ -3,7 +3,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 
 // E-mail de contato configurável pelo desenvolvedor em Admin → Contato do site.
-const FALLBACK_EMAIL = 'oficialespacoai@gmail.com'
+const FALLBACK_EMAIL = 'oficialgfespaco@gmail.com'
 
 export default function TermsOfUse() {
   const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])
@@ -13,7 +13,7 @@ export default function TermsOfUse() {
     <LegalDoc title="Termos de Serviço" updatedAt="13 de julho de 2026">
       <p>
         Estes Termos de Serviço ("Termos") regem o acesso e o uso da plataforma{' '}
-        <strong>EspaçoAI</strong> ("EspaçoAI", "plataforma", "nós"), um marketplace que intermedia a
+        <strong>GFespaço</strong> ("GFespaço", "plataforma", "nós"), um marketplace que intermedia a
         locação de espaços para eventos. Ao criar uma conta ou utilizar a plataforma, você ("usuário")
         declara ter lido, compreendido e aceito estes Termos e a nossa{' '}
         <a href="/privacidade" className="font-medium text-primary underline">Política de Privacidade</a>.
@@ -29,18 +29,18 @@ export default function TermsOfUse() {
           <li><strong>Cliente</strong>: usuário que busca, reserva e paga pela locação de um espaço.</li>
           <li><strong>Espaço</strong>: imóvel ou local anunciado para realização de eventos.</li>
           <li><strong>Reserva</strong>: solicitação de locação de um espaço para data e período determinados.</li>
-          <li><strong>Taxa de serviço</strong>: valor cobrado pela EspaçoAI pela intermediação.</li>
+          <li><strong>Taxa de serviço</strong>: valor cobrado pela GFespaço pela intermediação.</li>
         </ul>
       </LegalSection>
 
       <LegalSection n="2" title="Objeto e natureza do serviço">
         <p>
-          A EspaçoAI é uma plataforma de tecnologia que conecta anfitriões e clientes, oferecendo
+          A GFespaço é uma plataforma de tecnologia que conecta anfitriões e clientes, oferecendo
           ferramentas de anúncio, busca, comunicação, geração de contrato e processamento de
           pagamento.
         </p>
         <p>
-          A EspaçoAI <strong>não é proprietária, locadora ou administradora dos espaços</strong> e{' '}
+          A GFespaço <strong>não é proprietária, locadora ou administradora dos espaços</strong> e{' '}
           <strong>não é parte do contrato de locação</strong> celebrado entre anfitrião e cliente,
           atuando exclusivamente como intermediadora.
         </p>
@@ -90,8 +90,8 @@ export default function TermsOfUse() {
       <LegalSection n="8" title="Preços, taxas e pagamentos">
         <ul>
           <li>Os preços da locação são definidos pelo anfitrião e exibidos antes da confirmação, incluindo eventuais adicionais (limpeza, itens extras) e a taxa de serviço.</li>
-          <li>A EspaçoAI cobra uma <strong>taxa de serviço</strong> pela intermediação, retida automaticamente no <strong>split</strong> do pagamento; o valor restante é repassado ao anfitrião.</li>
-          <li>Os pagamentos são processados por parceiro (Mercado Pago). A EspaçoAI não armazena dados completos de cartão.</li>
+          <li>A GFespaço cobra uma <strong>taxa de serviço</strong> pela intermediação, retida automaticamente no <strong>split</strong> do pagamento; o valor restante é repassado ao anfitrião.</li>
+          <li>Os pagamentos são processados por parceiro (Mercado Pago). A GFespaço não armazena dados completos de cartão.</li>
           <li>Repasses ao anfitrião observam os prazos e as condições do parceiro de pagamento.</li>
         </ul>
       </LegalSection>
@@ -99,7 +99,7 @@ export default function TermsOfUse() {
       <LegalSection n="9" title="Contrato de locação">
         A cada reserva confirmada é gerado um <strong>contrato de locação</strong> com as condições do
         anfitrião — incluindo valor, política de cancelamento, caução e regras de uso —, celebrado
-        diretamente entre anfitrião e cliente. A EspaçoAI disponibiliza a ferramenta de geração e
+        diretamente entre anfitrião e cliente. A GFespaço disponibiliza a ferramenta de geração e
         assinatura, mas não é parte do contrato.
       </LegalSection>
 
@@ -114,12 +114,12 @@ export default function TermsOfUse() {
         O anfitrião pode exigir <strong>caução</strong> (depósito) como garantia. Havendo dano ao
         espaço ou descumprimento contratual, o anfitrião poderá reter, total ou parcialmente, a
         caução, na forma do contrato. Controvérsias sobre danos são resolvidas entre as partes,
-        podendo a EspaçoAI mediar de boa-fé, sem se responsabilizar pelo resultado.
+        podendo a GFespaço mediar de boa-fé, sem se responsabilizar pelo resultado.
       </LegalSection>
 
       <LegalSection n="12" title="Conteúdo do usuário e avaliações">
         Você é responsável pelo conteúdo que publica (anúncios, fotos, mensagens e avaliações) e
-        garante deter os direitos necessários. Ao publicar, você concede à EspaçoAI licença não
+        garante deter os direitos necessários. Ao publicar, você concede à GFespaço licença não
         exclusiva, gratuita e mundial para hospedar e exibir esse conteúdo na operação do serviço. As
         avaliações devem ser verídicas e refletir experiências reais.
       </LegalSection>
@@ -134,13 +134,13 @@ export default function TermsOfUse() {
       </LegalSection>
 
       <LegalSection n="14" title="Propriedade intelectual">
-        A marca, o design, o software e os demais elementos da plataforma pertencem à EspaçoAI ou a
+        A marca, o design, o software e os demais elementos da plataforma pertencem à GFespaço ou a
         seus licenciadores e são protegidos por lei. Estes Termos não transferem qualquer direito de
         propriedade intelectual ao usuário.
       </LegalSection>
 
       <LegalSection n="15" title="Limitação de responsabilidade">
-        Na qualidade de intermediadora, a EspaçoAI não se responsabiliza pela qualidade, segurança,
+        Na qualidade de intermediadora, a GFespaço não se responsabiliza pela qualidade, segurança,
         legalidade ou disponibilidade dos espaços, tampouco pelo cumprimento das obrigações entre
         anfitrião e cliente. Respondemos apenas por danos diretos a que dermos causa, nos limites da
         legislação aplicável, ressalvados os direitos do consumidor previstos em lei.

@@ -2,7 +2,7 @@ import { forwardRef, useId } from 'react'
 import { cn } from '@/utils/cn'
 
 interface InputProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  label?: string
+  label?: React.ReactNode
   error?: string
   hint?: string
   leftIcon?: React.ReactNode
@@ -32,10 +32,10 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(function Input(
           ref={ref}
           aria-invalid={!!error}
           className={cn(
-            'h-11 w-full rounded-input border bg-white px-3 text-base text-content placeholder:text-content-muted/70 transition-colors',
-            'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15',
+            'h-11 w-full rounded-input border bg-white px-3 text-base text-content transition-colors',
+            'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary',
             leftIcon && 'pl-10',
-            error ? 'border-error' : 'border-line',
+            error ? 'border-error' : 'border-line-strong',
             className,
           )}
           {...rest}

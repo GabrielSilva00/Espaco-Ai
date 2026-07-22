@@ -42,7 +42,7 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
     <article className="contract-doc mx-auto max-w-3xl bg-white p-8 font-sans text-sm leading-relaxed text-content sm:p-12">
       <header className="border-b border-line pb-6 text-center">
         <h1 className="font-display text-lg sm:text-2xl">Contrato de Locação de Espaço para Evento</h1>
-        <p className="mt-1 text-xs text-content-muted sm:text-sm">Nº {contract.contractNumber} · Intermediado por EspaçoAI</p>
+        <p className="mt-1 text-xs text-content-muted sm:text-sm">Nº {contract.contractNumber} · Intermediado por GFespaço</p>
       </header>
 
       <Clause n="1" title="Das Partes">
@@ -110,8 +110,8 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
 
       <Clause n="5" title="Do Pagamento e do Repasse">
         <p>
-          O pagamento é processado de forma segura pela plataforma EspaçoAI por meio do Mercado
-          Pago. A EspaçoAI atua como <strong>intermediadora</strong> e retém, a título de taxa de
+          O pagamento é processado de forma segura pela plataforma GFespaço por meio do Mercado
+          Pago. A GFespaço atua como <strong>intermediadora</strong> e retém, a título de taxa de
           serviço, o percentual de <strong>{feePercent}%</strong> sobre o valor da locação,
           repassando o valor restante ao LOCADOR. A reserva é confirmada somente após a aprovação
           do pagamento.

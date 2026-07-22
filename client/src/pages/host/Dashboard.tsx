@@ -147,7 +147,7 @@ export default function Dashboard() {
           <div>
             <h2 className="text-xl">Maximize suas reservas</h2>
             <p className="mt-1 text-sm text-content-muted">
-              Traga seus clientes para o EspaçoAI e ganhe mais com cada evento.
+              Traga seus clientes para o GFespaço e ganhe mais com cada evento.
             </p>
           </div>
         </div>

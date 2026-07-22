@@ -92,9 +92,18 @@ export function HostLayout() {
 
       {/* Drawer mobile */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden">
+        <div
+          className="fixed inset-0 z-50 lg:hidden"
+          onKeyDown={(e) => e.key === 'Escape' && setDrawerOpen(false)}
+        >
           <div className="absolute inset-0 bg-primary/50" onClick={() => setDrawerOpen(false)} />
-          <div className="absolute left-0 top-0 h-full w-72 bg-white">
+          <div
+            id="host-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menu do anfitrião"
+            className="absolute left-0 top-0 h-full w-72 bg-white"
+          >
             <button
               onClick={() => setDrawerOpen(false)}
               className="absolute right-3 top-4 text-content-muted"
@@ -110,7 +119,12 @@ export function HostLayout() {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar mobile */}
         <header className="flex items-center justify-between border-b border-line bg-white p-4 lg:hidden">
-          <button onClick={() => setDrawerOpen(true)} aria-label="Abrir menu">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Abrir menu"
+            aria-expanded={drawerOpen}
+            aria-controls="host-drawer"
+          >
             <Menu className="h-6 w-6" />
           </button>
           <Logo />

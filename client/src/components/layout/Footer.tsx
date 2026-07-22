@@ -120,7 +120,7 @@ export function Footer({ className }: { className?: string }) {
           </div>
           {columns.map((col) => (
             <div key={col.title}>
-              <h4 className="mb-3 font-sans text-sm font-semibold text-white">{col.title}</h4>
+              <h3 className="mb-3 font-sans text-sm font-semibold text-white">{col.title}</h3>
               <ul className="space-y-2">
                 {col.links.map((l) => (
                   <li key={l.label}>
@@ -133,11 +133,11 @@ export function Footer({ className }: { className?: string }) {
             </div>
           ))}
           <div className="col-span-2 min-w-0 md:col-span-1">
-            <h4 className="mb-3 font-sans text-sm font-semibold text-white">Contato</h4>
+            <h3 className="mb-3 font-sans text-sm font-semibold text-white">Contato</h3>
             <ul className="space-y-2 text-sm text-surface/70">
               {contact?.email && (
                 <li>
-                  <a href={`mailto:${contact.email}`} className="break-all transition-colors hover:text-white">
+                  <a href={`mailto:${contact.email}`} className="break-words transition-colors hover:text-white">
                     {contact.email}
                   </a>
                 </li>
@@ -167,7 +167,7 @@ export function Footer({ className }: { className?: string }) {
 
         <div className="mt-10 flex flex-col items-start justify-between gap-4 border-t border-white/10 pt-6 sm:flex-row sm:items-center">
           <p className="text-xs text-surface/50">
-            © {new Date().getFullYear()} EspaçoAI ·{' '}
+            © {new Date().getFullYear()} GFespaço ·{' '}
             <Link to="/termos" className="hover:text-white">Termos de uso</Link> ·{' '}
             <Link to="/privacidade" className="hover:text-white">Política de privacidade</Link>
           </p>

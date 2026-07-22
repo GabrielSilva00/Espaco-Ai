@@ -451,6 +451,7 @@ export default function CalendarManager() {
         </div>
         <div className="w-full sm:w-60">
           <Select
+            aria-label="Selecione o espaço"
             options={(data?.spaces ?? []).map((s) => ({ value: s.id, label: s.name }))}
             value={activeSpaceId}
             onChange={(e) => setSpaceId(e.target.value)}
@@ -464,7 +465,12 @@ export default function CalendarManager() {
             <button onClick={() => setCursor((c) => addMonths(c, -1))} className="rounded-input p-1.5 hover:bg-surface-alt" aria-label="Mês anterior">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <span className="font-display text-lg capitalize">{format(cursor, "MMMM 'de' yyyy", { locale: ptBR })}</span>
+            <span className="font-display text-lg">
+              {(() => {
+                const m = format(cursor, "MMMM 'de' yyyy", { locale: ptBR })
+                return m.charAt(0).toUpperCase() + m.slice(1)
+              })()}
+            </span>
             <button onClick={() => setCursor((c) => addMonths(c, 1))} className="rounded-input p-1.5 hover:bg-surface-alt" aria-label="Próximo mês">
               <ChevronRight className="h-4 w-4" />
             </button>
@@ -494,10 +500,27 @@ export default function CalendarManager() {
               // Alinha o popover conforme a coluna, evitando transbordar a viewport no mobile.
               const col = day.getDay()
               const popoverAlign = col <= 1 ? 'left-0' : col >= 5 ? 'right-0' : 'left-1/2 -translate-x-1/2'
+              // Nome acessível: data por extenso + estado do dia.
+              const dayStatusText = isPast
+                ? 'indisponível'
+                : blocked
+                  ? 'bloqueado'
+                  : full
+                    ? 'reservado (dia inteiro)'
+                    : partials.length > 0
+                      ? 'parcialmente reservado'
+                      : 'livre'
+              const dayAriaLabel = `${day.toLocaleDateString('pt-BR', {
+                weekday: 'long',
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric',
+              })} — ${dayStatusText}`
               return (
                 <div key={iso} className="relative">
                   <button
                     disabled={isPast}
+                    aria-label={dayAriaLabel}
                     onPointerDown={(e) => {
                       if (isPast) return
                       if (blocked) {

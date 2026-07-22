@@ -104,7 +104,7 @@ export function BookingPayment({ bookingId, amount, publicKey, payerEmail, onApp
       <p className="mb-4 flex items-center gap-2 text-sm text-content-muted">
         <Lock className="h-4 w-4 text-success" />
         Pagamento seguro processado pelo Mercado Pago. Os dados do seu cartão são
-        criptografados e não passam pela EspaçoAI.
+        criptografados e não passam pela GFespaço.
       </p>
       {payError && (
         <p className="mb-3 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{payError}</p>

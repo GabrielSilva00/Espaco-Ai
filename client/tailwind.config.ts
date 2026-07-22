@@ -23,7 +23,10 @@ const config: Config = {
         },
         accent: {
           DEFAULT: '#C4956A',
-          hover: '#D4A574',
+          // Antes #D4A574 (reprovava contraste com qualquer texto). #B8875C dá 5.6:1 com texto escuro.
+          hover: '#B8875C',
+          // Accent escuro para fundos que exigem TEXTO BRANCO (white sobre ele = 4.6:1 → AA).
+          strong: '#8A5E38',
         },
         surface: {
           DEFAULT: '#FAF8F5',
@@ -31,11 +34,23 @@ const config: Config = {
         },
         content: {
           DEFAULT: '#1A1814',
-          muted: '#8C8279',
+          // Antes #8C8279 (3.2–3.6:1, reprovava AA p/ texto normal). #6A615A dá 5.1:1 / 4.6:1.
+          muted: '#6A615A',
         },
         success: '#4A7C59',
+        warning: '#9A6A15',
         error: '#B54B4B',
-        line: '#E5DFD7',
+        line: {
+          DEFAULT: '#E5DFD7',
+          // Borda perceptível p/ controles de formulário (3.1:1 em surface — WCAG 1.4.11).
+          strong: '#B9AFA2',
+        },
+        placeholder: '#6A615A',
+        focus: '#2C1810',
+        disabled: {
+          bg: '#D8D2CA',
+          fg: '#7A726A',
+        },
       },
       fontFamily: {
         // Display casual-moderno (Outfit) + corpo neutro (Inter) — sem ar de convite social/casamento

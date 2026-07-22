@@ -119,8 +119,8 @@ export default function Register() {
       <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="Termos de Uso e Privacidade">
         <div className="space-y-3 text-sm text-content-muted">
           <p>
-            Ao utilizar a plataforma EspaçoAI, você concorda em fornecer informações verídicas e em
-            respeitar as regras de cada espaço reservado. A EspaçoAI atua como intermediária entre
+            Ao utilizar a plataforma GFespaço, você concorda em fornecer informações verídicas e em
+            respeitar as regras de cada espaço reservado. A GFespaço atua como intermediária entre
             locadores e locatários, gerando contratos e processando pagamentos.
           </p>
           <p>
@@ -240,7 +240,7 @@ function Step2({
         <Input label="Estado" placeholder="SP" maxLength={2} error={errors.state?.message} {...register('state')} />
       </div>
       <Select
-        label="Como você quer usar a EspaçoAI?"
+        label="Como você quer usar a GFespaço?"
         options={roleOptions}
         error={errors.role?.message}
         {...register('role')}

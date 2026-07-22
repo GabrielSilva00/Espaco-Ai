@@ -1,6 +1,7 @@
 export { Img } from './Img'
 export { Button } from './Button'
 export { Input } from './Input'
+export { PasswordField } from './PasswordField'
 export { Select } from './Select'
 export { Textarea } from './Textarea'
 export { Checkbox } from './Checkbox'

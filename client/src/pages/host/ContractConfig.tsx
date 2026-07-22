@@ -159,7 +159,7 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
       <h1 className="mt-2 text-2xl">Editar modelo</h1>
       <p className="text-content-muted">
         Personalize as cláusulas. Dados das partes, valores e datas são preenchidos automaticamente
-        pela EspaçoAI a cada reserva.
+        pela GFespaço a cada reserva.
       </p>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
@@ -206,7 +206,7 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
         <div className="lg:sticky lg:top-8 lg:self-start">
           <p className="micro-label mb-2">Pré-visualização</p>
           <article className="space-y-4 rounded-card border border-line bg-white p-6 text-sm leading-relaxed">
-            <h2 className="text-center font-display text-lg">Contrato de Locação de Espaço — EspaçoAI</h2>
+            <h2 className="text-center font-display text-lg">Contrato de Locação de Espaço — GFespaço</h2>
 
             {/* Blocos preenchidos automaticamente na reserva */}
             <div className="rounded-input bg-surface-alt/60 p-3 text-xs text-content-muted">

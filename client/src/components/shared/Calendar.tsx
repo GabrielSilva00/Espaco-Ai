@@ -34,6 +34,14 @@ interface CalendarProps {
 
 const WEEKDAYS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
 
+/** Texto do estado do dia para o nome acessível (WCAG 4.1.2 / 1.4.1). */
+const STATE_TEXT: Record<DayState, string> = {
+  available: 'disponível',
+  blocked: 'ocupado',
+  confirmed: 'reservado',
+  pending: 'pendente',
+}
+
 export function Calendar({
   selected,
   dayStates = {},
@@ -99,8 +107,12 @@ export function Calendar({
         >
           <ChevronLeft className="h-4 w-4" />
         </button>
-        <span className="font-display text-lg capitalize">
-          {format(cursor, "MMMM 'de' yyyy", { locale: ptBR })}
+        <span className="font-display text-lg">
+          {(() => {
+            // Capitaliza só a 1ª letra: "julho de 2026" -> "Julho de 2026" (evita "Julho De").
+            const m = format(cursor, "MMMM 'de' yyyy", { locale: ptBR })
+            return m.charAt(0).toUpperCase() + m.slice(1)
+          })()}
         </span>
         <button
           type="button"
@@ -135,11 +147,23 @@ export function Calendar({
             mode === 'range' && rangeStart && rangeEnd && iso > rangeStart && iso < rangeEnd
           const isSelected = isSingleSelected || isRangeEdge
 
+          // Nome acessível: data por extenso + estado (ou "indisponível" p/ dias passados).
+          const fullDate = day.toLocaleDateString('pt-BR', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            year: 'numeric',
+          })
+          const statusText = isPast ? 'indisponível' : STATE_TEXT[state]
+          const ariaLabel = `${fullDate} — ${isSelected ? 'selecionado' : statusText}`
+
           return (
             <button
               key={iso}
               type="button"
               disabled={!canSelect}
+              aria-pressed={isSelected}
+              aria-label={ariaLabel}
               onClick={() => {
                 if (!canSelect) return
                 if (mode === 'range') handleRangeClick(iso)
@@ -151,13 +175,15 @@ export function Calendar({
               }}
               className={cn(
                 'flex aspect-square items-center justify-center rounded-input text-sm transition-colors',
-                isPast && 'cursor-not-allowed text-content-muted/40',
+                // Estado inativo por cor sólida (não opacidade) — token de disabled.
+                isPast && 'cursor-not-allowed text-disabled-fg line-through decoration-1',
                 !isPast && state === 'available' && 'text-content hover:bg-surface-alt',
-                state === 'blocked' && 'bg-error/10 text-error',
-                state === 'confirmed' && 'bg-success/15 text-success',
-                state === 'pending' && 'bg-accent/15 text-accent-hover',
+                // Sinal não-cromático além da cor (WCAG 1.4.1): tachado p/ ocupado, sublinhados p/ demais.
+                state === 'blocked' && 'bg-error/10 text-error line-through decoration-1',
+                state === 'confirmed' && 'bg-success/15 text-success underline decoration-dotted underline-offset-2',
+                state === 'pending' && 'bg-accent/15 text-accent-hover underline decoration-dashed underline-offset-2',
                 isInRange && 'bg-primary/15 text-primary',
-                isSelected && 'bg-primary text-white hover:bg-primary',
+                isSelected && 'bg-primary text-white hover:bg-primary no-underline',
               )}
             >
               {day.getDate()}

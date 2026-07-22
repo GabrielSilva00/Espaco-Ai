@@ -12,7 +12,7 @@ const EMPTY: FormState = {
   smtpHost: 'smtp.gmail.com',
   smtpPort: 587,
   smtpUser: '',
-  fromName: 'EspaçoAI',
+  fromName: 'GFespaço',
   fromEmail: '',
   password: '',
 }
@@ -111,7 +111,7 @@ export default function EmailSettings() {
         <Input
           label="Usuário (e-mail da conta)"
           type="email"
-          placeholder="oficialespacoai@gmail.com"
+          placeholder="oficialgfespaco@gmail.com"
           value={form.smtpUser}
           onChange={(e) => setForm({ ...form, smtpUser: e.target.value })}
         />

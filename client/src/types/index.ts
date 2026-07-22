@@ -1,5 +1,5 @@
 /**
- * Modelo de domínio do EspaçoAI.
+ * Modelo de domínio do GFespaço.
  * Espelha as entidades do schema Supabase (Fase 8). Sem `any`.
  */
 

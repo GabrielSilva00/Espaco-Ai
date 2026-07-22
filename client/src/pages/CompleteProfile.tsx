@@ -48,7 +48,7 @@ export default function CompleteProfile() {
   }
 
   return (
-    <AuthLayout quote="“Falta pouco para você aproveitar a EspaçoAI por completo.”">
+    <AuthLayout quote="“Falta pouco para você aproveitar a GFespaço por completo.”">
       <h1 className="text-3xl">Completar cadastro</h1>
       <p className="mt-2 text-content-muted">
         Sua conta do Google foi conectada. Precisamos de mais alguns dados para finalizar.
@@ -78,7 +78,7 @@ export default function CompleteProfile() {
           />
         </div>
         <Select
-          label="Como você quer usar a EspaçoAI?"
+          label="Como você quer usar a GFespaço?"
           options={roleOptions}
           error={errors.role?.message}
           {...register('role')}
@@ -114,8 +114,8 @@ export default function CompleteProfile() {
       <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="Termos de Uso e Privacidade">
         <div className="space-y-3 text-sm text-content-muted">
           <p>
-            Ao utilizar a plataforma EspaçoAI, você concorda em fornecer informações verídicas e em
-            respeitar as regras de cada espaço reservado. A EspaçoAI atua como intermediária entre
+            Ao utilizar a plataforma GFespaço, você concorda em fornecer informações verídicas e em
+            respeitar as regras de cada espaço reservado. A GFespaço atua como intermediária entre
             locadores e locatários, gerando contratos e processando pagamentos.
           </p>
           <p>
