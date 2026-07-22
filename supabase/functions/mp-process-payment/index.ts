@@ -92,7 +92,7 @@ Deno.serve(async (req) => {
       external_reference: bookingId,
       notification_url: Deno.env.get('MP_WEBHOOK_URL'),
       // Identificador que aparece no extrato do cartão (em vez de "mpqrinter").
-      statement_descriptor: 'ESPACOAI',
+      statement_descriptor: 'GFESPACO',
       payer: payerObj,
     }
     if (token) payload.token = token

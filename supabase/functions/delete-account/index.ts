@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     )
 
-    const anonEmail = `removido+${uid}@espacoai.invalid`
+    const anonEmail = `removido+${uid}@gfespaco.invalid`
 
     // 1) Anonimiza o perfil (mantém a linha por integridade referencial)
     await admin.from('profiles').update({

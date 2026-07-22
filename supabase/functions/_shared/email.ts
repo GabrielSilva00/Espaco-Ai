@@ -59,7 +59,7 @@ async function sendViaSmtp(cfg: SmtpSettings, { to, subject, html }: SendArgs): 
   const fromEmail = cfg.from_email?.trim() ? cfg.from_email : cfg.smtp_user
   try {
     await client.send({
-      from: `${cfg.from_name || 'EspaçoAI'} <${fromEmail}>`,
+      from: `${cfg.from_name || 'GFespaço'} <${fromEmail}>`,
       to,
       subject,
       content: 'auto',
@@ -74,7 +74,7 @@ async function sendViaSmtp(cfg: SmtpSettings, { to, subject, html }: SendArgs): 
 async function sendViaResend({ to, subject, html }: SendArgs): Promise<void> {
   const apiKey = Deno.env.get('RESEND_API_KEY')
   if (!apiKey) throw new Error('Nenhum back-end de e-mail configurado (SMTP ou RESEND_API_KEY)')
-  const from = Deno.env.get('EMAIL_FROM') ?? 'EspaçoAI <onboarding@resend.dev>'
+  const from = Deno.env.get('EMAIL_FROM') ?? 'GFespaço <onboarding@resend.dev>'
   const res = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
@@ -101,12 +101,12 @@ interface BookingEmailData {
   contractNumber?: string | null
 }
 
-/** Template HTML de confirmação de reserva (paleta do EspaçoAI). */
+/** Template HTML de confirmação de reserva (paleta do GFespaço). */
 export function bookingConfirmationHtml(d: BookingEmailData): string {
   return `<!doctype html>
 <html lang="pt-BR"><body style="margin:0;background:#FAF8F5;font-family:Inter,Arial,sans-serif;color:#1A1814">
   <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-    <div style="font-size:22px;font-weight:700;color:#2C1810">espaço<span style="color:#C4956A">ai</span></div>
+    <div style="font-size:22px;font-weight:700;color:#2C1810">GF<span style="color:#C4956A">espaço</span></div>
     <div style="background:#fff;border:1px solid #E5DFD7;border-radius:8px;padding:28px;margin-top:20px">
       <h1 style="margin:0 0 8px;font-size:22px;color:#2C1810">Reserva confirmada!</h1>
       <p style="margin:0 0 20px;color:#8C8279">Olá, ${d.clientName}. Seu evento está garantido.</p>
@@ -118,7 +118,7 @@ export function bookingConfirmationHtml(d: BookingEmailData): string {
         ${d.contractNumber ? `<tr><td style="padding:6px 0;color:#8C8279">Contrato</td><td style="padding:6px 0;text-align:right">${d.contractNumber}</td></tr>` : ''}
       </table>
     </div>
-    <p style="margin:20px 0 0;font-size:12px;color:#8C8279">EspaçoAI · intermediação de espaços para eventos</p>
+    <p style="margin:20px 0 0;font-size:12px;color:#8C8279">GFespaço · intermediação de espaços para eventos</p>
   </div>
 </body></html>`
 }

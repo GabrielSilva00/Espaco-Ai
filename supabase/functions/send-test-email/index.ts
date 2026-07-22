@@ -36,7 +36,7 @@ Deno.serve(async (req) => {
 
     await sendEmail({
       to,
-      subject: 'Teste de e-mail — EspaçoAI',
+      subject: 'Teste de e-mail — GFespaço',
       html: `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#FAF8F5;font-family:Inter,Arial,sans-serif;color:#1A1814">
         <div style="max-width:560px;margin:0 auto;padding:32px 24px">
           <div style="font-size:22px;font-weight:700;color:#2C1810">espaço<span style="color:#C4956A">ai</span></div>

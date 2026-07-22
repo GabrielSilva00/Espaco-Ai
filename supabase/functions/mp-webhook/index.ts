@@ -171,7 +171,7 @@ Deno.serve(async (req) => {
           if (booking.client_email) {
             await sendEmail({
               to: booking.client_email,
-              subject: 'Pagamento confirmado — EspaçoAI',
+              subject: 'Pagamento confirmado — GFespaço',
               html: bookingConfirmationHtml({
                 clientName: booking.client_name ?? 'cliente',
                 spaceName: space?.name ?? 'Espaço',
@@ -240,7 +240,7 @@ Deno.serve(async (req) => {
           if (client?.email) {
             await sendEmail({
               to: client.email,
-              subject: 'Reserva confirmada — EspaçoAI',
+              subject: 'Reserva confirmada — GFespaço',
               html: bookingConfirmationHtml({
                 clientName: client.name ?? 'cliente',
                 spaceName: space?.name ?? 'Espaço',
