@@ -4,6 +4,7 @@ import { RootLayout } from '@/components/layout/RootLayout'
 import { HostLayout } from '@/components/layout/HostLayout'
 import { AdminLayout } from '@/components/layout/AdminLayout'
 import { GuestRoute, OnboardingRoute, ProtectedRoute } from '@/routes/guards'
+import { FullPageSpinner } from '@/components/shared/FullPageSpinner'
 import { useAuthStore } from '@/stores/authStore'
 
 const Home = lazy(() => import('@/pages/Home'))
@@ -42,11 +43,7 @@ const TermsOfUse = lazy(() => import('@/pages/legal/TermsOfUse'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function PageFallback() {
-  return (
-    <div className="flex flex-1 items-center justify-center py-32">
-      <div className="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-primary" />
-    </div>
-  )
+  return <FullPageSpinner className="min-h-0 flex-1 py-32" />
 }
 
 export default function App() {

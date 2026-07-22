@@ -158,7 +158,7 @@ function ChatPanel({
         </button>
         <Avatar name={view.other.name} src={view.other.avatar} />
         <div>
-          <p className="font-medium text-content">{view.other.name}</p>
+          <h2 className="text-base font-semibold text-content">{view.other.name}</h2>
           {view.space && <p className="text-xs text-content-muted">{view.space.name}</p>}
         </div>
       </header>
@@ -171,15 +171,19 @@ function ChatPanel({
       </div>
 
       <form onSubmit={submit} className="flex items-center gap-2 border-t border-line p-3">
+        <label htmlFor="chat-composer" className="sr-only">
+          Escreva uma mensagem
+        </label>
         <input
+          id="chat-composer"
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Escreva uma mensagem…"
-          className="h-11 flex-1 rounded-input border border-line px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+          className="h-11 flex-1 rounded-input border border-line-strong px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
         />
         <button
           type="submit"
-          className="flex h-11 w-11 items-center justify-center rounded-input bg-primary text-white hover:bg-primary-light disabled:opacity-40"
+          className="flex h-11 w-11 items-center justify-center rounded-input bg-primary text-white hover:bg-primary-light disabled:bg-disabled-bg disabled:text-disabled-fg"
           disabled={!text.trim()}
           aria-label="Enviar"
         >

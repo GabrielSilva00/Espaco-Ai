@@ -3,7 +3,7 @@ import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 
 // E-mail de contato/DPO configurável pelo desenvolvedor em Admin → Contato do site.
-const FALLBACK_EMAIL = 'oficialespacoai@gmail.com'
+const FALLBACK_EMAIL = 'oficialgfespaco@gmail.com'
 
 export default function PrivacyPolicy() {
   const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])
@@ -12,7 +12,7 @@ export default function PrivacyPolicy() {
   return (
     <LegalDoc title="Política de Privacidade" updatedAt="13 de julho de 2026">
       <p>
-        Esta Política de Privacidade descreve como a <strong>EspaçoAI</strong> ("EspaçoAI", "nós")
+        Esta Política de Privacidade descreve como a <strong>GFespaço</strong> ("GFespaço", "nós")
         coleta, utiliza, compartilha e protege os dados pessoais de usuários da plataforma —
         anfitriões, clientes e visitantes ("você", "titular") —, em conformidade com a{' '}
         <strong>Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais — LGPD)</strong>, o
@@ -26,7 +26,7 @@ export default function PrivacyPolicy() {
 
       <LegalSection n="1" title="Controlador e Encarregado (DPO)">
         <p>
-          A EspaçoAI atua como <strong>controladora</strong> dos dados pessoais tratados na
+          A GFespaço atua como <strong>controladora</strong> dos dados pessoais tratados na
           plataforma, definindo as finalidades e os meios do tratamento.
         </p>
         <p>
@@ -41,7 +41,7 @@ export default function PrivacyPolicy() {
           <li><strong>Dado pessoal sensível</strong>: dado sobre origem racial, convicção religiosa, saúde, biometria, entre outros (não coletados intencionalmente por nós).</li>
           <li><strong>Titular</strong>: pessoa a quem se referem os dados tratados.</li>
           <li><strong>Tratamento</strong>: toda operação com dados pessoais (coleta, uso, armazenamento, compartilhamento, eliminação etc.).</li>
-          <li><strong>Controlador</strong>: quem decide sobre o tratamento (a EspaçoAI).</li>
+          <li><strong>Controlador</strong>: quem decide sobre o tratamento (a GFespaço).</li>
           <li><strong>Operador</strong>: quem trata dados em nome do controlador (nossos fornecedores).</li>
         </ul>
       </LegalSection>

@@ -24,13 +24,16 @@ export function BottomTabBar() {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center gap-1 py-2 text-[10px] transition-colors',
-                  isActive ? 'text-primary' : 'text-content-muted',
+                  'relative flex flex-col items-center gap-1 py-2 text-[10px] transition-colors',
+                  // Ativo distinto por peso + barra superior, não só por cor (Nielsen #6).
+                  isActive
+                    ? 'font-semibold text-primary after:absolute after:inset-x-4 after:top-0 after:h-0.5 after:rounded-full after:bg-primary'
+                    : 'text-content-muted',
                 )
               }
             >
               <span className="relative">
-                <Icon className="h-5 w-5" />
+                <Icon className="h-5 w-5" aria-hidden />
                 {to === '/mensagens' && unread > 0 && (
                   <span className="absolute -right-2 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-semibold text-white">
                     {unread > 9 ? '9+' : unread}

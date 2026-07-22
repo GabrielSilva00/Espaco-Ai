@@ -66,7 +66,7 @@ export const users: User[] = [
   {
     id: 'user-dev',
     name: 'Desenvolvedor',
-    email: 'dev@espacoai.com.br',
+    email: 'dev@gfespaco.com.br',
     cpf: '000.000.000-00',
     phone: '(11) 90000-0000',
     avatar: null,
@@ -104,7 +104,7 @@ export const HOST_USER_ID = 'user-3'
 // ----------------------------------------------------------------------------
 
 export const siteContact: SiteContact = {
-  email: 'oficialespacoai@gmail.com',
+  email: 'oficialgfespaco@gmail.com',
   phone: '(11) 4000-0000',
   whatsapp: '(11) 90000-0000',
 }
@@ -112,9 +112,9 @@ export const siteContact: SiteContact = {
 // Redes sociais do rodapé — editáveis pelo desenvolvedor/admin.
 // As três primeiras já vêm habilitadas; as demais ficam ocultas até serem configuradas.
 export const socialLinks: SocialLinks = {
-  instagram: { enabled: true, url: 'https://instagram.com/espacoai' },
-  facebook: { enabled: true, url: 'https://facebook.com/espacoai' },
-  linkedin: { enabled: true, url: 'https://linkedin.com/company/espacoai' },
+  instagram: { enabled: true, url: 'https://instagram.com/gfespaco' },
+  facebook: { enabled: true, url: 'https://facebook.com/gfespaco' },
+  linkedin: { enabled: true, url: 'https://linkedin.com/company/gfespaco' },
   youtube: { enabled: false, url: '' },
   twitter: { enabled: false, url: '' },
   tiktok: { enabled: false, url: '' },

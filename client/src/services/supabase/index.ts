@@ -1165,7 +1165,7 @@ export const supabaseApi: Api = {
         smtpHost: row?.smtp_host ?? 'smtp.gmail.com',
         smtpPort: row?.smtp_port ?? 587,
         smtpUser: row?.smtp_user ?? '',
-        fromName: row?.from_name ?? 'EspaçoAI',
+        fromName: row?.from_name ?? 'GFespaço',
         fromEmail: row?.from_email ?? '',
         hasPassword: row?.has_password ?? false,
       }

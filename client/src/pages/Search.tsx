@@ -90,7 +90,10 @@ export default function Search() {
   )
 
   const results = data?.data ?? []
-  const gridClass = cols === 1 ? 'grid gap-5 grid-cols-1' : 'grid gap-5 grid-cols-1 sm:grid-cols-2'
+  const gridClass =
+    cols === 1
+      ? 'grid gap-5 grid-cols-1'
+      : 'grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
 
   return (
     <div className="container-page py-6">
@@ -128,7 +131,7 @@ export default function Search() {
                   onClick={() => setCols(1)}
                   aria-label="Uma coluna"
                   aria-pressed={cols === 1}
-                  className={`flex h-8 w-8 items-center justify-center rounded-[3px] ${cols === 1 ? 'bg-primary text-white' : 'text-content-muted hover:bg-surface-alt'}`}
+                  className={`flex h-8 w-8 items-center justify-center rounded-input ${cols === 1 ? 'bg-primary text-white' : 'text-content-muted hover:bg-surface-alt'}`}
                 >
                   <LayoutList className="h-4 w-4" />
                 </button>
@@ -136,7 +139,7 @@ export default function Search() {
                   onClick={() => setCols(2)}
                   aria-label="Duas colunas"
                   aria-pressed={cols === 2}
-                  className={`flex h-8 w-8 items-center justify-center rounded-[3px] ${cols === 2 ? 'bg-primary text-white' : 'text-content-muted hover:bg-surface-alt'}`}
+                  className={`flex h-8 w-8 items-center justify-center rounded-input ${cols === 2 ? 'bg-primary text-white' : 'text-content-muted hover:bg-surface-alt'}`}
                 >
                   <LayoutGrid className="h-4 w-4" />
                 </button>
@@ -153,6 +156,14 @@ export default function Search() {
               </div>
             </div>
           </div>
+
+          {!loading && results.length > 0 && (
+            <p role="status" aria-live="polite" className="mb-4 text-sm text-content-muted">
+              {data?.meta.total === 1
+                ? '1 espaço encontrado'
+                : `${data?.meta.total ?? results.length} espaços encontrados`}
+            </p>
+          )}
 
           {loading ? (
             <div className={gridClass}>
@@ -260,7 +271,7 @@ function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onCha
               placeholder="Mín"
               value={filters.minPrice ?? ''}
               onChange={(e) => onChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })}
-              className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+              className="h-10 w-full rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
             />
             <span className="text-content-muted">–</span>
             <input
@@ -268,7 +279,7 @@ function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onCha
               placeholder="Máx"
               value={filters.maxPrice ?? ''}
               onChange={(e) => onChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })}
-              className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+              className="h-10 w-full rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
             />
           </div>
           <p className="mt-1.5 text-xs text-content-muted">Valor por período</p>
@@ -283,7 +294,7 @@ function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onCha
             placeholder="Nº de convidados"
             value={filters.minCapacity ?? ''}
             onChange={(e) => onChange({ minCapacity: e.target.value ? Number(e.target.value) : undefined })}
-            className="h-10 w-full rounded-input border border-line px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15"
+            className="h-10 w-full rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
           />
         </FilterGroup>
 

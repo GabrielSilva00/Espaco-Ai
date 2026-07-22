@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { Camera, Heart, KeyRound, LayoutDashboard, LogOut, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
-import { Avatar, Button, Input, Modal, Tabs } from '@/components/ui'
+import { Avatar, Button, Input, Modal, PasswordField, Tabs } from '@/components/ui'
 import { deleteAccount } from '@/lib/account'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { SpaceCard } from '@/components/cards/SpaceCard'
@@ -57,6 +57,7 @@ export default function Profile() {
             ref={avatarInputRef}
             type="file"
             accept="image/*"
+            aria-label="Enviar nova foto de perfil"
             className="hidden"
             onChange={(e) => {
               void changeAvatar(e.target.files?.[0])
@@ -136,7 +137,7 @@ function FavoritosTab() {
   )
   if (loading) return <p className="text-content-muted">Carregando…</p>
   if (!data?.length) {
-    return <EmptyState icon={Heart} title="Nenhum favorito ainda" description="Toque no coração de um espaço para salvá-lo aqui." />
+    return <EmptyState icon={Heart} title="Nenhum favorito ainda" description="Salve espaços no coração para encontrá-los aqui depois." />
   }
   return (
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
@@ -193,22 +194,24 @@ function DadosTab() {
         </div>
 
         <div className="space-y-4">
-          <Input label="Nome completo" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+          <Input label="Nome completo" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="E-mail" type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
+            <Input label="E-mail" type="email" autoComplete="email" inputMode="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} />
             <Input
               label="CPF"
               placeholder="000.000.000-00"
+              inputMode="numeric"
+              autoComplete="off"
               error={cpfError ?? undefined}
               value={form.cpf}
               onChange={(e) => setForm({ ...form, cpf: maskCPF(e.target.value) })}
             />
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Input label="Telefone" placeholder="(00) 00000-0000" value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })} />
+            <Input label="Telefone" type="tel" autoComplete="tel" inputMode="numeric" placeholder="(00) 00000-0000" value={form.phone} onChange={(e) => setForm({ ...form, phone: maskPhone(e.target.value) })} />
             <div className="grid grid-cols-[1fr_96px] gap-3">
-              <Input label="Cidade" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
-              <Input label="Estado" maxLength={2} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
+              <Input label="Cidade" autoComplete="address-level2" value={form.city} onChange={(e) => setForm({ ...form, city: e.target.value })} />
+              <Input label="Estado" autoComplete="address-level1" maxLength={2} value={form.state} onChange={(e) => setForm({ ...form, state: e.target.value })} />
             </div>
           </div>
         </div>
@@ -288,10 +291,10 @@ function SegurancaTab() {
             </div>
           </div>
           <div className="space-y-4">
-            <Input label="Senha atual" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+            <PasswordField label="Senha atual" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
             <div className="grid gap-4 sm:grid-cols-2">
-              <Input label="Nova senha" type="password" value={next} onChange={(e) => setNext(e.target.value)} />
-              <Input label="Confirmar nova senha" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+              <PasswordField label="Nova senha" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+              <PasswordField label="Confirmar nova senha" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
             {pwdMsg && (
               <p className={`text-sm ${pwdMsg.tone === 'success' ? 'text-success' : 'text-error'}`}>{pwdMsg.text}</p>

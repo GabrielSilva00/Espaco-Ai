@@ -87,16 +87,26 @@ export default function MyBookings() {
     }
 
     const list = data.filter((x) => x.booking.status === tab)
-    const tabLabel = TAB_ITEMS.find((t) => t.value === tab)?.label.toLowerCase() ?? ''
+    // Textos gramaticalmente corretos por estado (o antigo concatenava o rótulo
+    // plural com "reserva" singular → "Nenhuma reserva confirmadas").
+    const EMPTY_BY_STATUS: Record<BookingStatus, string> = {
+      CONFIRMED: 'Você ainda não tem reservas confirmadas.',
+      PENDING: 'Nenhuma reserva aguardando pagamento.',
+      CANCELLED: 'Nenhuma reserva cancelada.',
+      COMPLETED: 'Você ainda não concluiu nenhum evento.',
+    }
 
     return (
       <div>
         <Tabs wrap tabs={TAB_ITEMS} active={tab} onChange={(v) => setTab(v as BookingStatus)} />
         <div className="mt-6">
           {list.length === 0 ? (
-            <p className="rounded-card border border-line bg-white px-4 py-8 text-center text-sm text-content-muted">
-              Nenhuma reserva {tabLabel} no momento.
-            </p>
+            <div className="flex flex-col items-center gap-4 rounded-card border border-line bg-white px-4 py-10 text-center">
+              <p className="text-sm text-content-muted">{EMPTY_BY_STATUS[tab]}</p>
+              <Link to="/buscar">
+                <Button variant="secondary">Explorar espaços</Button>
+              </Link>
+            </div>
           ) : (
             <div className="space-y-4">
               {list.map((x) => (

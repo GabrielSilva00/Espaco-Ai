@@ -23,9 +23,9 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaProps>(function 
         id={taId}
         ref={ref}
         className={cn(
-          'min-h-[96px] w-full rounded-input border bg-white px-3 py-2.5 text-base text-content placeholder:text-content-muted/70 transition-colors',
-          'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/15',
-          error ? 'border-error' : 'border-line',
+          'min-h-[96px] w-full rounded-input border bg-white px-3 py-2.5 text-base text-content transition-colors',
+          'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary',
+          error ? 'border-error' : 'border-line-strong',
           className,
         )}
         {...rest}

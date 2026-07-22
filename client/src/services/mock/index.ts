@@ -77,14 +77,14 @@ const db = {
     smtpPort: 587,
     smtpUser: '',
     password: '',
-    fromName: 'EspaçoAI',
+    fromName: 'GFespaço',
     fromEmail: '',
   },
 }
 
-const STORAGE_KEY = 'espacoai.session'
+const STORAGE_KEY = 'gfespaco.session'
 // Marca uma sessão de login social ainda sem perfil (fluxo "completar cadastro").
-const PENDING_KEY = 'espacoai.pending_google'
+const PENDING_KEY = 'gfespaco.pending_google'
 
 // Emissor de auth para simular o onAuthStateChange do Supabase no mock.
 const authListeners = new Set<(s: AuthChange) => void>()

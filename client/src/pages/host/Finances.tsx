@@ -104,7 +104,9 @@ export default function Finances() {
                     <Td className="text-right">{formatBRLShort(t.amount)}</Td>
                     <Td className="text-right text-content-muted">{t.platformFee ? `– ${formatBRLShort(t.platformFee)}` : '—'}</Td>
                     <Td className={`text-right font-medium ${t.netAmount < 0 ? 'text-error' : ''}`}>
-                      {formatBRLShort(t.netAmount)}
+                      {t.netAmount < 0 ? '−' : '+'}
+                      {formatBRLShort(Math.abs(t.netAmount))}
+                      <span className="sr-only">{t.netAmount < 0 ? ' (débito)' : ' (crédito)'}</span>
                     </Td>
                     <Td>{statusLabel[t.status]}</Td>
                     <Td className="text-right text-sm font-medium text-primary">Ver</Td>
@@ -132,7 +134,9 @@ export default function Finances() {
                         <p className="text-xs text-content-muted">{formatShortDate(t.createdAt)} · {statusLabel[t.status]}</p>
                       </div>
                       <span className={`text-sm font-medium ${t.netAmount < 0 ? 'text-error' : 'text-content'}`}>
-                        {formatBRLShort(t.netAmount)}
+                        {t.netAmount < 0 ? '−' : '+'}
+                        {formatBRLShort(Math.abs(t.netAmount))}
+                        <span className="sr-only">{t.netAmount < 0 ? ' (débito)' : ' (crédito)'}</span>
                       </span>
                     </button>
                   </li>

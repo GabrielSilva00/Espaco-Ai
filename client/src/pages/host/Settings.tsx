@@ -246,7 +246,7 @@ export default function Settings() {
                 <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent" />
                 <p>
                   O pagamento é processado pelo Mercado Pago e dividido automaticamente: a taxa de
-                  serviço da plataforma ({feePercent}%) vai para a EspaçoAI e o valor do aluguel é
+                  serviço da plataforma ({feePercent}%) vai para a GFespaço e o valor do aluguel é
                   creditado direto na sua conta. Conecte sua conta para receber.
                 </p>
               </div>
@@ -283,7 +283,7 @@ export default function Settings() {
                       </li>
                       <li>
                         Volte aqui e clique em <strong>Conectar com Mercado Pago</strong> para
-                        autorizar a EspaçoAI a repassar seus aluguéis.
+                        autorizar a GFespaço a repassar seus aluguéis.
                       </li>
                     </ol>
                   </details>
@@ -333,7 +333,7 @@ export default function Settings() {
                         </a>{' '}
                         (ou "Apps e sites conectados").
                       </li>
-                      <li>Localize <strong>EspaçoAI</strong> na lista.</li>
+                      <li>Localize <strong>GFespaço</strong> na lista.</li>
                       <li>Clique em <strong>Remover</strong> / <strong>Revogar acesso</strong>.</li>
                       <li>
                         Volte aqui, entre na conta correta do Mercado Pago e clique em{' '}
@@ -405,7 +405,7 @@ export default function Settings() {
                   onChange={(e) => set('notif', { ...form.notif, reminders: e.target.checked })}
                 />
                 <Checkbox
-                  label="Novidades e dicas da EspaçoAI"
+                  label="Novidades e dicas da GFespaço"
                   checked={form.notif.news}
                   onChange={(e) => set('notif', { ...form.notif, news: e.target.checked })}
                 />

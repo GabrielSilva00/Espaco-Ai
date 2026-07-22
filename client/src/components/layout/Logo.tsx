@@ -7,13 +7,13 @@ interface LogoProps {
   className?: string
 }
 
-/** Logotipo da marca (arco + "EspaçoAI"). Em `light`, vira silhueta branca. */
+/** Logotipo da marca (arco + "GFespaço"). Em `light`, vira silhueta branca. */
 export function Logo({ light, className }: LogoProps) {
   return (
-    <Link to="/" className={cn('inline-flex items-center', className)} aria-label="EspaçoAI — página inicial">
+    <Link to="/" className={cn('inline-flex items-center', className)} aria-label="GFespaço — página inicial">
       <img
         src="/logo.png"
-        alt="EspaçoAI"
+        alt="GFespaço"
         className={cn('h-8 w-auto', light && '[filter:brightness(0)_invert(1)]')}
       />
     </Link>

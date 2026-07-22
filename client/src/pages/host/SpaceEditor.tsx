@@ -577,7 +577,7 @@ export default function SpaceEditor() {
                         addCustomInfra()
                       }
                     }}
-                    className="h-9 flex-1 rounded-input border border-line bg-white px-3 text-sm focus:border-primary focus:outline-none"
+                    className="h-9 flex-1 rounded-input border border-line-strong bg-white px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                   />
                   <Button variant="secondary" size="sm" onClick={addCustomInfra} disabled={!newInfra.trim()}>
                     <Plus className="h-4 w-4" /> Adicionar
@@ -632,7 +632,7 @@ export default function SpaceEditor() {
                         rules[i] = { ...rule, description: e.target.value }
                         update({ rules })
                       }}
-                      className="h-9 w-full flex-1 rounded-input border border-line bg-white px-3 text-sm focus:border-primary focus:outline-none"
+                      className="h-9 w-full flex-1 rounded-input border border-line-strong bg-white px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                     />
                     <div className="flex items-center gap-2">
                       <button
@@ -698,7 +698,7 @@ export default function SpaceEditor() {
                     addons[i] = { ...a, name: e.target.value }
                     update({ addons })
                   }}
-                  className="h-10 w-full flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none"
+                  className="h-10 w-full flex-1 rounded-input border border-line-strong px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
                 />
                 <div className="flex items-center gap-2">
                   <input
@@ -710,7 +710,7 @@ export default function SpaceEditor() {
                       addons[i] = { ...a, price: Number(e.target.value) }
                       update({ addons })
                     }}
-                    className="h-10 w-full flex-1 rounded-input border border-line px-3 text-sm focus:border-primary focus:outline-none sm:w-24 sm:flex-none"
+                    className="h-10 w-full flex-1 rounded-input border border-line-strong px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary sm:w-24 sm:flex-none"
                   />
                   <button onClick={() => update({ addons: s.addons.filter((_, j) => j !== i) })} aria-label="Remover" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input text-content-muted hover:text-error">
                     <Trash2 className="h-4 w-4" />
