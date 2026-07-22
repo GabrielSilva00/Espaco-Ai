@@ -100,6 +100,13 @@ Deno.serve(async (req) => {
 
     console.log('[webhook] pagamento', { paymentId, status: payment.status, bookingId, application_fee: payment.application_fee, collector_id: payment.collector_id })
 
+    // Taxa cobrada pelo Mercado Pago (deduzida do repasse ao anfitrião).
+    const mpFee = Array.isArray(payment.fee_details)
+      ? payment.fee_details
+          .filter((f: { type?: string }) => f?.type === 'mercadopago_fee')
+          .reduce((s: number, f: { amount?: number | string }) => s + Number(f?.amount ?? 0), 0)
+      : 0
+
     if (payment.status === 'approved') {
       const { data: booking } = await admin.from('bookings').select('*').eq('id', bookingId).single()
       if (booking && booking.is_manual) {
@@ -126,7 +133,10 @@ Deno.serve(async (req) => {
           .eq('status', 'PENDING')
           .maybeSingle()
         if (pendingTx) {
-          await admin.from('transactions').update({ status: 'COMPLETED' }).eq('id', pendingTx.id)
+          await admin
+            .from('transactions')
+            .update({ status: 'COMPLETED', mp_fee: mpFee })
+            .eq('id', pendingTx.id)
         } else if (space) {
           const { data: settings } = await admin
             .from('site_settings')
@@ -143,7 +153,8 @@ Deno.serve(async (req) => {
             description: `Link de pagamento pago — ${space.name}`,
             amount,
             platform_fee: fee,
-            net_amount: amount - fee,
+            mp_fee: mpFee,
+            net_amount: amount - fee - mpFee,
             status: 'COMPLETED',
           })
         }
@@ -214,7 +225,8 @@ Deno.serve(async (req) => {
             description: `Pagamento aprovado — ${space.name}`,
             amount,
             platform_fee: fee,
-            net_amount: amount - fee,
+            mp_fee: mpFee,
+            net_amount: amount - fee - mpFee,
             status: 'COMPLETED',
           })
         }

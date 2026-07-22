@@ -216,6 +216,7 @@ export const toTransaction = (r: TransactionRow): Transaction => ({
   description: r.description,
   amount: Number(r.amount),
   platformFee: Number(r.platform_fee),
+  mpFee: Number(r.mp_fee ?? 0),
   netAmount: Number(r.net_amount),
   status: r.status,
   createdAt: r.created_at,

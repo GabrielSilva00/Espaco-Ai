@@ -233,6 +233,7 @@ export interface TransactionRow {
   description: string
   amount: number
   platform_fee: number
+  mp_fee?: number
   net_amount: number
   status: TransactionStatus
   created_at: string

@@ -153,6 +153,9 @@ export default function Checkout() {
         if (pk) {
           setPublicKey(pk)
           setPhase('pay')
+          // No mobile, os campos de pagamento ficam no topo: rola para cima para
+          // o usuário ver o formulário do cartão/Pix em vez do resumo.
+          window.scrollTo({ top: 0, behavior: 'smooth' })
           return
         }
         // Sem public key (anfitrião não conectou): tenta o Checkout Pro.
@@ -311,23 +314,24 @@ export default function Checkout() {
       </div>
 
       <Modal open={contractOpen} onClose={() => setContractOpen(false)} title="Contrato de locação" className="max-w-3xl">
-        <div className="max-h-[70vh] overflow-auto">
+        <div className="no-scrollbar max-h-[70vh] overflow-auto">
           <ContractDocument
             contract={previewContract}
             booking={previewBooking}
             space={space}
             template={preview?.template ?? null}
           />
-        </div>
-        <div className="mt-4 flex justify-end">
-          <Button
-            onClick={() => {
-              setAcceptContract(true)
-              setContractOpen(false)
-            }}
-          >
-            Li e aceito o contrato
-          </Button>
+          {/* Botão de aceite só no FIM do documento (aparece após ler/rolar). */}
+          <div className="flex justify-end px-8 pb-6 sm:px-12">
+            <Button
+              onClick={() => {
+                setAcceptContract(true)
+                setContractOpen(false)
+              }}
+            >
+              Li e aceito o contrato
+            </Button>
+          </div>
         </div>
       </Modal>
     </div>

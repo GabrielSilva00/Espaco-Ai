@@ -29,7 +29,7 @@ export default function Home() {
         <img
           src="/logo.png"
           alt="EspaçoAI"
-          className="absolute left-1/2 top-8 z-10 h-14 w-auto -translate-x-1/2 animate-logo-reveal [filter:brightness(0)_invert(1)] md:hidden"
+          className="absolute left-1/2 top-8 z-10 h-14 w-auto -translate-x-1/2 animate-logo-reveal md:hidden"
         />
         <div className="container-page relative z-10 py-20">
           <div className="max-w-2xl">

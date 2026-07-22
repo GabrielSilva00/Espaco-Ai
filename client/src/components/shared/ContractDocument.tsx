@@ -2,6 +2,7 @@ import type { Booking, Contract, ContractTemplate, Space } from '@/types'
 import { CANCELLATION_POLICY_LABELS, EVENT_TYPE_LABELS, PERIOD_HOURS, PERIOD_LABELS } from '@/utils/constants'
 import { formatBRL, formatLongDate } from '@/utils/format'
 import { previousDay } from '@/utils/pricing'
+import { getPlatformFeeRate } from '@/utils/platformFee'
 
 interface ContractDocumentProps {
   contract: Contract
@@ -24,6 +25,7 @@ const DEFAULTS = {
 export function ContractDocument({ contract, booking, space, template }: ContractDocumentProps) {
   const b = booking.breakdown
   const t = template ?? DEFAULTS
+  const feePercent = Math.round(getPlatformFeeRate() * 100)
   const hostName = contract.hostName ?? 'Anfitrião'
   const hostDoc = contract.hostDoc ?? '—'
   const clientName = contract.clientName ?? 'Locatário'
@@ -39,8 +41,8 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
   return (
     <article className="contract-doc mx-auto max-w-3xl bg-white p-8 font-sans text-sm leading-relaxed text-content sm:p-12">
       <header className="border-b border-line pb-6 text-center">
-        <h1 className="font-display text-2xl">Contrato de Locação de Espaço para Evento</h1>
-        <p className="mt-1 text-content-muted">Nº {contract.contractNumber} · Intermediado por EspaçoAI</p>
+        <h1 className="font-display text-lg sm:text-2xl">Contrato de Locação de Espaço para Evento</h1>
+        <p className="mt-1 text-xs text-content-muted sm:text-sm">Nº {contract.contractNumber} · Intermediado por EspaçoAI</p>
       </header>
 
       <Clause n="1" title="Das Partes">
@@ -106,27 +108,79 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         </table>
       </Clause>
 
-      <Clause n="5" title="Da Caução">
+      <Clause n="5" title="Do Pagamento e do Repasse">
         <p>
-          Será exigida caução no valor de <strong>{formatBRL(space.depositAmount)}</strong>,
-          pré-autorizada e liberada em até {t.depositReleaseDays} dia(s) úteis após o
-          evento, descontados eventuais danos apurados.
+          O pagamento é processado de forma segura pela plataforma EspaçoAI por meio do Mercado
+          Pago. A EspaçoAI atua como <strong>intermediadora</strong> e retém, a título de taxa de
+          serviço, o percentual de <strong>{feePercent}%</strong> sobre o valor da locação,
+          repassando o valor restante ao LOCADOR. A reserva é confirmada somente após a aprovação
+          do pagamento.
         </p>
       </Clause>
 
-      <Clause n="6" title="Da Responsabilidade por Danos">
+      <Clause n="6" title="Da Caução">
+        <p>
+          Poderá ser exigida caução no valor de <strong>{formatBRL(space.depositAmount)}</strong>,
+          pré-autorizada e liberada em até {t.depositReleaseDays} dia(s) úteis após o evento,
+          descontados eventuais danos apurados.
+        </p>
+      </Clause>
+
+      <Clause n="7" title="Das Obrigações do LOCADOR">
+        <p>
+          Disponibilizar o espaço nas condições anunciadas e no período contratado, com a
+          infraestrutura descrita neste instrumento, e prestar as informações necessárias à
+          realização do evento.
+        </p>
+      </Clause>
+
+      <Clause n="8" title="Das Obrigações do LOCATÁRIO">
+        <p>
+          Utilizar o espaço exclusivamente para a finalidade contratada, respeitando as regras da
+          casa, a capacidade máxima e os horários; zelar pela conservação do imóvel e dos
+          equipamentos; e responder pelos atos de seus convidados.
+        </p>
+      </Clause>
+
+      <Clause n="9" title="Da Responsabilidade por Danos">
         <p>{t.damageClause}</p>
       </Clause>
 
-      <Clause n="7" title="Da Política de Cancelamento">
+      <Clause n="10" title="Da Multa e da Rescisão">
+        <p>
+          O descumprimento de qualquer cláusula sujeita a parte infratora à reparação das perdas e
+          danos apurados. A rescisão por iniciativa do LOCATÁRIO observará a Política de
+          Cancelamento abaixo; a rescisão por culpa do LOCADOR enseja a devolução integral dos
+          valores pagos pelo LOCATÁRIO.
+        </p>
+      </Clause>
+
+      <Clause n="11" title="Da Política de Cancelamento">
         <p>{CANCELLATION_POLICY_LABELS[contract.cancellationPolicy]}.</p>
       </Clause>
 
+      <Clause n="12" title="Da Proteção de Dados (LGPD)">
+        <p>
+          As partes tratarão os dados pessoais estritamente para a execução deste contrato, em
+          conformidade com a Lei nº 13.709/2018 (LGPD), não os utilizando para finalidade diversa
+          sem o devido consentimento.
+        </p>
+      </Clause>
+
       {t.additionalClauses && (
-        <Clause n="8" title="Das Cláusulas Adicionais">
+        <Clause n="13" title="Das Cláusulas Adicionais">
           <p className="whitespace-pre-line">{t.additionalClauses}</p>
         </Clause>
       )}
+
+      <Clause n={t.additionalClauses ? '14' : '13'} title="Do Foro e da Assinatura Eletrônica">
+        <p>
+          As partes declaram a veracidade das informações prestadas e aceitam este instrumento por
+          meio de <strong>assinatura eletrônica</strong>, reconhecendo sua plena validade jurídica.
+          Fica eleito o foro da comarca de <strong>{space.city} – {space.state}</strong> para
+          dirimir eventuais controvérsias oriundas deste contrato.
+        </p>
+      </Clause>
 
       <div className="mt-10 grid grid-cols-2 gap-8 pt-6">
         <Signature name={hostName} role="LOCADOR" signed={contract.signedByHostAt} />

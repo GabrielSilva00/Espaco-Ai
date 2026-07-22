@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CalendarX } from 'lucide-react'
-import type { Booking, CancellationPolicy, Space } from '@/types'
-import { Button, Modal } from '@/components/ui'
+import { CalendarX, CheckCircle2 } from 'lucide-react'
+import type { Booking, BookingStatus, CancellationPolicy, Space } from '@/types'
+import { Button, Modal, Tabs } from '@/components/ui'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { BookingCard } from '@/components/cards/BookingCard'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
@@ -23,6 +23,7 @@ export default function MyBookings() {
   } | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const [cancelDone, setCancelDone] = useState<string | null>(null)
+  const [tab, setTab] = useState<BookingStatus>('CONFIRMED')
 
   const { data, loading, reload } = useAsync(async () => {
     if (!user) return []
@@ -51,14 +52,22 @@ export default function MyBookings() {
       setCancelTarget(null)
       setCancelDone(
         refund > 0
-          ? `Reserva cancelada. Reembolso de ${formatBRL(refund)} será processado.`
-          : 'Reserva cancelada.',
+          ? `Sua reserva foi cancelada. O reembolso de ${formatBRL(refund)} será estornado na forma de pagamento original.`
+          : 'Sua reserva foi cancelada com sucesso.',
       )
+      setTab('CANCELLED')
       reload()
     } finally {
       setCancelling(false)
     }
   }
+
+  const TAB_ITEMS: { value: BookingStatus; label: string }[] = [
+    { value: 'CONFIRMED', label: 'Confirmadas' },
+    { value: 'PENDING', label: 'Pendentes' },
+    { value: 'CANCELLED', label: 'Canceladas' },
+    { value: 'COMPLETED', label: 'Concluídas' },
+  ]
 
   const content = () => {
     if (loading) return <p className="text-content-muted">Carregando reservas…</p>
@@ -77,19 +86,20 @@ export default function MyBookings() {
       )
     }
 
-    const upcoming = data.filter((x) => ['PENDING', 'CONFIRMED'].includes(x.booking.status))
-    const past = data.filter((x) => ['COMPLETED', 'CANCELLED'].includes(x.booking.status))
+    const list = data.filter((x) => x.booking.status === tab)
+    const tabLabel = TAB_ITEMS.find((t) => t.value === tab)?.label.toLowerCase() ?? ''
 
     return (
-      <div className="space-y-8">
-        {cancelDone && (
-          <p className="rounded-input bg-success/10 px-3 py-2 text-sm text-success">{cancelDone}</p>
-        )}
-        {upcoming.length > 0 && (
-          <div>
-            <h2 className="mb-3 text-lg">Próximas</h2>
+      <div>
+        <Tabs wrap tabs={TAB_ITEMS} active={tab} onChange={(v) => setTab(v as BookingStatus)} />
+        <div className="mt-6">
+          {list.length === 0 ? (
+            <p className="rounded-card border border-line bg-white px-4 py-8 text-center text-sm text-content-muted">
+              Nenhuma reserva {tabLabel} no momento.
+            </p>
+          ) : (
             <div className="space-y-4">
-              {upcoming.map((x) => (
+              {list.map((x) => (
                 <BookingCard
                   key={x.booking.id}
                   booking={x.booking}
@@ -100,18 +110,8 @@ export default function MyBookings() {
                 />
               ))}
             </div>
-          </div>
-        )}
-        {past.length > 0 && (
-          <div>
-            <h2 className="mb-3 text-lg">Anteriores</h2>
-            <div className="space-y-4">
-              {past.map((x) => (
-                <BookingCard key={x.booking.id} booking={x.booking} space={x.space} onDetails={() => setSelected(x)} />
-              ))}
-            </div>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     )
   }
@@ -172,6 +172,19 @@ export default function MyBookings() {
             </div>
           </div>
         )}
+      </Modal>
+
+      {/* Popup de confirmação do cancelamento */}
+      <Modal open={!!cancelDone} onClose={() => setCancelDone(null)} title="Reserva cancelada">
+        <div className="flex flex-col items-center gap-4 py-2 text-center">
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success/10">
+            <CheckCircle2 className="h-8 w-8 text-success" />
+          </span>
+          <p className="text-sm text-content-muted">{cancelDone}</p>
+          <Button fullWidth onClick={() => setCancelDone(null)}>
+            Entendi
+          </Button>
+        </div>
       </Modal>
     </div>
   )

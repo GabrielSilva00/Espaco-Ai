@@ -1062,11 +1062,14 @@ export const supabaseApi: Api = {
         .slice(-6)
         .map(([month, revenue]) => ({ month, revenue }))
 
+      // Receita do MÊS corrente (líquida, já sem taxa do MP e comissão).
+      const monthRevenue = byMonth.get(new Date().toISOString().slice(0, 7)) ?? 0
+
       return {
         totalBookings,
         pendingBookings,
         cancelledBookings,
-        monthRevenue: available,
+        monthRevenue,
         monthBookings,
         averageRating: Math.round(avg * 10) / 10,
         revenueByMonth: revenueByMonth.length ? revenueByMonth : [{ month: '—', revenue: 0 }],

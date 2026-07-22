@@ -1,13 +1,14 @@
 import { NavLink } from 'react-router-dom'
-import { Home, Search, MessageCircle, User } from 'lucide-react'
+import { CalendarDays, Home, Search, MessageCircle, User } from 'lucide-react'
 import { useUnreadMessages } from '@/hooks/useUnreadMessages'
 import { cn } from '@/utils/cn'
 
 const tabs = [
-  { to: '/', label: 'Início', icon: Home, end: true },
+  { to: '/minhas-reservas', label: 'Reservas', icon: CalendarDays, end: false },
   { to: '/buscar', label: 'Buscar', icon: Search, end: false },
-  { to: '/mensagens', label: 'Mensagens', icon: MessageCircle, end: false },
+  { to: '/', label: 'Início', icon: Home, end: true },
   { to: '/perfil', label: 'Perfil', icon: User, end: false },
+  { to: '/mensagens', label: 'Mensagens', icon: MessageCircle, end: false },
 ]
 
 /** Bottom tab bar — navegação principal no mobile (substitui a navbar). */
@@ -23,7 +24,7 @@ export function BottomTabBar() {
               end={end}
               className={({ isActive }) =>
                 cn(
-                  'flex flex-col items-center gap-1 py-2.5 text-xs transition-colors',
+                  'flex flex-col items-center gap-1 py-2 text-[10px] transition-colors',
                   isActive ? 'text-primary' : 'text-content-muted',
                 )
               }

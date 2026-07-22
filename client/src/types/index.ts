@@ -337,6 +337,8 @@ export interface Transaction {
   description: string
   amount: number
   platformFee: number
+  /** Taxa cobrada pelo Mercado Pago (deduzida do repasse ao anfitrião). */
+  mpFee?: number
   netAmount: number
   status: TransactionStatus
   createdAt: string

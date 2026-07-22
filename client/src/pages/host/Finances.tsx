@@ -157,6 +157,10 @@ export default function Finances() {
               value={detail.platformFee ? `– ${formatBRL(detail.platformFee)}` : '—'}
             />
             <DetailRow
+              label="Taxa Mercado Pago"
+              value={detail.mpFee ? `– ${formatBRL(detail.mpFee)}` : '—'}
+            />
+            <DetailRow
               label="Valor líquido"
               value={formatBRL(detail.netAmount)}
               strong
