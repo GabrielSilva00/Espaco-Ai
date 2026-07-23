@@ -39,10 +39,10 @@ Deno.serve(async (req) => {
       subject: 'Teste de e-mail — GFespaço',
       html: `<!doctype html><html lang="pt-BR"><body style="margin:0;background:#FAF8F5;font-family:Inter,Arial,sans-serif;color:#1A1814">
         <div style="max-width:560px;margin:0 auto;padding:32px 24px">
-          <div style="font-size:22px;font-weight:700;color:#2C1810">espaço<span style="color:#C4956A">ai</span></div>
+          <div style="font-size:22px;font-weight:700;color:#2C1810">GF<span style="color:#C4956A">espaço</span></div>
           <div style="background:#fff;border:1px solid #E5DFD7;border-radius:8px;padding:28px;margin-top:20px">
             <h1 style="margin:0 0 8px;font-size:22px;color:#2C1810">Configuração de e-mail OK ✅</h1>
-            <p style="margin:0;color:#8C8279">Olá, ${profile.name ?? 'admin'}. Se você recebeu este e-mail, o envio pelo servidor SMTP está funcionando.</p>
+            <p style="margin:0;color:#8C8279">Olá, ${profile.name ?? 'admin'}. Se você recebeu este e-mail, o envio de e-mails está funcionando.</p>
           </div>
         </div></body></html>`,
     })
