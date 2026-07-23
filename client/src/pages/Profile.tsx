@@ -4,6 +4,7 @@ import { Camera, Heart, KeyRound, LayoutDashboard, LogOut, ShieldCheck, Sparkles
 import { Avatar, Button, Input, Modal, PasswordField, Tabs } from '@/components/ui'
 import { deleteAccount } from '@/lib/account'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { EmailVerificationCard } from '@/components/shared/EmailVerificationCard'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
@@ -115,6 +116,12 @@ export default function Profile() {
           </div>
         )}
       </div>
+
+      {!user.emailVerified && (
+        <div className="mt-6">
+          <EmailVerificationCard reason="Seu e-mail ainda não foi confirmado. Confirme para poder reservar espaços." />
+        </div>
+      )}
 
       <Tabs tabs={TABS} active={tab} onChange={(v) => setParams({ tab: v })} className="mt-6" />
 

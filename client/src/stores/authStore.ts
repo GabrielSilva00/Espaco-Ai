@@ -16,6 +16,8 @@ interface AuthState {
   completeProfile: (input: ProfileCompletionInput) => Promise<User>
   logout: () => Promise<void>
   updateProfile: (patch: Partial<User>) => Promise<void>
+  sendEmailCode: () => Promise<void>
+  confirmEmailCode: (code: string) => Promise<User>
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -60,6 +62,14 @@ export const useAuthStore = create<AuthState>((set) => ({
   async updateProfile(patch) {
     const user = await api.auth.updateProfile(patch)
     set({ user })
+  },
+  async sendEmailCode() {
+    await api.auth.sendEmailCode()
+  },
+  async confirmEmailCode(code) {
+    const user = await api.auth.confirmEmailCode(code)
+    set({ user, status: 'authenticated' })
+    return user
   },
 }))
 

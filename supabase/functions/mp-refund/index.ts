@@ -47,9 +47,30 @@ Deno.serve(async (req) => {
     if (rpcErr) return json({ error: rpcErr.message }, 400)
     const refund = Number((rpc as { refund?: number } | null)?.refund ?? 0)
 
-    // Sem valor a estornar, ou reserva sem pagamento online: cancelamento apenas.
-    if (refund <= 0 || booking.is_manual || !booking.mp_payment_id) {
-      return json({ refund, refunded: false })
+    // A RPC grava a transação de REFUND como COMPLETED de forma otimista. Enquanto o
+    // estorno online não for confirmado pelo Mercado Pago, ela deve ficar PENDING —
+    // caso contrário o financeiro/UI mostram "reembolsado" sem o dinheiro ter voltado.
+    const markRefundPending = async (reason: string) => {
+      await admin
+        .from('transactions')
+        .update({ status: 'PENDING' })
+        .eq('booking_id', bookingId)
+        .eq('type', 'REFUND')
+        .eq('status', 'COMPLETED')
+      console.warn('[refund] estorno pendente — tratativa manual', { bookingId, reason })
+    }
+
+    // Nada a estornar.
+    if (refund <= 0) return json({ refund, refunded: false })
+
+    // Aluguel manual: o pagamento (e o eventual reembolso) é feito fora da plataforma.
+    // Mantém o REFUND como concluído (o anfitrião devolve por fora).
+    if (booking.is_manual) return json({ refund, refunded: false, offline: true })
+
+    // Pagamento não foi processado online no MP: não há o que estornar via API.
+    if (!booking.mp_payment_id) {
+      await markRefundPending('reserva sem pagamento online (mp_payment_id ausente)')
+      return json({ refund, refunded: false, warning: 'estorno pendente — sem pagamento online' })
     }
 
     // Token do anfitrião (conta que recebeu o pagamento).
@@ -62,8 +83,8 @@ Deno.serve(async (req) => {
       ? await admin.from('mp_credentials').select('access_token').eq('host_id', space.host_id).maybeSingle()
       : { data: null }
     if (!cred?.access_token) {
-      console.warn('[refund] sem credencial do anfitrião — estorno manual necessário', { bookingId })
-      return json({ refund, refunded: false, warning: 'sem credencial do anfitrião' })
+      await markRefundPending('sem credencial do anfitrião')
+      return json({ refund, refunded: false, warning: 'estorno pendente — sem credencial do anfitrião' })
     }
 
     // Estorno no Mercado Pago (parcial pelo `amount`; idempotente por reserva).
@@ -79,7 +100,8 @@ Deno.serve(async (req) => {
     const mpBody = await mpRes.json().catch(() => ({}))
     if (!mpRes.ok) {
       console.error('[refund] falha no estorno MP', { bookingId, status: mpRes.status, detail: mpBody })
-      // A reserva já foi cancelada; sinaliza estorno pendente para tratativa manual.
+      // A reserva já foi cancelada; deixa o REFUND pendente para tratativa manual.
+      await markRefundPending(`MP ${mpRes.status}`)
       return json({ refund, refunded: false, warning: 'estorno não concluído no Mercado Pago' })
     }
 

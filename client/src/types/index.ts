@@ -62,6 +62,8 @@ export type SpaceStatus = 'ACTIVE' | 'PAUSED' | 'DRAFT'
 
 export interface User {
   id: string
+  /** Slug canônico para a URL do perfil público (/anfitriao/<slug>). */
+  slug?: string
   name: string
   email: string
   cpf: string
@@ -71,6 +73,8 @@ export interface User {
   state: string
   role: UserRole
   isVerified: boolean
+  /** E-mail confirmado por código? Exigido para o cliente concluir uma reserva. */
+  emailVerified: boolean
   createdAt: string
 }
 

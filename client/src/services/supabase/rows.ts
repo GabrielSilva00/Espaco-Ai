@@ -25,6 +25,7 @@ import type {
 
 export interface ProfileRow {
   id: string
+  slug?: string | null
   name: string
   email: string
   cpf: string
@@ -34,6 +35,7 @@ export interface ProfileRow {
   state: string
   role: UserRole
   is_verified: boolean
+  email_verified?: boolean | null
   created_at: string
 }
 

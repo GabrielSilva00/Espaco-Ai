@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MessageCircle, Clock, BadgeCheck, ShieldCheck } from 'lucide-react'
 import { Avatar, Badge, Button, Skeleton } from '@/components/ui'
@@ -15,6 +15,28 @@ export default function HostPublicProfile() {
   const { user: me } = useAuth()
   const [contacting, setContacting] = useState(false)
 
+  const { data, loading } = useAsync(async () => {
+    // O parâmetro pode ser o slug canônico ou (links antigos) o UUID do usuário.
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+    const user = isUuid ? await api.users.getById(id) : await api.users.getBySlug(id)
+    if (!user) return null
+    const profile = await api.host.profile(user.id)
+    if (!profile) return null
+    const spaces = await api.spaces.byHost(user.id)
+    const reviewLists = await Promise.all(spaces.map((s) => api.reviews.bySpace(s.id)))
+    const reviews = reviewLists.flat().slice(0, 6)
+    return { profile, user, spaces: spaces.filter((s) => s.status === 'ACTIVE'), reviews }
+  }, [id])
+
+  const hostUserId = data?.user.id ?? id
+
+  // Redireciona para a URL canônica com slug (quando se chega pelo UUID antigo).
+  useEffect(() => {
+    if (data?.user?.slug && data.user.slug !== id) {
+      navigate(`/anfitriao/${data.user.slug}`, { replace: true })
+    }
+  }, [data, id, navigate])
+
   const contact = async () => {
     if (!me) {
       navigate('/entrar', { state: { from: { pathname: `/anfitriao/${id}` } } })
@@ -23,20 +45,12 @@ export default function HostPublicProfile() {
     setContacting(true)
     try {
       // Abre (ou cria) a conversa com o anfitrião e cai direto nela.
-      const conv = await api.messages.getOrCreate(me.id, id)
+      const conv = await api.messages.getOrCreate(me.id, hostUserId)
       navigate(`/mensagens?conversa=${conv.id}`)
     } finally {
       setContacting(false)
     }
   }
-  const { data, loading } = useAsync(async () => {
-    const profile = await api.host.profile(id)
-    if (!profile) return null
-    const [user, spaces] = await Promise.all([api.users.getById(id), api.spaces.byHost(id)])
-    const reviewLists = await Promise.all(spaces.map((s) => api.reviews.bySpace(s.id)))
-    const reviews = reviewLists.flat().slice(0, 6)
-    return { profile, user: user!, spaces: spaces.filter((s) => s.status === 'ACTIVE'), reviews }
-  }, [id])
 
   if (loading) {
     return (

@@ -25,6 +25,7 @@ import type {
 
 export const toUser = (r: ProfileRow): User => ({
   id: r.id,
+  slug: r.slug ?? undefined,
   name: r.name,
   email: r.email,
   cpf: r.cpf,
@@ -34,6 +35,7 @@ export const toUser = (r: ProfileRow): User => ({
   state: r.state,
   role: r.role,
   isVerified: r.is_verified,
+  emailVerified: r.email_verified ?? false,
   createdAt: r.created_at,
 })
 

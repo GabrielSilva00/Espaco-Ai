@@ -48,14 +48,15 @@ export default function Finances() {
     .filter(inRange)
     .filter((t) => filter === 'all' || t.type === filter)
 
-  // Recebido (líquido) = recebimentos concluídos + reembolsos (REFUND tem netAmount negativo),
-  // já sem comissão. Assim reserva cancelada deixa de contar como receita.
+  // Recebido (líquido) = recebimentos concluídos + reembolsos JÁ ESTORNADOS
+  // (REFUND concluído tem netAmount negativo). Estorno pendente ainda não voltou ao
+  // cliente, então não abate a receita.
   const totalReceived = all
-    .filter((t) => (t.type === 'PAYMENT' && t.status === 'COMPLETED') || t.type === 'REFUND')
+    .filter((t) => t.status === 'COMPLETED' && (t.type === 'PAYMENT' || t.type === 'REFUND'))
     .reduce((sum, t) => sum + t.netAmount, 0)
-  // Total devolvido em reembolsos (valor real estornado ao cliente).
+  // Total efetivamente devolvido ao cliente (reembolsos concluídos).
   const totalRefunds = all
-    .filter((t) => t.type === 'REFUND')
+    .filter((t) => t.type === 'REFUND' && t.status === 'COMPLETED')
     .reduce((sum, t) => sum + Math.abs(t.netAmount), 0)
 
   return (

@@ -195,6 +195,9 @@ export const supabaseApi: Api = {
       return profile
     },
     async register(input: RegisterInput) {
+      // Bloqueia CPF/CNPJ já cadastrado (mensagem amigável antes do signUp).
+      const { data: taken } = await supabase.rpc('document_taken', { p_doc: input.cpf })
+      if (taken) throw new Error('Este CPF/CNPJ já está cadastrado. Faça login ou recupere sua senha.')
       // O perfil é criado no servidor pelo trigger handle_new_user a partir
       // destes metadados — não inserimos profiles pelo cliente (funciona mesmo
       // com "Confirm email" ligado, quando não há sessão após o signUp).
@@ -288,6 +291,9 @@ export const supabaseApi: Api = {
       const { data: session } = await supabase.auth.getSession()
       const authUser = session.session?.user
       if (!authUser) throw new Error('Sessão expirada')
+      // Bloqueia CPF/CNPJ já usado por OUTRA conta (a RPC ignora o próprio id).
+      const { data: taken } = await supabase.rpc('document_taken', { p_doc: input.cpf })
+      if (taken) throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
       const meta = authUser.user_metadata ?? {}
       const profileRow = {
         id: authUser.id,
@@ -307,6 +313,21 @@ export const supabaseApi: Api = {
         await supabase.from('profiles').upsert(profileRow).select('*').single(),
       )
       return toUser(saved as ProfileRow)
+    },
+    async sendEmailCode() {
+      const { error } = await supabase.functions.invoke('send-email-code')
+      if (error) throw new Error('Não foi possível enviar o código. Tente novamente.')
+    },
+    async confirmEmailCode(code: string) {
+      const { data, error } = await supabase.functions.invoke('verify-email-code', { body: { code } })
+      if (error) throw new Error('Não foi possível confirmar o código. Tente novamente.')
+      const res = data as { ok?: boolean; error?: string } | null
+      if (!res?.ok) throw new Error(res?.error ?? 'Código inválido.')
+      const { data: session } = await supabase.auth.getSession()
+      const uid = session.session?.user.id
+      const profile = uid ? await fetchProfile(uid) : null
+      if (!profile) throw new Error('Sessão expirada. Faça login novamente.')
+      return profile
     },
     onAuthChange(callback) {
       const emit = (session: { user: { id: string } } | null) => {
@@ -328,11 +349,20 @@ export const supabaseApi: Api = {
 
   users: {
     async getById(id) {
-      // View segura: expõe só nome/avatar/cidade/estado (sem CPF/telefone/e-mail).
+      // View segura: expõe só nome/avatar/cidade/estado/slug (sem CPF/telefone/e-mail).
       const { data, error } = await supabase
         .from('public_profiles')
         .select('*')
         .eq('id', id)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? toUser(data as ProfileRow) : null
+    },
+    async getBySlug(slug) {
+      const { data, error } = await supabase
+        .from('public_profiles')
+        .select('*')
+        .eq('slug', slug)
         .maybeSingle()
       if (error) throw new Error(error.message)
       return data ? toUser(data as ProfileRow) : null
@@ -1068,11 +1098,11 @@ export const supabaseApi: Api = {
         monthBookings = mCount ?? 0
       }
 
-      // Receita por mês (últimos 6), LÍQUIDA de reembolsos: pagamentos concluídos + reembolsos
-      // (REFUND tem netAmount negativo). Assim reserva cancelada deixa de contar receita.
+      // Receita por mês (últimos 6), LÍQUIDA de reembolsos concluídos: pagamentos concluídos
+      // + reembolsos já estornados (netAmount negativo). Estorno pendente não abate.
       const byMonth = new Map<string, number>()
       txs
-        .filter((t) => (t.type === 'PAYMENT' && t.status === 'COMPLETED') || t.type === 'REFUND')
+        .filter((t) => t.status === 'COMPLETED' && (t.type === 'PAYMENT' || t.type === 'REFUND'))
         .forEach((t) => {
           const key = t.createdAt.slice(0, 7)
           byMonth.set(key, (byMonth.get(key) ?? 0) + t.netAmount)

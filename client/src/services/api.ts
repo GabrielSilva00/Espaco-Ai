@@ -68,6 +68,10 @@ export interface AuthService {
   loginWithGoogle(): Promise<void>
   /** Cria o perfil de negócio de um usuário que entrou via login social. */
   completeProfile(input: ProfileCompletionInput): Promise<User>
+  /** Envia um código de 6 dígitos para o e-mail do usuário logado (confirmação). */
+  sendEmailCode(): Promise<void>
+  /** Confirma o e-mail com o código recebido; retorna o usuário atualizado. */
+  confirmEmailCode(code: string): Promise<User>
   /** Observa mudanças de sessão. Emite o estado atual na assinatura. Retorna unsubscribe. */
   onAuthChange(callback: (state: AuthChange) => void): () => void
 }
@@ -283,6 +287,8 @@ export interface HostMetrics {
 
 export interface UserService {
   getById(id: string): Promise<User | null>
+  /** Busca um usuário pelo slug do perfil público (/anfitriao/<slug>). */
+  getBySlug(slug: string): Promise<User | null>
 }
 
 /** Operações restritas ao desenvolvedor/admin. */

@@ -45,12 +45,13 @@ export default function SpaceDetail() {
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
       const space = isUuid ? await api.spaces.getById(id) : await api.spaces.getBySlug(id)
       if (!space) return null
-      const [reviews, occupancy, host] = await Promise.all([
+      const [reviews, occupancy, host, hostUser] = await Promise.all([
         api.reviews.bySpace(space.id),
         api.spaces.occupancy(space.id),
         api.host.profile(space.hostId),
+        api.users.getById(space.hostId),
       ])
-      return { space, reviews, occupancy, host }
+      return { space, reviews, occupancy, host, hostUser }
     },
     [id],
   )
@@ -114,7 +115,8 @@ export default function SpaceDetail() {
     )
   }
 
-  const { space, reviews, host } = data
+  const { space, reviews, host, hostUser } = data
+  const hostPath = `/anfitriao/${hostUser?.slug ?? host?.userId ?? ''}`
   const acceptsAny = space.eventTypes.includes('ANY')
   const notAccepted = acceptsAny
     ? []
@@ -311,7 +313,7 @@ export default function SpaceDetail() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <Link to={`/anfitriao/${host.userId}`} className="hidden sm:block">
+                <Link to={hostPath} className="hidden sm:block">
                   <Button variant="secondary" size="sm">Ver perfil</Button>
                 </Link>
                 <Button

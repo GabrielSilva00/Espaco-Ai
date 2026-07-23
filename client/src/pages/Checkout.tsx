@@ -5,6 +5,7 @@ import type { Booking, Contract } from '@/types'
 import { Button, Checkbox, Img, Modal } from '@/components/ui'
 import { ContractDocument } from '@/components/shared/ContractDocument'
 import { BookingPayment } from '@/components/shared/BookingPayment'
+import { EmailVerificationCard } from '@/components/shared/EmailVerificationCard'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { useBookingStore } from '@/stores/bookingStore'
@@ -23,7 +24,7 @@ type Phase = 'review' | 'pay'
 
 export default function Checkout() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, emailVerified } = useAuth()
   const draft = useBookingStore((s) => s.draft)
   const clearDraft = useBookingStore((s) => s.clearDraft)
 
@@ -181,7 +182,12 @@ export default function Checkout() {
       void sendBookingConfirmation(booking.id)
       goToConfirmation(booking.id)
     } catch (e) {
-      setPayError(e instanceof Error ? e.message : 'Não foi possível iniciar o pagamento.')
+      const raw = e instanceof Error ? e.message : ''
+      setPayError(
+        raw.includes('EMAIL_NOT_VERIFIED')
+          ? 'Confirme seu e-mail para concluir a reserva.'
+          : raw || 'Não foi possível iniciar o pagamento.',
+      )
     } finally {
       setSubmitting(false)
     }
@@ -299,9 +305,15 @@ export default function Checkout() {
                     {payError && (
                       <p className="mt-4 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{payError}</p>
                     )}
-                    <Button fullWidth size="lg" className="mt-5" disabled={!canContinue} loading={submitting} onClick={proceed}>
-                      <Lock className="h-4 w-4" /> Continuar para o pagamento
-                    </Button>
+                    {!emailVerified ? (
+                      <div className="mt-5">
+                        <EmailVerificationCard reason="Confirme seu e-mail para concluir a reserva. Você só faz isto uma vez." />
+                      </div>
+                    ) : (
+                      <Button fullWidth size="lg" className="mt-5" disabled={!canContinue} loading={submitting} onClick={proceed}>
+                        <Lock className="h-4 w-4" /> Continuar para o pagamento
+                      </Button>
+                    )}
                   </>
                 )}
                 <p className="mt-2 text-center text-xs text-content-muted">

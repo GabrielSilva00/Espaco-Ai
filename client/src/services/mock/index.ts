@@ -53,11 +53,21 @@ import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
 const delay = <T>(value: T, ms = 350): Promise<T> =>
   new Promise((resolve) => setTimeout(() => resolve(value), ms))
 
+/** Só dígitos, para comparar CPF/CNPJ independentemente da máscara. */
+const onlyDigits = (v: string) => v.replace(/\D/g, '')
+
+/** true se o CPF/CNPJ (normalizado) já pertence a algum usuário cadastrado. */
+const documentTaken = (doc: string): boolean => {
+  const d = onlyDigits(doc)
+  return d !== '' && db.users.some((u) => onlyDigits(u.cpf) === d)
+}
+
 const clone = <T>(value: T): T => structuredClone(value)
 
 // Estado mutável em memória (persiste durante a sessão)
 const db = {
-  users: clone(users),
+  // Gera slug a partir do nome (espelha o banco na migration 0039).
+  users: users.map((u) => ({ ...clone(u), slug: u.slug ?? slugify(u.name) })) as User[],
   // Gera slug a partir do nome (espelha o comportamento do banco na migration 0038).
   spaces: seedSpaces.map((s) => ({ ...clone(s), slug: s.slug ?? slugify(s.name) })) as Space[],
   bookings: clone(seedBookings),
@@ -205,6 +215,9 @@ export const mockApi: Api = {
       return delay(clone(user))
     },
     async register(input: RegisterInput) {
+      if (documentTaken(input.cpf)) {
+        throw new Error('Este CPF/CNPJ já está cadastrado. Faça login ou recupere sua senha.')
+      }
       const user: User = {
         id: `user-${Date.now()}`,
         name: input.name,
@@ -216,6 +229,8 @@ export const mockApi: Api = {
         state: input.state,
         role: input.role,
         isVerified: false,
+        // Cadastro por e-mail/senha começa sem e-mail confirmado (item 26b).
+        emailVerified: false,
         createdAt: new Date().toISOString(),
       }
       db.users.push(user)
@@ -257,6 +272,9 @@ export const mockApi: Api = {
       return delay(undefined)
     },
     async completeProfile(input: ProfileCompletionInput) {
+      if (documentTaken(input.cpf)) {
+        throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
+      }
       const user: User = {
         id: `user-${Date.now()}`,
         name: 'Usuário Google',
@@ -268,6 +286,8 @@ export const mockApi: Api = {
         state: input.state,
         role: input.role,
         isVerified: false,
+        // Login social: e-mail já verificado pelo provedor.
+        emailVerified: true,
         createdAt: new Date().toISOString(),
       }
       db.users.push(user)
@@ -275,6 +295,20 @@ export const mockApi: Api = {
       localStorage.removeItem(PENDING_KEY)
       emitAuth()
       return delay(clone(user))
+    },
+    async sendEmailCode() {
+      // Mock: finge enviar (sem e-mail real). Qualquer código de 6 dígitos confirma.
+      return delay(undefined)
+    },
+    async confirmEmailCode(code: string) {
+      if (!/^\d{6}$/.test(code)) throw new Error('Código incorreto. Tente novamente.')
+      const current = loadSession()
+      if (!current) throw new Error('Sessão expirada.')
+      const updated = { ...current, emailVerified: true }
+      const idx = db.users.findIndex((u) => u.id === current.id)
+      if (idx >= 0) db.users[idx] = updated
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+      return delay(clone(updated))
     },
     onAuthChange(callback) {
       authListeners.add(callback)
@@ -288,6 +322,10 @@ export const mockApi: Api = {
   users: {
     async getById(id) {
       const user = db.users.find((u) => u.id === id) ?? null
+      return delay(user ? clone(user) : null, 80)
+    },
+    async getBySlug(slug) {
+      const user = db.users.find((u) => u.slug === slug) ?? null
       return delay(user ? clone(user) : null, 80)
     },
   },
@@ -948,7 +986,7 @@ export const mockApi: Api = {
       const monthKey = now.toISOString().slice(0, 7)
       const monthRevenue = db.transactions
         .filter((t) => t.createdAt.slice(0, 7) === monthKey)
-        .filter((t) => (t.type === 'PAYMENT' && t.status === 'COMPLETED') || t.type === 'REFUND')
+        .filter((t) => t.status === 'COMPLETED' && (t.type === 'PAYMENT' || t.type === 'REFUND'))
         .reduce((sum, t) => sum + t.netAmount, 0)
       // Contadores só de reservas efetivas (ativas/pagas); pendentes e canceladas à parte.
       const activeBookings = hostBookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED')
