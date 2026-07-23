@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarCheck, ChevronDown, PartyPopper, Search as SearchIcon } from 'lucide-react'
+import { ArrowRight, CalendarCheck, ChevronDown, FileText, PartyPopper, Search as SearchIcon, ShieldCheck, Store } from 'lucide-react'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { SpaceCardSkeleton, Button } from '@/components/ui'
@@ -166,33 +166,57 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SOBRE — texto claro explicando o que é o site */}
+      {/* SOBRE — o que é a plataforma (texto + destaques) */}
       <section className="border-t border-line bg-surface-alt py-16 sm:py-20">
-        <div className="container-page max-w-3xl text-center">
-          <p className="micro-label">Sobre a plataforma</p>
-          <h2 className="mt-1 text-2xl sm:text-3xl">O que é a GFespaço?</h2>
-          <p className="mx-auto mt-4 text-base leading-relaxed text-content sm:text-lg">
-            A <strong>GFespaço</strong> é um marketplace que conecta quem procura um espaço para
-            eventos a quem tem um espaço para alugar. Casamentos, festas, confraternizações, shows e
-            produções — tudo em um só lugar. Busque por cidade, data, número de convidados e
-            infraestrutura, compare as opções e reserve online, com contrato digital e pagamento
-            garantido pela plataforma.
-          </p>
-          <p className="mx-auto mt-4 text-base leading-relaxed text-content-muted sm:text-lg">
-            Tem um espaço? Você também pode anunciá-lo gratuitamente e transformá-lo em uma nova
-            fonte de renda, com toda a burocracia de contrato e cobrança por nossa conta.
-          </p>
-          <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <Link to="/buscar">
-              <Button size="lg">
-                Explorar espaços <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-            <Link to="/seja-anfitriao">
-              <Button variant="secondary" size="lg">
-                Anunciar meu espaço
-              </Button>
-            </Link>
+        <div className="container-page">
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
+            {/* Coluna de texto */}
+            <div>
+              <p className="micro-label">Sobre a plataforma</p>
+              <h2 className="mt-1 text-2xl sm:text-3xl">O que é a GFespaço?</h2>
+              <p className="mt-4 text-base leading-relaxed text-content sm:text-lg">
+                A <strong>GFespaço</strong> é um marketplace que conecta quem procura um espaço
+                para eventos a quem tem um espaço para alugar. Casamentos, festas,
+                confraternizações, shows e produções — tudo em um só lugar. Busque, compare e
+                reserve online, com contrato digital e pagamento garantido pela plataforma.
+              </p>
+              <p className="mt-4 text-base leading-relaxed text-content-muted sm:text-lg">
+                Tem um espaço? Anuncie gratuitamente e transforme-o em uma nova fonte de renda — a
+                burocracia de contrato e cobrança fica por nossa conta.
+              </p>
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                <Link to="/buscar">
+                  <Button size="lg">
+                    Explorar espaços <ArrowRight className="h-4 w-4" />
+                  </Button>
+                </Link>
+                <Link to="/seja-anfitriao">
+                  <Button variant="secondary" size="lg">
+                    Anunciar meu espaço
+                  </Button>
+                </Link>
+              </div>
+            </div>
+
+            {/* Cartão de destaques */}
+            <ul className="grid gap-5 rounded-card border border-line bg-white p-6 sm:p-8">
+              {[
+                { icon: ShieldCheck, title: 'Pagamento garantido', text: 'Seu pagamento fica protegido pela plataforma até a reserva ser confirmada.' },
+                { icon: FileText, title: 'Contrato digital', text: 'Gerado e assinado automaticamente a cada reserva, sem papelada.' },
+                { icon: SearchIcon, title: 'Busca inteligente', text: 'Filtre por cidade, data, número de convidados e infraestrutura.' },
+                { icon: Store, title: 'Anúncio gratuito', text: 'Cadastre seu espaço sem custo e receba reservas com segurança.' },
+              ].map((f) => (
+                <li key={f.title} className="flex gap-4">
+                  <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <f.icon className="h-5 w-5" aria-hidden />
+                  </span>
+                  <div>
+                    <h3 className="text-lg">{f.title}</h3>
+                    <p className="mt-1 text-sm leading-relaxed text-content-muted">{f.text}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
         </div>
       </section>
