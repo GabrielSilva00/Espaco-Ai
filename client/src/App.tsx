@@ -38,8 +38,10 @@ const AdminSocialSettings = lazy(() => import('@/pages/admin/SocialSettings'))
 const AdminPlatformFee = lazy(() => import('@/pages/admin/PlatformFee'))
 const AdminEmailSettings = lazy(() => import('@/pages/admin/EmailSettings'))
 const AdminHosts = lazy(() => import('@/pages/admin/Hosts'))
+const AdminDeveloperSettings = lazy(() => import('@/pages/admin/DeveloperSettings'))
 const PrivacyPolicy = lazy(() => import('@/pages/legal/PrivacyPolicy'))
 const TermsOfUse = lazy(() => import('@/pages/legal/TermsOfUse'))
+const AboutUs = lazy(() => import('@/pages/AboutUs'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function PageFallback() {
@@ -77,6 +79,7 @@ export default function App() {
           <Route path="/pagar/:token" element={<PayLink />} />
           <Route path="/privacidade" element={<PrivacyPolicy />} />
           <Route path="/termos" element={<TermsOfUse />} />
+          <Route path="/quem-somos" element={<AboutUs />} />
 
           {/* Protegidas */}
           <Route element={<ProtectedRoute />}>
@@ -118,6 +121,7 @@ export default function App() {
             <Route path="/admin/redes-sociais" element={<AdminSocialSettings />} />
             <Route path="/admin/taxa" element={<AdminPlatformFee />} />
             <Route path="/admin/email" element={<AdminEmailSettings />} />
+            <Route path="/admin/desenvolvedor" element={<AdminDeveloperSettings />} />
           </Route>
         </Route>
       </Routes>

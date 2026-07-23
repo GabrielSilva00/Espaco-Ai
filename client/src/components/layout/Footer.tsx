@@ -93,9 +93,7 @@ const columns = [
   {
     title: 'Sobre',
     links: [
-      { label: 'Quem somos', to: '/' },
-      { label: 'Imprensa', to: '/' },
-      { label: 'Carreiras', to: '/' },
+      { label: 'Quem somos', to: '/quem-somos' },
     ],
   },
 ]
@@ -106,6 +104,7 @@ const digits = (v: string) => v.replace(/\D/g, '')
 export function Footer({ className }: { className?: string }) {
   const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])
   const { data: social } = useAsync(() => api.settings.getSocialLinks(), [])
+  const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
   const activeSocial = SOCIAL_NETWORKS.filter((n) => social?.[n.key]?.enabled && social[n.key].url)
 
   return (
@@ -115,7 +114,7 @@ export function Footer({ className }: { className?: string }) {
           <div className="col-span-2 md:col-span-1">
             <Logo light />
             <p className="mt-3 max-w-xs text-sm text-surface/60">
-              O cenário ideal para o seu momento. Espaços para eventos em todo o Brasil.
+              O cenário ideal para o seu momento.
             </p>
           </div>
           {columns.map((col) => (
@@ -170,6 +169,9 @@ export function Footer({ className }: { className?: string }) {
             © {new Date().getFullYear()} GFespaço ·{' '}
             <Link to="/termos" className="hover:text-white">Termos de uso</Link> ·{' '}
             <Link to="/privacidade" className="hover:text-white">Política de privacidade</Link>
+            {flags?.developedBy && (
+              <> · Desenvolvido por {flags.developedBy}</>
+            )}
           </p>
           {activeSocial.length > 0 && (
             <div className="flex gap-3">

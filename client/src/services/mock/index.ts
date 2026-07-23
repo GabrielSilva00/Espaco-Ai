@@ -46,6 +46,7 @@ import {
 } from '@/utils/pricing'
 import { computeRefund } from '@/utils/cancellation'
 import { getPlatformFeeRate } from '@/utils/platformFee'
+import { slugify } from '@/utils/slug'
 import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
 
 /** Latência simulada para exercitar estados de loading. */
@@ -57,7 +58,8 @@ const clone = <T>(value: T): T => structuredClone(value)
 // Estado mutável em memória (persiste durante a sessão)
 const db = {
   users: clone(users),
-  spaces: clone(seedSpaces),
+  // Gera slug a partir do nome (espelha o comportamento do banco na migration 0038).
+  spaces: seedSpaces.map((s) => ({ ...clone(s), slug: s.slug ?? slugify(s.name) })) as Space[],
   bookings: clone(seedBookings),
   reviews: clone(seedReviews),
   conversations: clone(seedConversations),
@@ -71,6 +73,7 @@ const db = {
   siteContact: clone(seedSiteContact),
   socialLinks: clone(seedSocialLinks),
   platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE },
+  featureFlags: { googleLoginEnabled: true, appleLoginEnabled: false, developedBy: '' },
   emailSettings: {
     enabled: false,
     smtpHost: 'smtp.gmail.com',
@@ -302,6 +305,10 @@ export const mockApi: Api = {
             s.description.toLowerCase().includes(q),
         )
       }
+      if (filters.city) {
+        const c = filters.city.toLowerCase().trim()
+        list = list.filter((s) => s.city.toLowerCase().includes(c))
+      }
       if (filters.eventTypes?.length) {
         // Espaço com 'ANY' aceita qualquer tipo de evento
         list = list.filter(
@@ -372,6 +379,11 @@ export const mockApi: Api = {
       if (space) space.viewCount += 1
       return delay(space ? clone(space) : null)
     },
+    async getBySlug(slug) {
+      const space = db.spaces.find((s) => s.slug === slug) ?? null
+      if (space) space.viewCount += 1
+      return delay(space ? clone(space) : null)
+    },
     async byHost(hostId) {
       return delay(db.spaces.filter((s) => s.hostId === hostId).map(clone))
     },
@@ -402,6 +414,7 @@ export const mockApi: Api = {
     async create(input: SpaceInput) {
       const current = loadSession()
       const space = buildSpaceFromInput(`sp-${Date.now()}`, current?.id ?? 'user-3', input)
+      space.slug = slugify(input.name) || space.id
       db.spaces.push(space)
       return delay(clone(space))
     },
@@ -837,8 +850,15 @@ export const mockApi: Api = {
       return delay(clone(contract))
     },
     async getTemplate(hostId) {
-      const tpl = db.templates.find((t) => t.hostId === hostId) ?? null
+      const hostTpls = db.templates.filter((t) => t.hostId === hostId)
+      const tpl = hostTpls.find((t) => t.isDefault) ?? hostTpls[0] ?? null
       return delay(tpl ? clone(tpl) : null)
+    },
+    async setDefaultTemplate(hostId, templateId) {
+      db.templates = db.templates.map((t) =>
+        t.hostId === hostId ? { ...t, isDefault: t.id === templateId } : t,
+      )
+      return delay(undefined)
     },
     async listTemplates(hostId) {
       return delay(db.templates.filter((t) => t.hostId === hostId).map(clone))
@@ -923,13 +943,20 @@ export const mockApi: Api = {
         const d = new Date(b.date)
         return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
       }).length
+      // Receita do mês corrente, LÍQUIDA de reembolsos: recebimentos concluídos + reembolsos
+      // (REFUND tem netAmount negativo). Assim reserva cancelada deixa de contar receita.
+      const monthKey = now.toISOString().slice(0, 7)
+      const monthRevenue = db.transactions
+        .filter((t) => t.createdAt.slice(0, 7) === monthKey)
+        .filter((t) => (t.type === 'PAYMENT' && t.status === 'COMPLETED') || t.type === 'REFUND')
+        .reduce((sum, t) => sum + t.netAmount, 0)
       // Contadores só de reservas efetivas (ativas/pagas); pendentes e canceladas à parte.
       const activeBookings = hostBookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED')
       return delay({
         totalBookings: activeBookings.length,
         pendingBookings: hostBookings.filter((b) => b.status === 'PENDING').length,
         cancelledBookings: hostBookings.filter((b) => b.status === 'CANCELLED').length,
-        monthRevenue: 68200,
+        monthRevenue,
         monthBookings,
         averageRating: Math.round(avg * 10) / 10,
         revenueByMonth: [
@@ -977,6 +1004,13 @@ export const mockApi: Api = {
     async savePlatformSettings(settings) {
       db.platformSettings = clone(settings)
       return delay(clone(db.platformSettings))
+    },
+    async getFeatureFlags() {
+      return delay(clone(db.featureFlags))
+    },
+    async saveFeatureFlags(flags) {
+      db.featureFlags = clone(flags)
+      return delay(clone(db.featureFlags))
     },
     async getEmailSettings() {
       const e = db.emailSettings

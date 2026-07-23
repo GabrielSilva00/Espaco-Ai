@@ -23,7 +23,7 @@ export function BookingCard({
   const payable = booking.status === 'PENDING' && !!onPay
   return (
     <div className="flex flex-col gap-4 rounded-card border border-line bg-white p-4 sm:flex-row">
-      <Link to={`/espaco/${space.id}`} className="block sm:w-40 sm:flex-shrink-0">
+      <Link to={`/espaco/${space.slug ?? space.id}`} className="block sm:w-40 sm:flex-shrink-0">
         <Img
           src={space.photos[0]?.url}
           alt={space.name}
@@ -35,7 +35,7 @@ export function BookingCard({
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-2">
           <div>
-            <Link to={`/espaco/${space.id}`} className="font-display text-lg hover:text-accent">
+            <Link to={`/espaco/${space.slug ?? space.id}`} className="font-display text-lg hover:text-accent">
               {space.name}
             </Link>
             <p className="text-sm text-content-muted">{EVENT_TYPE_LABELS[booking.eventType]}</p>

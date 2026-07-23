@@ -343,6 +343,7 @@ export const supabaseApi: Api = {
     async search(filters: SearchFilters) {
       let query = supabase.from('spaces').select(SPACE_SELECT).eq('status', 'ACTIVE')
       if (filters.query) query = query.or(`name.ilike.%${filters.query}%,city.ilike.%${filters.query}%`)
+      if (filters.city) query = query.ilike('city', `%${filters.city}%`)
       // Espaço com 'ANY' aceita qualquer tipo de evento
       if (filters.eventTypes?.length) query = query.overlaps('event_types', [...filters.eventTypes, 'ANY'])
       if (filters.infra?.length) query = query.contains('infra', filters.infra)
@@ -389,6 +390,11 @@ export const supabaseApi: Api = {
     },
     async getById(id) {
       const { data, error } = await supabase.from('spaces').select(SPACE_SELECT).eq('id', id).maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? toSpace(data as SpaceRow) : null
+    },
+    async getBySlug(slug) {
+      const { data, error } = await supabase.from('spaces').select(SPACE_SELECT).eq('slug', slug).maybeSingle()
       if (error) throw new Error(error.message)
       return data ? toSpace(data as SpaceRow) : null
     },
@@ -900,14 +906,27 @@ export const supabaseApi: Api = {
       return toContract(updated as ContractRow)
     },
     async getTemplate(hostId) {
+      // Padrão do anfitrião primeiro (is_default), com fallback pelo mais antigo.
       const { data } = await supabase
         .from('contract_templates')
         .select('*')
         .eq('host_id', hostId)
+        .order('is_default', { ascending: false })
         .order('created_at', { ascending: true })
         .limit(1)
         .maybeSingle()
       return data ? toContractTemplate(data as ContractTemplateRow) : null
+    },
+    async setDefaultTemplate(hostId, templateId) {
+      // Zera o padrão anterior e marca o escolhido (host só altera os próprios — RLS).
+      unwrap(await supabase.from('contract_templates').update({ is_default: false }).eq('host_id', hostId))
+      unwrap(
+        await supabase
+          .from('contract_templates')
+          .update({ is_default: true })
+          .eq('id', templateId)
+          .eq('host_id', hostId),
+      )
     },
     async listTemplates(hostId) {
       const rows = unwrap(
@@ -1049,10 +1068,11 @@ export const supabaseApi: Api = {
         monthBookings = mCount ?? 0
       }
 
-      // Receita por mês (últimos 6) a partir de pagamentos concluídos
+      // Receita por mês (últimos 6), LÍQUIDA de reembolsos: pagamentos concluídos + reembolsos
+      // (REFUND tem netAmount negativo). Assim reserva cancelada deixa de contar receita.
       const byMonth = new Map<string, number>()
       txs
-        .filter((t) => t.type === 'PAYMENT' && t.status === 'COMPLETED')
+        .filter((t) => (t.type === 'PAYMENT' && t.status === 'COMPLETED') || t.type === 'REFUND')
         .forEach((t) => {
           const key = t.createdAt.slice(0, 7)
           byMonth.set(key, (byMonth.get(key) ?? 0) + t.netAmount)
@@ -1130,6 +1150,45 @@ export const supabaseApi: Api = {
       )
       const row = saved as Pick<SiteSettingsRow, 'social_links'>
       return normalizeSocialLinks(row.social_links)
+    },
+    async getFeatureFlags() {
+      const { data } = await supabase
+        .from('site_settings')
+        .select('google_login_enabled, apple_login_enabled, developed_by')
+        .eq('id', 1)
+        .maybeSingle()
+      const row = data as Pick<
+        SiteSettingsRow,
+        'google_login_enabled' | 'apple_login_enabled' | 'developed_by'
+      > | null
+      return {
+        googleLoginEnabled: row?.google_login_enabled ?? true,
+        appleLoginEnabled: row?.apple_login_enabled ?? false,
+        developedBy: row?.developed_by ?? '',
+      }
+    },
+    async saveFeatureFlags(flags) {
+      const saved = unwrap(
+        await supabase
+          .from('site_settings')
+          .upsert({
+            id: 1,
+            google_login_enabled: flags.googleLoginEnabled,
+            apple_login_enabled: flags.appleLoginEnabled,
+            developed_by: flags.developedBy,
+          })
+          .select('google_login_enabled, apple_login_enabled, developed_by')
+          .single(),
+      )
+      const row = saved as Pick<
+        SiteSettingsRow,
+        'google_login_enabled' | 'apple_login_enabled' | 'developed_by'
+      >
+      return {
+        googleLoginEnabled: row.google_login_enabled ?? true,
+        appleLoginEnabled: row.apple_login_enabled ?? false,
+        developedBy: row.developed_by ?? '',
+      }
     },
     async getPlatformSettings() {
       const { data } = await supabase.from('site_settings').select('service_fee_rate').eq('id', 1).maybeSingle()

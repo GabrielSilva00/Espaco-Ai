@@ -54,10 +54,19 @@ export function BookingDetailsModal({ open, onClose, booking, spaceName, space, 
 
           {/* Resumo em destaque */}
           <div className="rounded-card border border-line bg-surface-alt/60 p-4">
-            {(spaceName || space?.name) && (
-              <p className="font-display text-lg text-content">{spaceName ?? space?.name}</p>
-            )}
-            <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1.5 text-content-muted">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                {(spaceName || space?.name) && (
+                  <p className="truncate font-display text-lg text-content">{spaceName ?? space?.name}</p>
+                )}
+                <p className="text-xs text-content-muted">{EVENT_TYPE_LABELS[booking.eventType]}</p>
+              </div>
+              <div className="flex-shrink-0 text-right">
+                <p className="font-display text-xl font-semibold text-content">{formatBRL(booking.totalPrice)}</p>
+                <p className="text-xs text-content-muted">total</p>
+              </div>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5 text-content-muted">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarDays className="h-4 w-4" /> {dateLabel(booking)}
               </span>

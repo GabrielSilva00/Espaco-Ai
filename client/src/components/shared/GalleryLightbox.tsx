@@ -44,11 +44,16 @@ export function GalleryLightbox({ photos, open, initialIndex = 0, onClose, alt }
         pagination={{ type: 'fraction' }}
         keyboard
         initialSlide={initialIndex}
-        className="w-full flex-1"
+        className="w-full min-h-0 flex-1 [&_.swiper-slide]:flex [&_.swiper-slide]:items-center [&_.swiper-slide]:justify-center"
       >
         {photos.map((p, i) => (
-          <SwiperSlide key={p.id} className="flex items-center justify-center px-4 pb-10">
-            <Img src={p.url} alt={`${alt} — foto ${i + 1}`} fallbackSeed={p.id} className="max-h-full max-w-5xl rounded-card" />
+          <SwiperSlide key={p.id} className="px-4 pb-10">
+            <Img
+              src={p.url}
+              alt={`${alt} — foto ${i + 1}`}
+              fallbackSeed={p.id}
+              className="mx-auto max-h-full w-auto max-w-5xl rounded-card object-contain"
+            />
           </SwiperSlide>
         ))}
       </Swiper>

@@ -41,17 +41,26 @@ export default function SpaceDetail() {
 
   const { data, loading } = useAsync(
     async () => {
-      const space = await api.spaces.getById(id)
+      // O parâmetro da URL pode ser o slug canônico ou (links antigos) o UUID.
+      const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
+      const space = isUuid ? await api.spaces.getById(id) : await api.spaces.getBySlug(id)
       if (!space) return null
       const [reviews, occupancy, host] = await Promise.all([
-        api.reviews.bySpace(id),
-        api.spaces.occupancy(id),
+        api.reviews.bySpace(space.id),
+        api.spaces.occupancy(space.id),
         api.host.profile(space.hostId),
       ])
       return { space, reviews, occupancy, host }
     },
     [id],
   )
+
+  // Redireciona para a URL canônica com slug (ex.: quando se chega pelo UUID antigo).
+  useEffect(() => {
+    if (data?.space?.slug && data.space.slug !== id) {
+      navigate(`/espaco/${data.space.slug}`, { replace: true })
+    }
+  }, [data, id, navigate])
 
   // Barra fixa mobile serve só de gatilho: some quando a calculadora entra em
   // viewport, evitando dois CTAs "Reservar" simultâneos (e sobreposição do form).
@@ -189,13 +198,13 @@ export default function SpaceDetail() {
                     <div className="mt-3 flex items-center gap-2">
                       <input
                         readOnly
-                        value={`${window.location.origin}/espaco/${space.id}`}
+                        value={`${window.location.origin}/espaco/${space.slug ?? space.id}`}
                         className="flex-1 truncate rounded-input border border-line bg-surface px-3 py-2 text-xs"
                       />
                       <Button
                         size="sm"
                         onClick={async () => {
-                          const url = `${window.location.origin}/espaco/${space.id}`
+                          const url = `${window.location.origin}/espaco/${space.slug ?? space.id}`
                           try {
                             await navigator.clipboard.writeText(url)
                           } catch {
@@ -221,7 +230,7 @@ export default function SpaceDetail() {
                     <div className="mt-3 flex gap-2">
                       <a
                         href={`https://wa.me/?text=${encodeURIComponent(
-                          `Confira este espaço para eventos: ${space.name}\n${window.location.origin}/espaco/${space.id}`,
+                          `Confira este espaço para eventos: ${space.name}\n${window.location.origin}/espaco/${space.slug ?? space.id}`,
                         )}`}
                         target="_blank"
                         rel="noopener noreferrer"
@@ -233,7 +242,7 @@ export default function SpaceDetail() {
                       </a>
                       <a
                         href={`mailto:?subject=${encodeURIComponent(`Espaço para eventos: ${space.name}`)}&body=${encodeURIComponent(
-                          `Olá!\n\nConfira este espaço para eventos:\n${space.name}\n${window.location.origin}/espaco/${space.id}`,
+                          `Olá!\n\nConfira este espaço para eventos:\n${space.name}\n${window.location.origin}/espaco/${space.slug ?? space.id}`,
                         )}`}
                         className="flex-1"
                       >
@@ -250,7 +259,7 @@ export default function SpaceDetail() {
                             void navigator.share({
                               title: space.name,
                               text: `Confira este espaço para eventos: ${space.name}`,
-                              url: `${window.location.origin}/espaco/${space.id}`,
+                              url: `${window.location.origin}/espaco/${space.slug ?? space.id}`,
                             })
                             setShareOpen(false)
                           }}

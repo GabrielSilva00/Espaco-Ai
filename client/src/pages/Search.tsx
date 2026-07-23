@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { ChevronDown, LayoutGrid, LayoutList, SlidersHorizontal, SearchX, CalendarHeart, Wallet, Users, Wrench, Star } from 'lucide-react'
+import { ChevronDown, LayoutGrid, LayoutList, MapPin, Search as SearchIcon, SlidersHorizontal, SearchX, CalendarHeart, Wallet, Users, Wrench, Star } from 'lucide-react'
 import type { EventType, InfraType, SearchFilters } from '@/types'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { LucideIcon } from '@/components/shared/LucideIcon'
@@ -33,6 +33,7 @@ export default function Search() {
 
   const [filters, setFilters] = useState<SearchFilters>(() => ({
     query: params.get('q') ?? undefined,
+    city: params.get('cidade') ?? undefined,
     eventTypes: params.get('tipo') ? [params.get('tipo') as EventType] : [],
     guests: params.get('convidados') ? Number(params.get('convidados')) : undefined,
     minCapacity: params.get('convidados') ? Number(params.get('convidados')) : undefined,
@@ -62,6 +63,8 @@ export default function Search() {
     }))
 
   const activeCount =
+    (filters.query ? 1 : 0) +
+    (filters.city ? 1 : 0) +
     (filters.eventTypes?.length ?? 0) +
     (filters.infra?.length ?? 0) +
     (filters.minRating ? 1 : 0) +
@@ -70,6 +73,8 @@ export default function Search() {
   const clearFilters = () =>
     setFilters((f) => ({
       ...f,
+      query: undefined,
+      city: undefined,
       eventTypes: [],
       infra: [],
       minRating: undefined,
@@ -93,7 +98,7 @@ export default function Search() {
   const gridClass =
     cols === 1
       ? 'grid gap-5 grid-cols-1'
-      : 'grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+      : 'grid gap-5 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
 
   return (
     <div className="container-page py-6">
@@ -185,7 +190,7 @@ export default function Search() {
           ) : (
             <div className={gridClass}>
               {results.map((s) => (
-                <SpaceCard key={s.id} space={s} />
+                <SpaceCard key={s.id} space={s} square={cols === 2} />
               ))}
             </div>
           )}
@@ -236,9 +241,35 @@ function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onCha
         )}
       </div>
 
+      {/* Busca por nome e cidade */}
+      <div className="space-y-2.5 border-b border-line px-4 py-3.5">
+        <div className="relative">
+          <SearchIcon className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted" />
+          <input
+            type="search"
+            placeholder="Nome do espaço"
+            value={filters.query ?? ''}
+            onChange={(e) => onChange({ query: e.target.value || undefined })}
+            aria-label="Buscar por nome do espaço"
+            className="h-10 w-full rounded-input border border-line-strong pl-9 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
+        <div className="relative">
+          <MapPin className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted" />
+          <input
+            type="text"
+            placeholder="Cidade"
+            value={filters.city ?? ''}
+            onChange={(e) => onChange({ city: e.target.value || undefined })}
+            aria-label="Filtrar por cidade"
+            className="h-10 w-full rounded-input border border-line-strong pl-9 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+          />
+        </div>
+      </div>
+
       <div className="divide-y divide-line">
         <FilterGroup title="Tipo de evento" icon={CalendarHeart} defaultOpen={false} count={filters.eventTypes?.length ?? 0}>
-          <div className="grid grid-cols-2 gap-1.5">
+          <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:grid-cols-1">
             {ALL_EVENTS.map((type) => {
               const active = filters.eventTypes?.includes(type) ?? false
               return (
@@ -257,7 +288,7 @@ function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onCha
                     name={EVENT_TYPE_ICONS[type]}
                     className={`h-4 w-4 flex-shrink-0 ${active ? 'text-primary' : 'text-content-muted'}`}
                   />
-                  <span className="truncate">{EVENT_TYPE_LABELS[type]}</span>
+                  <span className="leading-tight">{EVENT_TYPE_LABELS[type]}</span>
                 </button>
               )
             })}

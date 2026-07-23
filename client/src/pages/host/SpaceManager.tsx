@@ -64,7 +64,7 @@ export default function SpaceManager() {
                         <Pencil className="h-4 w-4" /> Editar
                       </Button>
                     </Link>
-                    <Link to={`/espaco/${space.id}`} className="flex-1">
+                    <Link to={`/espaco/${space.slug ?? space.id}`} className="flex-1">
                       <Button variant="ghost" size="sm" fullWidth>Ver anúncio</Button>
                     </Link>
                   </div>

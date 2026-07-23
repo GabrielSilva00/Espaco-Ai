@@ -4,6 +4,7 @@ import type {
   Contract,
   ContractTemplate,
   Conversation,
+  FeatureFlags,
   HostProfile,
   Message,
   Paginated,
@@ -118,6 +119,8 @@ export interface SpaceService {
   search(filters: SearchFilters): Promise<Paginated<Space>>
   featured(): Promise<Space[]>
   getById(id: string): Promise<Space | null>
+  /** Busca um espaço pelo slug canônico da URL. */
+  getBySlug(slug: string): Promise<Space | null>
   byHost(hostId: string): Promise<Space[]>
   blockedDates(spaceId: string): Promise<string[]>
   /** Bloqueia uma ou mais datas do espaço (indisponíveis para reserva). */
@@ -243,6 +246,8 @@ export interface ContractService {
   listTemplates(hostId: string): Promise<ContractTemplate[]>
   getTemplateById(id: string): Promise<ContractTemplate | null>
   saveTemplate(template: ContractTemplate): Promise<ContractTemplate>
+  /** Define qual modelo do anfitrião é o padrão (usado na geração automática). */
+  setDefaultTemplate(hostId: string, templateId: string): Promise<void>
   /**
    * Importa um modelo a partir de um arquivo. Stub: cria um modelo com o nome do
    * arquivo e corpo em branco para edição posterior (parsing real pendente de backend).
@@ -301,6 +306,9 @@ export interface SettingsService {
   saveEmailSettings(input: EmailSettingsInput): Promise<EmailSettings>
   /** Dispara um e-mail de teste para o próprio admin (valida o SMTP). */
   sendTestEmail(): Promise<{ to: string }>
+  /** Feature flags do desenvolvedor (login social, "Desenvolvido por"). */
+  getFeatureFlags(): Promise<FeatureFlags>
+  saveFeatureFlags(flags: FeatureFlags): Promise<FeatureFlags>
 }
 
 /** Entrada de gravação do SMTP. `password` vazio = manter a senha atual. */

@@ -21,34 +21,55 @@ const statusLabel: Record<Transaction['status'], string> = {
   CANCELLED: 'Cancelado',
 }
 
+type RangeKey = 'all' | 'month' | 'custom'
+
 export default function Finances() {
   const { user } = useAuth()
   const hostId = user?.id ?? ''
   const [filter, setFilter] = useState<string>('all')
+  const [range, setRange] = useState<RangeKey>('all')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
   const [detail, setDetail] = useState<Transaction | null>(null)
 
   const { data: metrics } = useAsync(() => api.host.metrics(hostId), [hostId])
   const { data: txs, loading } = useAsync(() => api.host.transactions(hostId), [hostId])
 
-  const filtered = (txs ?? []).filter((t) => filter === 'all' || t.type === filter)
+  const all = txs ?? []
 
-  // Total efetivamente recebido = recebimentos concluídos (líquido, já sem comissão).
-  const totalReceived = (txs ?? [])
-    .filter((t) => t.type === 'PAYMENT' && t.status === 'COMPLETED')
+  // Filtro por período (mês atual / intervalo personalizado / tudo).
+  const inRange = (t: Transaction) => {
+    const d = t.createdAt.slice(0, 10)
+    if (range === 'month') return d.slice(0, 7) === new Date().toISOString().slice(0, 7)
+    if (range === 'custom') return (!from || d >= from) && (!to || d <= to)
+    return true
+  }
+  const filtered = all
+    .filter(inRange)
+    .filter((t) => filter === 'all' || t.type === filter)
+
+  // Recebido (líquido) = recebimentos concluídos + reembolsos (REFUND tem netAmount negativo),
+  // já sem comissão. Assim reserva cancelada deixa de contar como receita.
+  const totalReceived = all
+    .filter((t) => (t.type === 'PAYMENT' && t.status === 'COMPLETED') || t.type === 'REFUND')
     .reduce((sum, t) => sum + t.netAmount, 0)
+  // Total devolvido em reembolsos (valor real estornado ao cliente).
+  const totalRefunds = all
+    .filter((t) => t.type === 'REFUND')
+    .reduce((sum, t) => sum + Math.abs(t.netAmount), 0)
 
   return (
     <div>
       <h1 className="text-2xl">Financeiro</h1>
-      <p className="text-content-muted">Acompanhe seus recebimentos e saques.</p>
+      <p className="text-content-muted">Acompanhe seus recebimentos e reembolsos.</p>
 
       {/* Resumo */}
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         {metrics ? (
           <>
             <SummaryCard label="Recebido (líquido)" value={formatBRL(totalReceived)} highlight />
-            <SummaryCard label="A receber" value={formatBRL(metrics.pendingBalance)} />
-            <SummaryCard label="Próximo pagamento" value={formatBRLShort(metrics.pendingBalance)} />
+            <SummaryCard label="Recebido no mês" value={formatBRL(metrics.monthRevenue)} />
+            <SummaryCard label="Reembolsos" value={formatBRL(totalRefunds)} />
           </>
         ) : (
           Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-24" />)
@@ -57,21 +78,60 @@ export default function Finances() {
 
       {/* Transações */}
       <div className="mt-6 rounded-card border border-line bg-white">
-        <div className="flex items-center justify-between border-b border-line p-4">
+        <div className="flex flex-col gap-3 border-b border-line p-4 sm:flex-row sm:items-center sm:justify-between">
           <h2 className="text-lg">Transações</h2>
-          <div className="w-44">
-            <Select
-              options={[
-                { value: 'all', label: 'Todos os tipos' },
-                { value: 'PAYMENT', label: 'Recebimentos' },
-                { value: 'PAYOUT', label: 'Saques' },
-                { value: 'REFUND', label: 'Reembolsos' },
-              ]}
-              value={filter}
-              onChange={(e) => setFilter(e.target.value)}
-            />
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="w-40">
+              <Select
+                aria-label="Período"
+                options={[
+                  { value: 'all', label: 'Todo o período' },
+                  { value: 'month', label: 'Mês atual' },
+                  { value: 'custom', label: 'Personalizado' },
+                ]}
+                value={range}
+                onChange={(e) => setRange(e.target.value as RangeKey)}
+              />
+            </div>
+            <div className="w-44">
+              <Select
+                aria-label="Tipo de transação"
+                options={[
+                  { value: 'all', label: 'Todos os tipos' },
+                  { value: 'PAYMENT', label: 'Recebimentos' },
+                  { value: 'REFUND', label: 'Reembolsos' },
+                ]}
+                value={filter}
+                onChange={(e) => setFilter(e.target.value)}
+              />
+            </div>
           </div>
         </div>
+
+        {range === 'custom' && (
+          <div className="flex flex-wrap items-end gap-3 border-b border-line bg-surface-alt/40 px-4 py-3">
+            <label className="text-sm">
+              <span className="mb-1 block text-content-muted">De</span>
+              <input
+                type="date"
+                value={from}
+                max={to || undefined}
+                onChange={(e) => setFrom(e.target.value)}
+                className="h-10 rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </label>
+            <label className="text-sm">
+              <span className="mb-1 block text-content-muted">Até</span>
+              <input
+                type="date"
+                value={to}
+                min={from || undefined}
+                onChange={(e) => setTo(e.target.value)}
+                className="h-10 rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+              />
+            </label>
+          </div>
+        )}
 
         {loading ? (
           <Skeleton className="m-4 h-40" />
@@ -149,28 +209,63 @@ export default function Finances() {
 
       <Modal open={!!detail} onClose={() => setDetail(null)} title="Detalhes da transação">
         {detail && (
-          <dl className="space-y-3 text-sm">
-            <DetailRow label="Descrição" value={detail.description} />
-            <DetailRow label="Tipo" value={typeMeta[detail.type].label} />
-            <DetailRow label="Data" value={formatShortDate(detail.createdAt)} />
-            <DetailRow label="Status" value={statusLabel[detail.status]} />
-            <div className="my-2 border-t border-line" />
-            <DetailRow label="Valor bruto" value={formatBRL(detail.amount)} />
-            <DetailRow
-              label="Comissão da plataforma"
-              value={detail.platformFee ? `– ${formatBRL(detail.platformFee)}` : '—'}
-            />
-            <DetailRow
-              label="Taxa Mercado Pago"
-              value={detail.mpFee ? `– ${formatBRL(detail.mpFee)}` : '—'}
-            />
-            <DetailRow
-              label="Valor líquido"
-              value={formatBRL(detail.netAmount)}
-              strong
-              tone={detail.netAmount < 0 ? 'text-error' : undefined}
-            />
-          </dl>
+          <div className="space-y-5">
+            {/* Cabeçalho: tipo + valor líquido em destaque */}
+            <div className="flex items-center gap-3 rounded-card border border-line bg-surface-alt/50 p-4">
+              <span className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white ${typeMeta[detail.type].tone}`}>
+                {(() => {
+                  const Icon = typeMeta[detail.type].icon
+                  return <Icon className="h-5 w-5" />
+                })()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm text-content-muted">{typeMeta[detail.type].label}</p>
+                <p className="truncate font-medium text-content">{detail.description}</p>
+              </div>
+              <div className="text-right">
+                <p className={`font-display text-xl font-semibold ${detail.netAmount < 0 ? 'text-error' : 'text-content'}`}>
+                  {detail.netAmount < 0 ? '−' : '+'}{formatBRLShort(Math.abs(detail.netAmount))}
+                </p>
+                <span className={`mt-0.5 inline-block rounded-badge px-2 py-0.5 text-xs font-medium ${
+                  detail.status === 'COMPLETED' ? 'bg-success/10 text-success'
+                    : detail.status === 'PENDING' ? 'bg-accent/15 text-accent-hover'
+                    : 'bg-error/10 text-error'
+                }`}>
+                  {statusLabel[detail.status]}
+                </span>
+              </div>
+            </div>
+
+            {/* Metadados */}
+            <dl className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+              <DetailRow label="Data" value={formatShortDate(detail.createdAt)} />
+              <DetailRow label="Tipo" value={typeMeta[detail.type].label} />
+            </dl>
+
+            {/* Composição do valor */}
+            <div className="rounded-card border border-line">
+              <p className="border-b border-line px-4 py-2.5 text-sm font-medium text-content">Composição</p>
+              <dl className="space-y-3 p-4 text-sm">
+                <DetailRow label="Valor bruto" value={formatBRL(detail.amount)} />
+                <DetailRow
+                  label="Comissão da plataforma"
+                  value={detail.platformFee ? `– ${formatBRL(detail.platformFee)}` : '—'}
+                />
+                <DetailRow
+                  label="Taxa Mercado Pago"
+                  value={detail.mpFee ? `– ${formatBRL(detail.mpFee)}` : '—'}
+                />
+                <div className="border-t border-line pt-3">
+                  <DetailRow
+                    label="Valor líquido"
+                    value={formatBRL(detail.netAmount)}
+                    strong
+                    tone={detail.netAmount < 0 ? 'text-error' : undefined}
+                  />
+                </div>
+              </dl>
+            </div>
+          </div>
         )}
       </Modal>
     </div>

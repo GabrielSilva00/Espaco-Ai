@@ -98,6 +98,7 @@ export interface SpaceAddonRow {
 export interface SpaceRow {
   id: string
   host_id: string
+  slug?: string | null
   name: string
   description: string
   address: string
@@ -163,6 +164,9 @@ export interface SiteSettingsRow {
   contact_whatsapp: string
   service_fee_rate?: number | null
   social_links?: SocialLinks | null
+  google_login_enabled?: boolean | null
+  apple_login_enabled?: boolean | null
+  developed_by?: string | null
 }
 
 export interface ContractRow {
@@ -194,6 +198,7 @@ export interface ContractTemplateRow {
   damage_clause: string
   additional_clauses: string
   body_markdown: string | null
+  is_default: boolean
 }
 
 export interface ReviewRow {

@@ -65,6 +65,7 @@ export const toHostProfile = (r: HostProfileRow): HostProfile => ({
 export const toSpace = (r: SpaceRow): Space => ({
   id: r.id,
   hostId: r.host_id,
+  slug: r.slug ?? undefined,
   name: r.name,
   description: r.description,
   address: r.address,
@@ -177,6 +178,7 @@ export const toContractTemplate = (r: ContractTemplateRow): ContractTemplate => 
   damageClause: r.damage_clause,
   additionalClauses: r.additional_clauses,
   bodyMarkdown: r.body_markdown ?? undefined,
+  isDefault: r.is_default ?? false,
 })
 
 export const toReview = (r: ReviewRow): Review => ({

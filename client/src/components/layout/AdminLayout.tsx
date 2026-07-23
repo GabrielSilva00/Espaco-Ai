@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, Link } from 'react-router-dom'
-import { ArrowLeft, Mail, Menu, Percent, Phone, Share2, ShieldCheck, Users, X } from 'lucide-react'
+import { ArrowLeft, Code2, Mail, Menu, Percent, Phone, Share2, ShieldCheck, Users, X } from 'lucide-react'
 import { Logo } from './Logo'
 import { Avatar, Badge } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
@@ -12,6 +12,7 @@ const menu = [
   { to: '/admin/redes-sociais', label: 'Redes sociais', icon: Share2 },
   { to: '/admin/taxa', label: 'Taxa de serviço', icon: Percent },
   { to: '/admin/email', label: 'E-mail (SMTP)', icon: Mail },
+  { to: '/admin/desenvolvedor', label: 'Desenvolvedor', icon: Code2 },
 ]
 
 export function AdminLayout() {

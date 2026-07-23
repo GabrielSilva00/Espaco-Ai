@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, FileText, Plus, Save, Upload } from 'lucide-react'
+import { ChevronLeft, FileText, Plus, Save, Star, Upload } from 'lucide-react'
 import type { CancellationPolicy, ContractTemplate } from '@/types'
 import { Button, Input, Select, Textarea, Skeleton } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
@@ -36,7 +36,18 @@ export default function ContractConfig() {
   const { data, loading, reload } = useAsync(() => api.contracts.listTemplates(hostId), [hostId])
   const [editing, setEditing] = useState<ContractTemplate | null>(null)
   const [importing, setImporting] = useState(false)
+  const [settingDefault, setSettingDefault] = useState<string | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+
+  const makeDefault = async (templateId: string) => {
+    setSettingDefault(templateId)
+    try {
+      await api.contracts.setDefaultTemplate(hostId, templateId)
+      reload()
+    } finally {
+      setSettingDefault(null)
+    }
+  }
 
   const handleImport = async (fileName: string) => {
     setImporting(true)
@@ -107,12 +118,29 @@ export default function ContractConfig() {
                   <FileText className="h-5 w-5" />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="font-medium">{tpl.name}</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p className="font-medium">{tpl.name}</p>
+                    {tpl.isDefault && (
+                      <span className="inline-flex items-center gap-1 rounded-badge bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+                        <Star className="h-3 w-3 fill-primary" /> Padrão
+                      </span>
+                    )}
+                  </div>
                   <p className="text-sm text-content-muted">
                     {CANCELLATION_POLICY_LABELS[tpl.cancellationPolicy].split(' — ')[0]}
                     {tpl.bodyMarkdown ? ' · Importado' : ''}
                   </p>
                 </div>
+                {!tpl.isDefault && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    loading={settingDefault === tpl.id}
+                    onClick={() => void makeDefault(tpl.id)}
+                  >
+                    Tornar padrão
+                  </Button>
+                )}
                 <Button variant="secondary" size="sm" onClick={() => setEditing(tpl)}>
                   Editar
                 </Button>

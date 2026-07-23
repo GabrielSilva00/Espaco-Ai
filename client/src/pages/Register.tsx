@@ -11,6 +11,8 @@ import {
   type RegisterStep2Values,
 } from '@/schemas/auth'
 import { useAuth } from '@/hooks/useAuth'
+import { useAsync } from '@/hooks/useAsync'
+import { api } from '@/services'
 import { maskCPF, maskPhone, passwordStrength } from '@/utils/format'
 
 const strengthLabels = ['Muito fraca', 'Fraca', 'Média', 'Boa', 'Forte']
@@ -25,6 +27,7 @@ const roleOptions = [
 export default function Register() {
   const navigate = useNavigate()
   const { register: registerUser, loginWithGoogle } = useAuth()
+  const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
   const [step, setStep] = useState<1 | 2>(1)
   const [step1, setStep1] = useState<RegisterStep1Values | null>(null)
   const [termsOpen, setTermsOpen] = useState(false)
@@ -53,7 +56,7 @@ export default function Register() {
         {step === 1 ? 'Comece com seus dados pessoais.' : 'Quase lá! Conte-nos um pouco sobre você.'}
       </p>
 
-      {step === 1 && (
+      {step === 1 && flags?.googleLoginEnabled && (
         <>
           <Button variant="secondary" type="button" fullWidth className="mt-6" onClick={handleGoogle}>
             Cadastrar com Google

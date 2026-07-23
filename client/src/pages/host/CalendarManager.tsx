@@ -812,10 +812,11 @@ export default function CalendarManager() {
 
       <Modal open={manualOpen} onClose={() => setManualOpen(false)} title="Registrar aluguel manual">
         <div className="space-y-4">
-          <p className="text-sm text-content-muted">
+          <p className="rounded-input bg-surface-alt/60 px-3 py-2.5 text-sm text-content-muted">
             Para locações combinadas fora da plataforma. O(s) dia(s) fica(m) reservado(s) e
             indisponível(is) para novos clientes.
           </p>
+          <p className="text-xs font-semibold uppercase tracking-wide text-content-muted">Reserva</p>
           <Select
             label="Espaço"
             options={(data?.spaces ?? []).map((s) => ({ value: s.id, label: s.name }))}
@@ -915,7 +916,7 @@ export default function CalendarManager() {
 
           {/* Dados do cliente */}
           <div className="border-t border-line pt-4">
-            <p className="mb-3 text-sm font-medium">Dados do cliente</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-content-muted">Dados do cliente</p>
             <div className="space-y-3">
               <Input
                 label="Nome"
@@ -948,7 +949,7 @@ export default function CalendarManager() {
 
           {/* Pagamento */}
           <div className="border-t border-line pt-4">
-            <p className="mb-3 text-sm font-medium">Pagamento</p>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-content-muted">Pagamento</p>
             <Select
               label="Forma de pagamento"
               options={PAYMENT_METHOD_OPTIONS}
