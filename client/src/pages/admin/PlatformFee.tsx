@@ -50,8 +50,10 @@ export default function PlatformFee() {
         <div className="flex gap-2 rounded-input bg-surface-alt px-3 py-2.5 text-sm text-content-muted">
           <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent" />
           <p>
-            A taxa é adicionada ao valor do cliente e retida no split do pagamento. Aluguéis
-            manuais (fora da plataforma) não sofrem essa taxa.
+            A taxa é a comissão da plataforma: ela NÃO é somada ao valor que o cliente paga —
+            é descontada do repasse ao anfitrião, retida no split do pagamento. O valor é
+            arredondado para reais inteiros. Aluguéis manuais (fora da plataforma) não sofrem
+            essa taxa.
           </p>
         </div>
 

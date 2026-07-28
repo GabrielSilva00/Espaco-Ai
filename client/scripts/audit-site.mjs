@@ -36,7 +36,13 @@ async function auditRoute(context, route) {
   })
   page.on('pageerror', (e) => consoleErrors.push(`pageerror: ${e.message}`))
   page.on('requestfailed', (r) => {
-    if (!IGNORE.test(r.url())) failedRequests.push(`${r.url()} — ${r.failure()?.errorText}`)
+    if (IGNORE.test(r.url())) return
+    // `<video>`/`<audio>` cancelam requisições por range de propósito: ERR_ABORTED em
+    // mídia não é defeito. Contar como falha gera falso positivo.
+    const isMedia = r.resourceType() === 'media' || /\.(mp4|webm|ogg|mp3)(\?|$)/i.test(r.url())
+    const aborted = /ERR_ABORTED/i.test(r.failure()?.errorText ?? '')
+    if (isMedia && aborted) return
+    failedRequests.push(`${r.url()} — ${r.failure()?.errorText}`)
   })
   page.on('response', (r) => {
     if (r.status() >= 400) httpErrors.push(`${r.status()} ${r.url()}`)

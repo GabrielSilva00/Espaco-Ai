@@ -102,6 +102,12 @@ export default function Search() {
 
   return (
     <div className="container-page py-6">
+      {/* Título da página: só para SEO e leitor de tela — o layout usa a barra de busca. */}
+      <h1 className="sr-only">
+        {filters.city
+          ? `Espaços para eventos em ${filters.city}`
+          : 'Buscar espaços para eventos'}
+      </h1>
       <div className="mb-6">
         <SearchBar
           variant="page"
@@ -300,6 +306,7 @@ function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onCha
             <input
               type="number"
               placeholder="Mín"
+              aria-label="Preço mínimo por período, em reais"
               value={filters.minPrice ?? ''}
               onChange={(e) => onChange({ minPrice: e.target.value ? Number(e.target.value) : undefined })}
               className="h-10 w-full rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
@@ -308,6 +315,7 @@ function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onCha
             <input
               type="number"
               placeholder="Máx"
+              aria-label="Preço máximo por período, em reais"
               value={filters.maxPrice ?? ''}
               onChange={(e) => onChange({ maxPrice: e.target.value ? Number(e.target.value) : undefined })}
               className="h-10 w-full rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
@@ -323,6 +331,7 @@ function FilterPanel({ filters, activeCount, onToggleEvent, onToggleInfra, onCha
           <input
             type="number"
             placeholder="Nº de convidados"
+            aria-label="Capacidade mínima, em número de convidados"
             value={filters.minCapacity ?? ''}
             onChange={(e) => onChange({ minCapacity: e.target.value ? Number(e.target.value) : undefined })}
             className="h-10 w-full rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"

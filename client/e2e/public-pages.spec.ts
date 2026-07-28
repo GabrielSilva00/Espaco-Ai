@@ -43,16 +43,9 @@ test('@smoke rota inexistente cai no 404 sem quebrar', async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-/**
- * Defeito conhecido e ainda não corrigido (ver TESTPLAN.md → achados):
- * `/buscar` não tem `<h1>`, o que prejudica SEO e leitores de tela.
- * Ao corrigir, remova a rota desta lista — o teste passa a cobri-la.
- */
-const H1_KNOWN_GAPS = ['/buscar']
-
 test('@smoke toda página pública tem exatamente um h1', async ({ page }) => {
   const missing: string[] = []
-  for (const route of PUBLIC_ROUTES.filter((r) => !H1_KNOWN_GAPS.includes(r))) {
+  for (const route of PUBLIC_ROUTES) {
     await page.goto(route)
     await page.waitForLoadState('networkidle')
     const count = await page.locator('h1').count()

@@ -130,13 +130,16 @@ X-Content-Type-Options, Referrer-Policy, Permissions-Policy — definidos em
 
 Ordem de severidade. Nada aqui foi corrigido sem aprovação, exceto onde indicado.
 
-1. **`/buscar` não tem `<h1>`** — prejudica SEO e navegação por leitor de tela. O teste
-   `toda página pública tem exatamente um h1` mantém a rota numa lista de exceção
-   (`H1_KNOWN_GAPS`); remova de lá ao corrigir.
-2. **3 inputs sem label acessível em `/buscar`** (desktop e mobile) — usam só
-   `placeholder`. Trocar por `<label>` ou `aria-label`.
-3. **Vídeo do hero 404** — `/videos/hero-gfespaco.mp4` responde `ERR_ABORTED` em
-   produção (2 requisições na home). O arquivo não está no deploy.
+1. ~~**`/buscar` não tem `<h1>`**~~ — **corrigido**: `<h1 className="sr-only">` contextual
+   (usa a cidade filtrada quando há uma) em `pages/Search.tsx`. A lista de exceção do
+   teste foi removida, então a rota agora é coberta como as outras.
+2. ~~**3 inputs sem label acessível em `/buscar`**~~ — **corrigido**: `aria-label` nos
+   campos de preço mínimo, preço máximo e capacidade mínima (`pages/Search.tsx`). Os de
+   nome e cidade já tinham.
+3. ~~**Vídeo do hero 404**~~ — **falso positivo, descartado.** O arquivo está no git e
+   responde `200` com 4.547.301 bytes em produção. O `ERR_ABORTED` que aparecia era o
+   Chrome cancelando requisições de mídia (comportamento normal de `<video>` com
+   requisições por range). O `audit-site.mjs` passou a classificar isso separadamente.
 4. **CPF duplicado passa pelo update de perfil** — `document_taken` só é chamado no
    cadastro e em completar-perfil (`services/supabase/index.ts`), não em
    `auth.updateProfile`. O índice único da migration `0042` também não pega os CPFs
@@ -147,8 +150,9 @@ Ordem de severidade. Nada aqui foi corrigido sem aprovação, exceto onde indica
 6. **Fallback silencioso de 5%** — todos os pontos usam
    `coalesce(service_fee_rate, 0.05)`; se a linha `site_settings id=1` desaparecer, a
    comissão cai para 5% sem nenhum alarme.
-7. **Texto errado em `/admin/taxa`** — diz que a taxa é "adicionada ao valor do
-   cliente"; desde a migration `0026` ela é descontada do anfitrião.
+7. ~~**Texto errado em `/admin/taxa`**~~ — **corrigido**: o aviso agora diz que a taxa é
+   comissão descontada do repasse ao anfitrião (não somada ao cliente) e menciona o
+   arredondamento a reais inteiros.
 8. **`Access-Control-Allow-Origin: *`** no HTML servido pela Vercel — desnecessário
    para uma SPA sem API própria.
 9. **Bundle principal de 689 kB** (206 kB gzip) — acima do limite de aviso do Vite;
