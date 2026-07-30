@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { collectConsoleErrors } from './helpers'
 
 /** Rotas públicas: precisam abrir sem erro de JS em desktop e mobile. */
@@ -47,7 +47,9 @@ test('@smoke toda página pública tem exatamente um h1', async ({ page }) => {
   const missing: string[] = []
   for (const route of PUBLIC_ROUTES) {
     await page.goto(route)
-    await page.waitForLoadState('networkidle')
+    // Espera o React montar. Nada de `networkidle`: o vídeo do hero mantém a
+    // rede ocupada e o estado nunca chega.
+    await expect(page.locator('h1').first()).toBeVisible({ timeout: 30_000 })
     const count = await page.locator('h1').count()
     if (count !== 1) missing.push(`${route} (h1=${count})`)
   }
@@ -57,7 +59,7 @@ test('@smoke toda página pública tem exatamente um h1', async ({ page }) => {
 test('@smoke não há rolagem horizontal (mobile e desktop)', async ({ page }) => {
   for (const route of ['/', '/buscar', '/entrar']) {
     await page.goto(route)
-    await page.waitForLoadState('networkidle')
+    await expect(page.locator('h1').first()).toBeVisible({ timeout: 30_000 })
     const overflow = await page.evaluate(
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     )

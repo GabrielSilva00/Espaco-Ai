@@ -56,10 +56,14 @@ const delay = <T>(value: T, ms = 350): Promise<T> =>
 /** Só dígitos, para comparar CPF/CNPJ independentemente da máscara. */
 const onlyDigits = (v: string) => v.replace(/\D/g, '')
 
-/** true se o CPF/CNPJ (normalizado) já pertence a algum usuário cadastrado. */
-const documentTaken = (doc: string): boolean => {
+/**
+ * true se o CPF/CNPJ (normalizado) já pertence a algum usuário cadastrado.
+ * `exceptUserId` ignora o próprio dono, para o update de perfil não acusar
+ * conflito consigo mesmo (espelha a RPC `document_taken` do Supabase).
+ */
+const documentTaken = (doc: string, exceptUserId?: string): boolean => {
   const d = onlyDigits(doc)
-  return d !== '' && db.users.some((u) => onlyDigits(u.cpf) === d)
+  return d !== '' && db.users.some((u) => u.id !== exceptUserId && onlyDigits(u.cpf) === d)
 }
 
 const clone = <T>(value: T): T => structuredClone(value)
@@ -252,6 +256,13 @@ export const mockApi: Api = {
     async updateProfile(patch) {
       const current = loadSession()
       if (!current) throw new Error('Sessão expirada')
+      // Só valida quando o documento REALMENTE muda: checar sempre travaria o
+      // perfil de quem tem um CPF duplicado herdado (ver migration 0042).
+      if (patch.cpf !== undefined && onlyDigits(patch.cpf) !== onlyDigits(current.cpf)) {
+        if (documentTaken(patch.cpf, current.id)) {
+          throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
+        }
+      }
       const updated = { ...current, ...patch }
       const idx = db.users.findIndex((u) => u.id === current.id)
       if (idx >= 0) db.users[idx] = updated
@@ -511,6 +522,48 @@ export const mockApi: Api = {
       )
       if (pendingTx) pendingTx.status = 'CANCELLED'
       return delay({ booking: clone(booking), refund: paidTx ? refund : 0 })
+    },
+    async hostCancel(bookingId, reason) {
+      const trimmed = reason.trim()
+      // Mesma validação da RPC host_cancel_booking (0044) — o mock precisa
+      // recusar o que o banco recusaria, senão o teste passa e a produção quebra.
+      if (trimmed.length < 10) {
+        throw new Error('Descreva o motivo do cancelamento (mínimo 10 caracteres).')
+      }
+      const booking = db.bookings.find((b) => b.id === bookingId)
+      if (!booking) throw new Error('Reserva não encontrada')
+      if (booking.status === 'CANCELLED') {
+        return delay({ booking: clone(booking), refund: 0 })
+      }
+      booking.status = 'CANCELLED'
+      booking.cancellationReason = trimmed
+      const contract = db.contracts.find((c) => c.id === booking.contractId)
+      if (contract) contract.status = 'CANCELLED'
+
+      // Cancelamento pelo anfitrião: reembolso INTEGRAL, sem política de
+      // antecedência (o cliente não teve culpa).
+      const paidTx = db.transactions.find(
+        (t) => t.bookingId === booking.id && t.type === 'PAYMENT' && t.status === 'COMPLETED',
+      )
+      const refund = paidTx ? booking.totalPrice : 0
+      if (refund > 0) {
+        db.transactions.push({
+          id: `tx-${Date.now()}`,
+          bookingId: booking.id,
+          type: 'REFUND',
+          description: `Reembolso integral — cancelado pelo anfitrião (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
+          amount: refund,
+          platformFee: 0,
+          netAmount: -refund,
+          status: 'COMPLETED',
+          createdAt: new Date().toISOString(),
+        })
+      }
+      const pendingTx = db.transactions.find(
+        (t) => t.bookingId === booking.id && t.status === 'PENDING',
+      )
+      if (pendingTx) pendingTx.status = 'CANCELLED'
+      return delay({ booking: clone(booking), refund })
     },
     async create(input: CreateBookingInput) {
       const space = db.spaces.find((s) => s.id === input.spaceId)

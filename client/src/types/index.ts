@@ -270,6 +270,8 @@ export interface Booking {
   manualPaymentType?: ManualPaymentType | null
   /** Token do link de pagamento gerado (só em reservas manuais). */
   paymentLinkToken?: string | null
+  /** Justificativa do cancelamento. Obrigatória quando quem cancela é o anfitrião. */
+  cancellationReason?: string | null
 }
 
 export interface ContractTemplate {

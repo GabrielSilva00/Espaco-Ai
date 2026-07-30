@@ -122,3 +122,54 @@ export function bookingConfirmationHtml(d: BookingEmailData): string {
   </div>
 </body></html>`
 }
+
+interface CancellationEmailData extends BookingEmailData {
+  /** Justificativa escrita pelo anfitrião (obrigatória na RPC host_cancel_booking). */
+  reason: string
+  /** Valor a devolver. 0 quando não houve pagamento a estornar. */
+  refund: number
+}
+
+/** Template HTML de cancelamento pelo anfitrião (mesma paleta da confirmação). */
+export function bookingCancellationHtml(d: CancellationEmailData): string {
+  // `escapeHtml` no motivo: é texto livre digitado pelo anfitrião e vai para dentro
+  // do HTML do e-mail.
+  const reason = escapeHtml(d.reason)
+  return `<!doctype html>
+<html lang="pt-BR"><body style="margin:0;background:#FAF8F5;font-family:Inter,Arial,sans-serif;color:#1A1814">
+  <div style="max-width:560px;margin:0 auto;padding:32px 24px">
+    <div style="font-size:22px;font-weight:700;color:#2C1810">GF<span style="color:#C4956A">espaço</span></div>
+    <div style="background:#fff;border:1px solid #E5DFD7;border-radius:8px;padding:28px;margin-top:20px">
+      <h1 style="margin:0 0 8px;font-size:22px;color:#2C1810">Sua reserva foi cancelada</h1>
+      <p style="margin:0 0 20px;color:#8C8279">Olá, ${escapeHtml(d.clientName)}. O anfitrião cancelou esta reserva.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <tr><td style="padding:6px 0;color:#8C8279">Espaço</td><td style="padding:6px 0;text-align:right;font-weight:600">${escapeHtml(d.spaceName)}</td></tr>
+        <tr><td style="padding:6px 0;color:#8C8279">Data</td><td style="padding:6px 0;text-align:right">${d.dateLong}</td></tr>
+        <tr><td style="padding:6px 0;color:#8C8279">Período</td><td style="padding:6px 0;text-align:right">${d.period}</td></tr>
+        <tr><td style="padding:6px 0;color:#8C8279">Valor da reserva</td><td style="padding:6px 0;text-align:right">${formatBRL(d.total)}</td></tr>
+        ${d.contractNumber ? `<tr><td style="padding:6px 0;color:#8C8279">Contrato</td><td style="padding:6px 0;text-align:right">${escapeHtml(d.contractNumber)}</td></tr>` : ''}
+      </table>
+      <div style="margin-top:20px;border-top:1px solid #E5DFD7;padding-top:16px">
+        <p style="margin:0 0 6px;font-size:13px;color:#8C8279">Motivo informado pelo anfitrião</p>
+        <p style="margin:0;font-size:14px;white-space:pre-wrap">${reason}</p>
+      </div>
+      <div style="margin-top:20px;border-radius:8px;background:#FAF8F5;padding:16px">
+        ${
+          d.refund > 0
+            ? `<p style="margin:0;font-size:14px"><strong>Reembolso integral de ${formatBRL(d.refund)}</strong> — o valor volta pelo mesmo meio de pagamento. O prazo depende do seu banco ou da operadora do cartão.</p>`
+            : `<p style="margin:0;font-size:14px">Não havia pagamento concluído nesta reserva, então não há valor a devolver. Se você pagou por fora da plataforma, fale com o anfitrião.</p>`
+        }
+      </div>
+    </div>
+    <p style="margin:20px 0 0;font-size:12px;color:#8C8279">GFespaço · intermediação de espaços para eventos</p>
+  </div>
+</body></html>`
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}

@@ -62,20 +62,6 @@ export default function PaymentLinks() {
     }
   }
 
-  const confirmReceipt = async (b: Booking) => {
-    if (!window.confirm('Confirmar que o pagamento deste aluguel foi recebido?')) return
-    setBusyId(b.id)
-    setActionError(null)
-    try {
-      await api.bookings.confirmManualPayment(b.id)
-      await reload()
-    } catch (e) {
-      setActionError(e instanceof Error ? e.message : 'Não foi possível confirmar o recebimento.')
-    } finally {
-      setBusyId(null)
-    }
-  }
-
   const copy = async (url: string) => {
     try {
       await navigator.clipboard.writeText(url)
@@ -160,14 +146,6 @@ export default function PaymentLinks() {
                           onClick={() => void cancel(b)}
                         >
                           Cancelar link
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          loading={busyId === b.id}
-                          onClick={() => void confirmReceipt(b)}
-                        >
-                          Confirmar recebimento
                         </Button>
                       </>
                     ) : (

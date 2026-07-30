@@ -12,8 +12,8 @@ import {
   startOfToday,
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
-import { ChevronLeft, ChevronRight, FileText, Link as LinkIcon, Lock, Plus } from 'lucide-react'
-import { Badge, Button, Checkbox, Input, Modal, Select } from '@/components/ui'
+import { Ban, ChevronLeft, ChevronRight, FileText, Link as LinkIcon, Lock, Plus } from 'lucide-react'
+import { Badge, Button, Input, Modal, Select, Textarea } from '@/components/ui'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
@@ -40,6 +40,9 @@ type DayInfo = {
 
 const PARTIAL_ORDER: SpacePeriod[] = ['MORNING', 'AFTERNOON', 'EVENING']
 
+/** Mínimo do motivo de cancelamento — espelha a RPC `host_cancel_booking` (0044). */
+const MIN_CANCEL_REASON = 10
+
 type ManualForm = {
   spaceId: string
   date: string
@@ -52,7 +55,6 @@ type ManualForm = {
   clientPhone: string
   clientEmail: string
   paymentMethod: PaymentMethod
-  isPaid: boolean
   value: string
 }
 
@@ -68,7 +70,6 @@ const emptyManualForm: ManualForm = {
   clientPhone: '',
   clientEmail: '',
   paymentMethod: 'PIX',
-  isPaid: false,
   value: '',
 }
 
@@ -221,7 +222,8 @@ export default function CalendarManager() {
         clientPhone: manual.clientPhone.trim() || undefined,
         clientEmail: manual.clientEmail.trim() || undefined,
         paymentMethod: manual.paymentMethod,
-        isPaid: manual.isPaid,
+        // Sempre não pago: quitação só pelo link de pagamento (Mercado Pago).
+        isPaid: false,
         totalPrice: Number(manual.value),
       })
       setManualOpen(false)
@@ -429,16 +431,37 @@ export default function CalendarManager() {
     }
   }
 
-  const confirmReceipt = async (bk: Booking) => {
-    if (!window.confirm('Confirmar que o pagamento deste aluguel foi recebido?')) return
-    setLinkBusy(true)
+  // Cancelamento da reserva pelo anfitrião: motivo obrigatório, reembolso
+  // integral ao cliente e e-mail de aviso (disparado pela Edge Function).
+  const [cancelOpen, setCancelOpen] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [cancelBusy, setCancelBusy] = useState(false)
+  const [cancelError, setCancelError] = useState<string | null>(null)
+
+  const openCancel = () => {
+    setCancelReason('')
+    setCancelError(null)
+    setCancelOpen(true)
+  }
+
+  const submitCancel = async () => {
+    const bk = selectedBooking?.booking
+    if (!bk) return
+    // Mesmo mínimo da RPC host_cancel_booking (0044): valida antes de ir na rede.
+    if (cancelReason.trim().length < MIN_CANCEL_REASON) {
+      setCancelError(`Descreva o motivo com pelo menos ${MIN_CANCEL_REASON} caracteres.`)
+      return
+    }
+    setCancelBusy(true)
+    setCancelError(null)
     try {
-      await api.bookings.confirmManualPayment(bk.id)
+      await api.bookings.hostCancel(bk.id, cancelReason.trim())
+      setCancelOpen(false)
       await refreshSelected(bk.id)
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : 'Não foi possível confirmar o recebimento.')
+      setCancelError(e instanceof Error ? e.message : 'Não foi possível cancelar a reserva.')
     } finally {
-      setLinkBusy(false)
+      setCancelBusy(false)
     }
   }
 
@@ -733,17 +756,28 @@ export default function CalendarManager() {
                       </Button>
                     </>
                   )}
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="w-full"
-                    loading={linkBusy}
-                    onClick={() => void confirmReceipt(selectedBooking.booking)}
-                  >
-                    Confirmar recebimento
-                  </Button>
                 </div>
               )}
+
+              {selectedBooking.booking.status !== 'CANCELLED' && (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mt-4 w-full text-error"
+                  onClick={openCancel}
+                >
+                  <Ban className="h-4 w-4" /> Cancelar reserva
+                </Button>
+              )}
+              {selectedBooking.booking.status === 'CANCELLED' &&
+                selectedBooking.booking.cancellationReason && (
+                  <div className="mt-4 rounded-card bg-surface-alt p-3">
+                    <p className="text-xs font-medium text-content-muted">Motivo do cancelamento</p>
+                    <p className="mt-1 whitespace-pre-wrap text-sm">
+                      {selectedBooking.booking.cancellationReason}
+                    </p>
+                  </div>
+                )}
 
               {/* Dia parcialmente ocupado: mostra o que está livre e permite alugar */}
               {selectedDayIso && !dayMap[selectedDayIso]?.full && activeSpace && (() => {
@@ -956,13 +990,10 @@ export default function CalendarManager() {
               value={manual.paymentMethod}
               onChange={(e) => setManual((m) => ({ ...m, paymentMethod: e.target.value as PaymentMethod }))}
             />
-            <div className="mt-3">
-              <Checkbox
-                checked={manual.isPaid}
-                onChange={(e) => setManual((m) => ({ ...m, isPaid: e.target.checked }))}
-                label="Pagamento já recebido"
-              />
-            </div>
+            <p className="mt-3 text-xs text-content-muted">
+              O aluguel é registrado como <strong>não pago</strong>. Para receber, gere o link de
+              pagamento no painel Detalhes da reserva.
+            </p>
           </div>
 
           {manualError && <p className="text-sm text-error">{manualError}</p>}
@@ -972,6 +1003,43 @@ export default function CalendarManager() {
             </Button>
             <Button onClick={submitManual} disabled={manualSaving}>
               {manualSaving ? 'Salvando…' : 'Registrar aluguel'}
+            </Button>
+          </div>
+        </div>
+      </Modal>
+
+      <Modal
+        open={cancelOpen}
+        onClose={() => setCancelOpen(false)}
+        title="Cancelar a reserva do cliente"
+      >
+        <div className="space-y-4">
+          <p className="text-sm text-content-muted">
+            O cliente recebe um <strong>e-mail com o motivo</strong> que você escrever abaixo. Como
+            o cancelamento parte de você, o <strong>reembolso é integral</strong>
+            {selectedBooking ? ` (${formatBRL(selectedBooking.booking.totalPrice)})` : ''} — sem
+            desconto por antecedência. A data volta a ficar livre no calendário e o contrato é
+            cancelado.
+          </p>
+          <Textarea
+            label="Motivo do cancelamento"
+            rows={4}
+            placeholder="Ex.: houve um problema estrutural no salão e não conseguiremos receber o evento nesta data."
+            value={cancelReason}
+            onChange={(e) => setCancelReason(e.target.value)}
+          />
+          {cancelError && <p className="text-sm text-error">{cancelError}</p>}
+          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:justify-end">
+            <Button variant="ghost" onClick={() => setCancelOpen(false)} disabled={cancelBusy}>
+              Voltar
+            </Button>
+            <Button
+              variant="secondary"
+              className="text-error"
+              loading={cancelBusy}
+              onClick={() => void submitCancel()}
+            >
+              Cancelar reserva e avisar o cliente
             </Button>
           </div>
         </div>

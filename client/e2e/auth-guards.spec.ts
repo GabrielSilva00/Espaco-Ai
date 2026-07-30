@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import { login } from './helpers'
 
 /** Rotas que exigem sessão: anônimo deve cair em /entrar. */

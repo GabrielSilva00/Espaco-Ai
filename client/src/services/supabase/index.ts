@@ -18,7 +18,7 @@ import {
   previousDay,
   startingPrice,
 } from '@/utils/pricing'
-import { PERIOD_LABELS } from '@/utils/constants'
+import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
 import { createPayLinkCheckout, isMercadoPagoConfigured } from '@/lib/payments'
 import { normalizeSocialLinks } from '@/utils/social'
 import {
@@ -52,6 +52,25 @@ import type {
 function unwrap<T>(res: { data: T; error: PostgrestError | null }): T {
   if (res.error) throw new Error(res.error.message)
   return res.data
+}
+
+/**
+ * Mensagem útil a partir de um erro de `functions.invoke`. O `error.message` do
+ * supabase-js é sempre genérico ("Edge Function returned a non-2xx status code");
+ * a mensagem de verdade (ex.: a validação do motivo do cancelamento) está no
+ * corpo JSON da resposta, em `context`.
+ */
+async function readFunctionError(error: unknown, fallback: string): Promise<string> {
+  const context = (error as { context?: { json?: () => Promise<unknown> } }).context
+  if (typeof context?.json === 'function') {
+    try {
+      const body = (await context.json()) as { error?: string } | null
+      if (body?.error) return body.error
+    } catch {
+      /* corpo vazio ou não-JSON: usa o fallback */
+    }
+  }
+  return fallback
 }
 
 async function fetchProfile(id: string): Promise<User | null> {
@@ -265,7 +284,18 @@ export const supabaseApi: Api = {
       if (!id) throw new Error('Sessão expirada')
       const dbPatch: Record<string, unknown> = {}
       if (patch.name !== undefined) dbPatch.name = patch.name
-      if (patch.cpf !== undefined) dbPatch.cpf = patch.cpf
+      if (patch.cpf !== undefined) {
+        // Só checa quando o documento REALMENTE muda. Checar sempre travaria o
+        // perfil de quem tem um CPF duplicado herdado (a 0042 preservou esses
+        // casos): `document_taken` responderia true para o próprio documento.
+        const currentProfile = await fetchProfile(id)
+        const digits = (v: string) => v.replace(/\D/g, '')
+        if (!currentProfile || digits(currentProfile.cpf) !== digits(patch.cpf)) {
+          const { data: taken } = await supabase.rpc('document_taken', { p_doc: patch.cpf })
+          if (taken) throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
+        }
+        dbPatch.cpf = patch.cpf
+      }
       if (patch.phone !== undefined) dbPatch.phone = patch.phone
       if (patch.city !== undefined) dbPatch.city = patch.city
       if (patch.state !== undefined) dbPatch.state = patch.state
@@ -529,6 +559,19 @@ export const supabaseApi: Api = {
         body: { bookingId },
       })
       if (error) throw new Error(error.message)
+      const refund = Number((data as { refund?: number } | null)?.refund ?? 0)
+      const booking = await this.getById(bookingId)
+      if (!booking) throw new Error('Reserva não encontrada.')
+      return { booking, refund }
+    },
+    async hostCancel(bookingId, reason) {
+      // Mesma Edge Function do cancelamento pelo cliente: a presença de `reason`
+      // faz ela usar a RPC host_cancel_booking (reembolso integral) e disparar o
+      // e-mail de aviso ao cliente. Estorno no Mercado Pago acontece lá dentro.
+      const { data, error } = await supabase.functions.invoke('mp-refund', {
+        body: { bookingId, reason },
+      })
+      if (error) throw new Error(await readFunctionError(error, 'Não foi possível cancelar a reserva.'))
       const refund = Number((data as { refund?: number } | null)?.refund ?? 0)
       const booking = await this.getById(bookingId)
       if (!booking) throw new Error('Reserva não encontrada.')
@@ -1223,7 +1266,9 @@ export const supabaseApi: Api = {
     async getPlatformSettings() {
       const { data } = await supabase.from('site_settings').select('service_fee_rate').eq('id', 1).maybeSingle()
       const row = data as Pick<SiteSettingsRow, 'service_fee_rate'> | null
-      return { serviceFeeRate: row?.service_fee_rate ?? 0.05 }
+      // Sem configuração, cai no padrão do produto (12%) — nunca em 5%, que era
+      // um resquício e fazia a exibição divergir do que o banco cobra.
+      return { serviceFeeRate: row?.service_fee_rate ?? PLATFORM_FEE_RATE }
     },
     async savePlatformSettings(settings) {
       const saved = unwrap(

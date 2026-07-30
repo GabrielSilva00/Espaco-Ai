@@ -20,5 +20,9 @@ export default defineConfig({
     setupFiles: ['./src/test/setup.ts'],
     include: ['src/**/*.test.{ts,tsx}'],
     restoreMocks: true,
+    // `threads` em vez do padrão `forks`: em máquina lenta o spawn de processos
+    // estoura o "Timeout waiting for worker to respond" e derruba um arquivo
+    // aleatório da suíte (falso vermelho). Worker thread é bem mais barato.
+    pool: 'threads',
   },
 })

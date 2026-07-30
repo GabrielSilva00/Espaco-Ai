@@ -57,6 +57,8 @@ Configuração: `client/vitest.config.ts`, `client/playwright.config.ts`,
 | `setPlatformFeeRate` rejeita NaN/negativo/≥1 (ex.: `12` em vez de `0.12`) | `src/utils/platformFee.test.ts` | sim |
 | Reembolso 100% / 50% / 0% por política e antecedência | `src/utils/cancellation.test.ts` | sim |
 | Reembolso arredondado a reais | idem | sim |
+| Cancelamento pelo anfitrião reembolsa **integral** (sem antecedência) | `src/services/mock/bookingFlow.test.ts` | sim (mock) |
+| Cancelamento pelo anfitrião exige motivo (≥10 caracteres) | idem | sim |
 | Comissão enviada ao Mercado Pago (`application_fee`) | — | **não** (exige sandbox MP) |
 
 ### 2. Cadastro e identidade
@@ -69,7 +71,8 @@ Configuração: `client/vitest.config.ts`, `client/playwright.config.ts`,
 | Schemas de cadastro/login/completar perfil | `src/schemas/auth.test.ts` | sim |
 | Cadastro não permite `role: 'ADMIN'` | idem | sim |
 | CPF duplicado é recusado no cadastro | `src/services/mock/bookingFlow.test.ts` | sim (mock) |
-| CPF duplicado no **update de perfil** | — | **não** — furo real, ver achados |
+| CPF duplicado no **update de perfil** | `src/services/mock/bookingFlow.test.ts` | sim (mock) |
+| Salvar o perfil mantendo o próprio CPF não acusa conflito | idem | sim |
 | Conta nova nasce sem e-mail confirmado | `src/services/mock/bookingFlow.test.ts` | sim |
 
 ### 3. Autorização (guards + RLS)
@@ -140,16 +143,20 @@ Ordem de severidade. Nada aqui foi corrigido sem aprovação, exceto onde indica
    responde `200` com 4.547.301 bytes em produção. O `ERR_ABORTED` que aparecia era o
    Chrome cancelando requisições de mídia (comportamento normal de `<video>` com
    requisições por range). O `audit-site.mjs` passou a classificar isso separadamente.
-4. **CPF duplicado passa pelo update de perfil** — `document_taken` só é chamado no
-   cadastro e em completar-perfil (`services/supabase/index.ts`), não em
-   `auth.updateProfile`. O índice único da migration `0042` também não pega os CPFs
-   "grandfathered".
-5. **Base da comissão divergente** — reservas normais calculam 12% sobre o *subtotal*;
-   link de pagamento calcula sobre o *total_price* (`mp-pay-link`, `mp-webhook`,
-   migration `0023`). Hoje coincide porque `total = subtotal`, mas é frágil.
-6. **Fallback silencioso de 5%** — todos os pontos usam
-   `coalesce(service_fee_rate, 0.05)`; se a linha `site_settings id=1` desaparecer, a
-   comissão cai para 5% sem nenhum alarme.
+4. ~~**CPF duplicado passa pelo update de perfil**~~ — **corrigido**: `auth.updateProfile`
+   agora chama `document_taken` (Supabase) / `documentTaken` (mock) **somente quando o
+   documento muda**. A condição importa: checar sempre travaria o perfil inteiro de quem
+   tem um CPF duplicado herdado da `0042` — não conseguiria salvar nem o telefone.
+   Coberto por 4 testes em `services/mock/bookingFlow.test.ts`.
+5. ~~**Base da comissão divergente**~~ — **corrigido** pela migration
+   `0043_fee_base_and_rate.sql` + `mp-pay-link` + `mp-webhook`: todos passam a usar o
+   **subtotal** (`breakdown.total`, exposto pela função `booking_fee_base`), a mesma base
+   do trigger. Não altera nenhum valor cobrado hoje (`total = subtotal` desde a `0026`).
+6. ~~**Fallback silencioso de 5%**~~ — **corrigido**: a função `platform_fee_rate()`
+   (migration `0043`) é a fonte única e **falha** se `site_settings id=1` não existir ou
+   tiver taxa inválida, em vez de arbitrar 5%. `mp-pay-link` devolve 500 e `mp-webhook`
+   lança erro no mesmo caso; no client, `getPlatformSettings` cai em `PLATFORM_FEE_RATE`
+   (12%). A migration também garante a linha de configuração.
 7. ~~**Texto errado em `/admin/taxa`**~~ — **corrigido**: o aviso agora diz que a taxa é
    comissão descontada do repasse ao anfitrião (não somada ao cliente) e menciona o
    arredondamento a reais inteiros.
@@ -157,13 +164,60 @@ Ordem de severidade. Nada aqui foi corrigido sem aprovação, exceto onde indica
    para uma SPA sem API própria.
 9. **Bundle principal de 689 kB** (206 kB gzip) — acima do limite de aviso do Vite;
    `Dashboard` (366 kB) e `jspdf` (400 kB) são os maiores pedaços.
-10. **`npm audit`: 3 vulnerabilidades altas** — `postcss`, `react-router`,
-    `react-router-dom`.
+10. **`npm audit`: 2 altas restantes** (eram 3). O `postcss` foi atualizado para 8.5.24
+    (correção compatível). As duas restantes são `react-router` / `react-router-dom` e a
+    decisão foi **não mexer**: o aviso é *CSRF bypass no modo RSC*
+    ([GHSA-qwww-vcr4-c8h2](https://github.com/advisories/GHSA-qwww-vcr4-c8h2)), e este app
+    é uma SPA client-side sem RSC nem server actions — a falha não se aplica. O "fix" que
+    o npm oferece é um **downgrade** para 7.11.0 marcado como breaking. Atualizar quando
+    sair uma 7.x corrigida acima da faixa vulnerável.
 11. **Rota 404 responde HTTP 200** (rewrite de SPA) com o mesmo title/description da
     home — aceitável para SPA, mas ruim para indexação.
 12. **Corrigido durante a auditoria:** `lib/supabase.ts` usava `??` em vez de `||`, então
     uma variável de ambiente declarada mas vazia derrubava o app inteiro com
     "supabaseUrl is required" (tela branca).
+
+## Deploy pendente destas correções
+
+As migrations `0043_fee_base_and_rate.sql` e `0044_host_cancel_booking.sql` e as edge
+functions `mp-pay-link` / `mp-webhook` / `mp-refund` **ainda não foram aplicadas em
+produção**. Ordem:
+
+```bash
+supabase db push                      # aplica a 0043 e a 0044
+supabase functions deploy mp-pay-link
+supabase functions deploy mp-webhook
+supabase functions deploy mp-refund   # cancelamento pelo anfitrião + e-mail
+```
+
+Conferência depois de aplicar (SQL Editor):
+
+```sql
+-- 1) A taxa vem da função única e é 12%
+select public.platform_fee_rate();                       -- 0.120
+
+-- 2) A base é o subtotal de uma reserva real
+select public.booking_fee_base(id), total_price, breakdown->>'total'
+  from public.bookings where not is_manual order by created_at desc limit 3;
+
+-- 3) A configuração existe (a 0043 garante, mas confirme)
+select id, service_fee_rate from public.site_settings;   -- 1 linha, 0.120
+```
+
+Se `platform_fee_rate()` levantar exceção, é sinal de que `site_settings id=1` sumiu —
+essa é justamente a falha que antes passava silenciosa como 5%.
+
+Conferência da `0044` (cancelamento pelo anfitrião):
+
+```sql
+-- A função existe e só é executável por usuário autenticado
+select proname from pg_proc where proname = 'host_cancel_booking';
+
+-- As colunas de rastro entraram
+select column_name from information_schema.columns
+  where table_name = 'bookings'
+    and column_name in ('cancellation_reason', 'cancelled_by', 'cancelled_at');
+```
 
 ## Lacunas assumidas
 

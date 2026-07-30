@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test } from './fixtures'
 import type { Page } from '@playwright/test'
 
 /**
@@ -6,6 +6,10 @@ import type { Page } from '@playwright/test'
  * sidebar. Este helper garante que os campos estejam acessíveis nos dois casos.
  */
 async function openFilters(page: Page) {
+  // Espera a página montar ANTES de decidir se a gaveta existe: com
+  // `domcontentloaded` o React ainda não renderizou, e um `isVisible()`
+  // prematuro faz este helper pular a abertura sem avisar.
+  await expect(page.getByPlaceholder('Nome do espaço').first()).toBeAttached({ timeout: 25_000 })
   const toggle = page.getByRole('button', { name: /^filtros$/i })
   if (await toggle.isVisible().catch(() => false)) {
     await toggle.click()

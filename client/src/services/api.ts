@@ -185,6 +185,12 @@ export interface BookingService {
    * registra o reembolso. Retorna a reserva atualizada e o valor reembolsado.
    */
   cancel(bookingId: string): Promise<{ booking: Booking; refund: number }>
+  /**
+   * Cancela uma reserva sendo o ANFITRIÃO do espaço, com motivo obrigatório.
+   * Diferente de `cancel`: o reembolso é sempre INTEGRAL (o cliente não teve
+   * culpa) e o cliente recebe um e-mail com o motivo.
+   */
+  hostCancel(bookingId: string, reason: string): Promise<{ booking: Booking; refund: number }>
   /** Registra um aluguel manual (dono do espaço). Nasce CONFIRMED e bloqueia a data. */
   createManual(input: CreateManualBookingInput): Promise<Booking>
   upcomingForHost(hostId: string): Promise<Booking[]>
@@ -199,7 +205,12 @@ export interface BookingService {
   generatePaymentLink(bookingId: string): Promise<{ token: string; url: string; contractId: string | null }>
   /** Cancela o link de pagamento: invalida o token, cancela a transação pendente e o contrato. */
   cancelPaymentLink(bookingId: string): Promise<Booking>
-  /** Confirmação do anfitrião de que recebeu o pagamento (fallback sem gateway). */
+  /**
+   * Marca um aluguel manual como pago. **Sem gatilho na UI** — o anfitrião não
+   * pode mais declarar "já recebi", porque isso furava o split da plataforma.
+   * Fica aqui porque a RPC `confirm_manual_payment` é usada pelo webhook do
+   * Mercado Pago quando o pagamento do link cai.
+   */
   confirmManualPayment(bookingId: string): Promise<Booking>
   /** Busca a reserva associada a um token de link de pagamento (página pública). */
   getByPaymentToken(token: string): Promise<Booking | null>
