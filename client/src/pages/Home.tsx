@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarCheck, ChevronDown, FileText, PartyPopper, Search as SearchIcon, ShieldCheck, Store } from 'lucide-react'
 import { SearchBar } from '@/components/shared/SearchBar'
@@ -9,21 +10,43 @@ import { EVENT_TYPE_IMAGES, EVENT_TYPE_LABELS, HOME_CATEGORIES } from '@/utils/c
 
 export default function Home() {
   const { data: featured, loading } = useAsync(() => api.spaces.featured(), [])
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [videoFailed, setVideoFailed] = useState(false)
+
+  // Autoplay é bloqueado por alguns navegadores (e pausado ao voltar de outra aba).
+  // Tentamos dar play() ativamente no carregamento e quando a aba volta a ficar visível.
+  useEffect(() => {
+    const el = videoRef.current
+    if (!el) return
+    const tryPlay = () => {
+      el.play().catch(() => {
+        /* silencioso: se o autoplay for bloqueado, o gradiente/fallback cobre a área */
+      })
+    }
+    tryPlay()
+    const onVisible = () => document.visibilityState === 'visible' && tryPlay()
+    document.addEventListener('visibilitychange', onVisible)
+    return () => document.removeEventListener('visibilitychange', onVisible)
+  }, [])
 
   return (
     <>
       {/* HERO com vídeo em background */}
-      <section className="relative flex min-h-[88vh] items-center overflow-hidden">
-        <video
-          className="absolute inset-0 h-full w-full object-cover"
-          src="/videos/hero-gfespaco.mp4"
-          autoPlay
-          muted
-          loop
-          playsInline
-          poster=""
-          aria-hidden
-        />
+      <section className="relative flex min-h-[88vh] items-center overflow-hidden bg-primary">
+        {!videoFailed && (
+          <video
+            ref={videoRef}
+            className="absolute inset-0 h-full w-full object-cover"
+            src="/videos/hero-gfespaco.mp4"
+            autoPlay
+            muted
+            loop
+            playsInline
+            preload="auto"
+            onError={() => setVideoFailed(true)}
+            aria-hidden
+          />
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/55 to-primary/45" />
         {/* Logotipo — só mobile, topo centralizado, revelado da esquerda para a direita */}
         <img

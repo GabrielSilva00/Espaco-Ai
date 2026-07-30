@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Check, ImagePlus, Loader2, Plus, Trash2, Video, X } from 'lucide-react'
+import { Check, ImagePlus, Info, Loader2, Plus, Trash2, Video, X } from 'lucide-react'
 import type { EventType, InfraType, SpacePeriod, SpaceRule } from '@/types'
 import { Button, Checkbox, Input, Textarea } from '@/components/ui'
 import { LucideIcon } from '@/components/shared/LucideIcon'
@@ -353,6 +353,16 @@ export default function SpaceEditor() {
                     <span className="text-xs">{uploading ? 'Enviando…' : 'Adicionar'}</span>
                   </button>
                 )}
+                {/* Slots vazios restantes — deixam explícito que cabem até MAX_PHOTOS fotos. */}
+                {Array.from({ length: Math.max(0, MAX_PHOTOS - s.photos.length - 1) }).map((_, i) => (
+                  <div
+                    key={`empty-${i}`}
+                    aria-hidden
+                    className="flex aspect-square items-center justify-center rounded-input border border-dashed border-line/70 text-content-muted/40"
+                  >
+                    <ImagePlus className="h-5 w-5" />
+                  </div>
+                ))}
                 <input
                   ref={fileInputRef}
                   type="file"
@@ -480,13 +490,32 @@ export default function SpaceEditor() {
               )}
             </div>
 
-            <Input
-              label="Multiplicador de fim de semana (ex.: 1.2 = +20%)"
-              type="number"
-              step="0.1"
-              value={s.weekendMultiplier || ''}
-              onChange={(e) => update({ weekendMultiplier: Number(e.target.value) })}
-            />
+            <div>
+              <LabelWithInfo
+                label="Multiplicador de fim de semana"
+                htmlFor="weekend-multiplier"
+                info={
+                  <>
+                    <p className="font-medium text-content">Aumenta o preço nos fins de semana.</p>
+                    <p className="mt-1">
+                      É um fator que multiplica a diária de sexta a domingo. Exemplos:
+                    </p>
+                    <ul className="mt-1 list-disc space-y-0.5 pl-4">
+                      <li><strong>1.0</strong> = sem acréscimo (mesmo preço).</li>
+                      <li><strong>1.2</strong> = +20% (diária de R$ 1.000 vira R$ 1.200).</li>
+                      <li><strong>1.5</strong> = +50% (R$ 1.000 vira R$ 1.500).</li>
+                    </ul>
+                  </>
+                }
+              />
+              <Input
+                id="weekend-multiplier"
+                type="number"
+                step="0.1"
+                value={s.weekendMultiplier || ''}
+                onChange={(e) => update({ weekendMultiplier: Number(e.target.value) })}
+              />
+            </div>
             <div className="grid grid-cols-2 gap-3">
               <Input label="Taxa de limpeza" type="number" value={s.cleaningFee || ''} onChange={(e) => update({ cleaningFee: Number(e.target.value) })} />
               <Input label="Caução" type="number" value={s.depositAmount || ''} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
@@ -742,6 +771,43 @@ export default function SpaceEditor() {
           <Button onClick={() => setStep((p) => p + 1)}>Continuar</Button>
         )}
       </div>
+    </div>
+  )
+}
+
+/** Label com um botão "i" que abre um popover explicativo (ex.: multiplicador de FDS). */
+function LabelWithInfo({
+  label,
+  htmlFor,
+  info,
+}: {
+  label: string
+  htmlFor: string
+  info: React.ReactNode
+}) {
+  const [open, setOpen] = useState(false)
+  return (
+    <div className="relative mb-1.5 flex items-center gap-1.5">
+      <label htmlFor={htmlFor} className="text-sm font-medium text-content">
+        {label}
+      </label>
+      <button
+        type="button"
+        aria-label={`Sobre ${label}`}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex h-5 w-5 items-center justify-center rounded-full text-content-muted transition-colors hover:bg-surface-alt hover:text-primary"
+      >
+        <Info className="h-4 w-4" />
+      </button>
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute left-0 top-full z-50 mt-2 w-72 rounded-card border border-line bg-white p-3 text-xs leading-relaxed text-content-muted shadow-lift">
+            {info}
+          </div>
+        </>
+      )}
     </div>
   )
 }

@@ -12,18 +12,20 @@ interface SpaceCardProps {
   space: Space
   /** Variante "feature" ocupa mais altura no grid magazine da home. */
   featured?: boolean
+  /** Imagem quadrada — usada na visão em grade (evita cards estreitos). */
+  square?: boolean
   className?: string
 }
 
-export function SpaceCard({ space, featured, className }: SpaceCardProps) {
+export function SpaceCard({ space, featured, square, className }: SpaceCardProps) {
   const cover = space.photos.find((p) => p.isCover) ?? space.photos[0]
   return (
     <Link
-      to={`/espaco/${space.id}`}
+      to={`/espaco/${space.slug ?? space.id}`}
       aria-label={`${space.name} — ${space.city}, ${space.state}`}
       className={cn('card-base card-lift group block overflow-hidden', className)}
     >
-      <div className={cn('relative overflow-hidden', featured ? 'aspect-[16/10]' : 'aspect-[4/3]')}>
+      <div className={cn('relative overflow-hidden', featured ? 'aspect-[16/10]' : square ? 'aspect-square' : 'aspect-[4/3]')}>
         <Img
           src={cover?.url}
           alt={space.name}

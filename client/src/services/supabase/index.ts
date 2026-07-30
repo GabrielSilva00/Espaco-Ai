@@ -18,7 +18,7 @@ import {
   previousDay,
   startingPrice,
 } from '@/utils/pricing'
-import { PERIOD_LABELS } from '@/utils/constants'
+import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
 import { createPayLinkCheckout, isMercadoPagoConfigured } from '@/lib/payments'
 import { normalizeSocialLinks } from '@/utils/social'
 import {
@@ -52,6 +52,25 @@ import type {
 function unwrap<T>(res: { data: T; error: PostgrestError | null }): T {
   if (res.error) throw new Error(res.error.message)
   return res.data
+}
+
+/**
+ * Mensagem útil a partir de um erro de `functions.invoke`. O `error.message` do
+ * supabase-js é sempre genérico ("Edge Function returned a non-2xx status code");
+ * a mensagem de verdade (ex.: a validação do motivo do cancelamento) está no
+ * corpo JSON da resposta, em `context`.
+ */
+async function readFunctionError(error: unknown, fallback: string): Promise<string> {
+  const context = (error as { context?: { json?: () => Promise<unknown> } }).context
+  if (typeof context?.json === 'function') {
+    try {
+      const body = (await context.json()) as { error?: string } | null
+      if (body?.error) return body.error
+    } catch {
+      /* corpo vazio ou não-JSON: usa o fallback */
+    }
+  }
+  return fallback
 }
 
 async function fetchProfile(id: string): Promise<User | null> {
@@ -195,6 +214,9 @@ export const supabaseApi: Api = {
       return profile
     },
     async register(input: RegisterInput) {
+      // Bloqueia CPF/CNPJ já cadastrado (mensagem amigável antes do signUp).
+      const { data: taken } = await supabase.rpc('document_taken', { p_doc: input.cpf })
+      if (taken) throw new Error('Este CPF/CNPJ já está cadastrado. Faça login ou recupere sua senha.')
       // O perfil é criado no servidor pelo trigger handle_new_user a partir
       // destes metadados — não inserimos profiles pelo cliente (funciona mesmo
       // com "Confirm email" ligado, quando não há sessão após o signUp).
@@ -262,7 +284,18 @@ export const supabaseApi: Api = {
       if (!id) throw new Error('Sessão expirada')
       const dbPatch: Record<string, unknown> = {}
       if (patch.name !== undefined) dbPatch.name = patch.name
-      if (patch.cpf !== undefined) dbPatch.cpf = patch.cpf
+      if (patch.cpf !== undefined) {
+        // Só checa quando o documento REALMENTE muda. Checar sempre travaria o
+        // perfil de quem tem um CPF duplicado herdado (a 0042 preservou esses
+        // casos): `document_taken` responderia true para o próprio documento.
+        const currentProfile = await fetchProfile(id)
+        const digits = (v: string) => v.replace(/\D/g, '')
+        if (!currentProfile || digits(currentProfile.cpf) !== digits(patch.cpf)) {
+          const { data: taken } = await supabase.rpc('document_taken', { p_doc: patch.cpf })
+          if (taken) throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
+        }
+        dbPatch.cpf = patch.cpf
+      }
       if (patch.phone !== undefined) dbPatch.phone = patch.phone
       if (patch.city !== undefined) dbPatch.city = patch.city
       if (patch.state !== undefined) dbPatch.state = patch.state
@@ -288,6 +321,9 @@ export const supabaseApi: Api = {
       const { data: session } = await supabase.auth.getSession()
       const authUser = session.session?.user
       if (!authUser) throw new Error('Sessão expirada')
+      // Bloqueia CPF/CNPJ já usado por OUTRA conta (a RPC ignora o próprio id).
+      const { data: taken } = await supabase.rpc('document_taken', { p_doc: input.cpf })
+      if (taken) throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
       const meta = authUser.user_metadata ?? {}
       const profileRow = {
         id: authUser.id,
@@ -307,6 +343,21 @@ export const supabaseApi: Api = {
         await supabase.from('profiles').upsert(profileRow).select('*').single(),
       )
       return toUser(saved as ProfileRow)
+    },
+    async sendEmailCode() {
+      const { error } = await supabase.functions.invoke('send-email-code')
+      if (error) throw new Error('Não foi possível enviar o código. Tente novamente.')
+    },
+    async confirmEmailCode(code: string) {
+      const { data, error } = await supabase.functions.invoke('verify-email-code', { body: { code } })
+      if (error) throw new Error('Não foi possível confirmar o código. Tente novamente.')
+      const res = data as { ok?: boolean; error?: string } | null
+      if (!res?.ok) throw new Error(res?.error ?? 'Código inválido.')
+      const { data: session } = await supabase.auth.getSession()
+      const uid = session.session?.user.id
+      const profile = uid ? await fetchProfile(uid) : null
+      if (!profile) throw new Error('Sessão expirada. Faça login novamente.')
+      return profile
     },
     onAuthChange(callback) {
       const emit = (session: { user: { id: string } } | null) => {
@@ -328,11 +379,20 @@ export const supabaseApi: Api = {
 
   users: {
     async getById(id) {
-      // View segura: expõe só nome/avatar/cidade/estado (sem CPF/telefone/e-mail).
+      // View segura: expõe só nome/avatar/cidade/estado/slug (sem CPF/telefone/e-mail).
       const { data, error } = await supabase
         .from('public_profiles')
         .select('*')
         .eq('id', id)
+        .maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? toUser(data as ProfileRow) : null
+    },
+    async getBySlug(slug) {
+      const { data, error } = await supabase
+        .from('public_profiles')
+        .select('*')
+        .eq('slug', slug)
         .maybeSingle()
       if (error) throw new Error(error.message)
       return data ? toUser(data as ProfileRow) : null
@@ -343,6 +403,7 @@ export const supabaseApi: Api = {
     async search(filters: SearchFilters) {
       let query = supabase.from('spaces').select(SPACE_SELECT).eq('status', 'ACTIVE')
       if (filters.query) query = query.or(`name.ilike.%${filters.query}%,city.ilike.%${filters.query}%`)
+      if (filters.city) query = query.ilike('city', `%${filters.city}%`)
       // Espaço com 'ANY' aceita qualquer tipo de evento
       if (filters.eventTypes?.length) query = query.overlaps('event_types', [...filters.eventTypes, 'ANY'])
       if (filters.infra?.length) query = query.contains('infra', filters.infra)
@@ -389,6 +450,11 @@ export const supabaseApi: Api = {
     },
     async getById(id) {
       const { data, error } = await supabase.from('spaces').select(SPACE_SELECT).eq('id', id).maybeSingle()
+      if (error) throw new Error(error.message)
+      return data ? toSpace(data as SpaceRow) : null
+    },
+    async getBySlug(slug) {
+      const { data, error } = await supabase.from('spaces').select(SPACE_SELECT).eq('slug', slug).maybeSingle()
       if (error) throw new Error(error.message)
       return data ? toSpace(data as SpaceRow) : null
     },
@@ -493,6 +559,19 @@ export const supabaseApi: Api = {
         body: { bookingId },
       })
       if (error) throw new Error(error.message)
+      const refund = Number((data as { refund?: number } | null)?.refund ?? 0)
+      const booking = await this.getById(bookingId)
+      if (!booking) throw new Error('Reserva não encontrada.')
+      return { booking, refund }
+    },
+    async hostCancel(bookingId, reason) {
+      // Mesma Edge Function do cancelamento pelo cliente: a presença de `reason`
+      // faz ela usar a RPC host_cancel_booking (reembolso integral) e disparar o
+      // e-mail de aviso ao cliente. Estorno no Mercado Pago acontece lá dentro.
+      const { data, error } = await supabase.functions.invoke('mp-refund', {
+        body: { bookingId, reason },
+      })
+      if (error) throw new Error(await readFunctionError(error, 'Não foi possível cancelar a reserva.'))
       const refund = Number((data as { refund?: number } | null)?.refund ?? 0)
       const booking = await this.getById(bookingId)
       if (!booking) throw new Error('Reserva não encontrada.')
@@ -900,14 +979,27 @@ export const supabaseApi: Api = {
       return toContract(updated as ContractRow)
     },
     async getTemplate(hostId) {
+      // Padrão do anfitrião primeiro (is_default), com fallback pelo mais antigo.
       const { data } = await supabase
         .from('contract_templates')
         .select('*')
         .eq('host_id', hostId)
+        .order('is_default', { ascending: false })
         .order('created_at', { ascending: true })
         .limit(1)
         .maybeSingle()
       return data ? toContractTemplate(data as ContractTemplateRow) : null
+    },
+    async setDefaultTemplate(hostId, templateId) {
+      // Zera o padrão anterior e marca o escolhido (host só altera os próprios — RLS).
+      unwrap(await supabase.from('contract_templates').update({ is_default: false }).eq('host_id', hostId))
+      unwrap(
+        await supabase
+          .from('contract_templates')
+          .update({ is_default: true })
+          .eq('id', templateId)
+          .eq('host_id', hostId),
+      )
     },
     async listTemplates(hostId) {
       const rows = unwrap(
@@ -1049,10 +1141,11 @@ export const supabaseApi: Api = {
         monthBookings = mCount ?? 0
       }
 
-      // Receita por mês (últimos 6) a partir de pagamentos concluídos
+      // Receita por mês (últimos 6), LÍQUIDA de reembolsos concluídos: pagamentos concluídos
+      // + reembolsos já estornados (netAmount negativo). Estorno pendente não abate.
       const byMonth = new Map<string, number>()
       txs
-        .filter((t) => t.type === 'PAYMENT' && t.status === 'COMPLETED')
+        .filter((t) => t.status === 'COMPLETED' && (t.type === 'PAYMENT' || t.type === 'REFUND'))
         .forEach((t) => {
           const key = t.createdAt.slice(0, 7)
           byMonth.set(key, (byMonth.get(key) ?? 0) + t.netAmount)
@@ -1131,10 +1224,51 @@ export const supabaseApi: Api = {
       const row = saved as Pick<SiteSettingsRow, 'social_links'>
       return normalizeSocialLinks(row.social_links)
     },
+    async getFeatureFlags() {
+      const { data } = await supabase
+        .from('site_settings')
+        .select('google_login_enabled, apple_login_enabled, developed_by')
+        .eq('id', 1)
+        .maybeSingle()
+      const row = data as Pick<
+        SiteSettingsRow,
+        'google_login_enabled' | 'apple_login_enabled' | 'developed_by'
+      > | null
+      return {
+        googleLoginEnabled: row?.google_login_enabled ?? true,
+        appleLoginEnabled: row?.apple_login_enabled ?? false,
+        developedBy: row?.developed_by ?? '',
+      }
+    },
+    async saveFeatureFlags(flags) {
+      const saved = unwrap(
+        await supabase
+          .from('site_settings')
+          .upsert({
+            id: 1,
+            google_login_enabled: flags.googleLoginEnabled,
+            apple_login_enabled: flags.appleLoginEnabled,
+            developed_by: flags.developedBy,
+          })
+          .select('google_login_enabled, apple_login_enabled, developed_by')
+          .single(),
+      )
+      const row = saved as Pick<
+        SiteSettingsRow,
+        'google_login_enabled' | 'apple_login_enabled' | 'developed_by'
+      >
+      return {
+        googleLoginEnabled: row.google_login_enabled ?? true,
+        appleLoginEnabled: row.apple_login_enabled ?? false,
+        developedBy: row.developed_by ?? '',
+      }
+    },
     async getPlatformSettings() {
       const { data } = await supabase.from('site_settings').select('service_fee_rate').eq('id', 1).maybeSingle()
       const row = data as Pick<SiteSettingsRow, 'service_fee_rate'> | null
-      return { serviceFeeRate: row?.service_fee_rate ?? 0.05 }
+      // Sem configuração, cai no padrão do produto (12%) — nunca em 5%, que era
+      // um resquício e fazia a exibição divergir do que o banco cobra.
+      return { serviceFeeRate: row?.service_fee_rate ?? PLATFORM_FEE_RATE }
     },
     async savePlatformSettings(settings) {
       const saved = unwrap(

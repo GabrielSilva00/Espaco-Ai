@@ -143,9 +143,15 @@ Deno.serve(async (req) => {
             .select('service_fee_rate')
             .eq('id', 1)
             .maybeSingle()
-          const rate = Number(settings?.service_fee_rate ?? 0.05)
+          // Mesma regra do trigger: taxa configurada (sem fallback mudo de 5%)
+          // sobre o SUBTOTAL da reserva.
+          const rate = Number(settings?.service_fee_rate)
+          if (!Number.isFinite(rate) || rate < 0 || rate >= 1) {
+            throw new Error('Taxa de serviço não configurada (site_settings id=1).')
+          }
           const amount = Number(booking.total_price)
-          const fee = Math.round(amount * rate)
+          const feeBase = Number(booking.breakdown?.total ?? amount)
+          const fee = Math.round(feeBase * rate)
           await admin.from('transactions').insert({
             booking_id: bookingId,
             host_id: space.host_id,

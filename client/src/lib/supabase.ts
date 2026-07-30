@@ -15,6 +15,8 @@ if (import.meta.env.VITE_USE_SUPABASE === 'true' && (!url || !anonKey)) {
  * VITE_USE_SUPABASE=true (ver services/index.ts). Em modo mock, este módulo
  * não chega a ser importado.
  */
-export const supabase = createClient(url ?? 'http://localhost', anonKey ?? 'anon', {
+// `||` (não `??`): variável declarada vazia no .env é string vazia, e
+// `createClient('')` lança "supabaseUrl is required", derrubando o app todo.
+export const supabase = createClient(url || 'http://localhost', anonKey || 'anon', {
   auth: { persistSession: true, autoRefreshToken: true },
 })

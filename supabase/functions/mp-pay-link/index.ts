@@ -57,9 +57,21 @@ Deno.serve(async (req) => {
       .select('service_fee_rate')
       .eq('id', 1)
       .maybeSingle()
-    const rate = Number(settings?.service_fee_rate ?? 0.05)
+    // Sem taxa configurada, ABORTA: arbitrar um valor faria a plataforma cobrar
+    // errado em silêncio (antes caía para 5%).
+    const rate = Number(settings?.service_fee_rate)
+    if (!Number.isFinite(rate) || rate < 0 || rate >= 1) {
+      return json(
+        { error: 'Taxa de serviço não configurada. Defina o valor em /admin/taxa.' },
+        500,
+      )
+    }
     const total = Number(booking.total_price)
-    let marketplaceFee = Math.round(total * rate)
+    // Mesma base do trigger compute_booking_total: o SUBTOTAL da reserva
+    // (breakdown.total), não o total_price. Hoje coincidem; a base explícita
+    // evita divergência se um dos dois mudar.
+    const feeBase = Number(booking.breakdown?.total ?? total)
+    let marketplaceFee = Math.round(feeBase * rate)
     if (!(marketplaceFee > 0) || marketplaceFee >= total) marketplaceFee = 0
 
     // Marca a intenção de pagamento (estado "processando" na UI)

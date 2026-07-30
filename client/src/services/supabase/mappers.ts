@@ -25,6 +25,7 @@ import type {
 
 export const toUser = (r: ProfileRow): User => ({
   id: r.id,
+  slug: r.slug ?? undefined,
   name: r.name,
   email: r.email,
   cpf: r.cpf,
@@ -34,6 +35,7 @@ export const toUser = (r: ProfileRow): User => ({
   state: r.state,
   role: r.role,
   isVerified: r.is_verified,
+  emailVerified: r.email_verified ?? false,
   createdAt: r.created_at,
 })
 
@@ -65,6 +67,7 @@ export const toHostProfile = (r: HostProfileRow): HostProfile => ({
 export const toSpace = (r: SpaceRow): Space => ({
   id: r.id,
   hostId: r.host_id,
+  slug: r.slug ?? undefined,
   name: r.name,
   description: r.description,
   address: r.address,
@@ -146,6 +149,7 @@ export const toBooking = (r: BookingRow): Booking => ({
   isPaid: r.is_paid ?? false,
   manualPaymentType: r.manual_payment_type ?? null,
   paymentLinkToken: r.payment_link_token ?? null,
+  cancellationReason: r.cancellation_reason ?? null,
 })
 
 export const toContract = (r: ContractRow): Contract => ({
@@ -177,6 +181,7 @@ export const toContractTemplate = (r: ContractTemplateRow): ContractTemplate => 
   damageClause: r.damage_clause,
   additionalClauses: r.additional_clauses,
   bodyMarkdown: r.body_markdown ?? undefined,
+  isDefault: r.is_default ?? false,
 })
 
 export const toReview = (r: ReviewRow): Review => ({

@@ -35,6 +35,7 @@ export const users: User[] = [
     state: 'SP',
     role: 'CLIENT',
     isVerified: true,
+    emailVerified: true,
     createdAt: '2024-03-12T10:00:00Z',
   },
   {
@@ -48,6 +49,7 @@ export const users: User[] = [
     state: 'SP',
     role: 'CLIENT',
     isVerified: true,
+    emailVerified: true,
     createdAt: '2024-06-20T10:00:00Z',
   },
   {
@@ -61,6 +63,7 @@ export const users: User[] = [
     state: 'SP',
     role: 'BOTH',
     isVerified: true,
+    emailVerified: true,
     createdAt: '2022-01-15T10:00:00Z',
   },
   {
@@ -74,6 +77,7 @@ export const users: User[] = [
     state: 'SP',
     role: 'ADMIN',
     isVerified: true,
+    emailVerified: true,
     createdAt: '2022-01-01T10:00:00Z',
   },
 ]

@@ -4,6 +4,7 @@ import type {
   Contract,
   ContractTemplate,
   Conversation,
+  FeatureFlags,
   HostProfile,
   Message,
   Paginated,
@@ -67,6 +68,10 @@ export interface AuthService {
   loginWithGoogle(): Promise<void>
   /** Cria o perfil de negócio de um usuário que entrou via login social. */
   completeProfile(input: ProfileCompletionInput): Promise<User>
+  /** Envia um código de 6 dígitos para o e-mail do usuário logado (confirmação). */
+  sendEmailCode(): Promise<void>
+  /** Confirma o e-mail com o código recebido; retorna o usuário atualizado. */
+  confirmEmailCode(code: string): Promise<User>
   /** Observa mudanças de sessão. Emite o estado atual na assinatura. Retorna unsubscribe. */
   onAuthChange(callback: (state: AuthChange) => void): () => void
 }
@@ -118,6 +123,8 @@ export interface SpaceService {
   search(filters: SearchFilters): Promise<Paginated<Space>>
   featured(): Promise<Space[]>
   getById(id: string): Promise<Space | null>
+  /** Busca um espaço pelo slug canônico da URL. */
+  getBySlug(slug: string): Promise<Space | null>
   byHost(hostId: string): Promise<Space[]>
   blockedDates(spaceId: string): Promise<string[]>
   /** Bloqueia uma ou mais datas do espaço (indisponíveis para reserva). */
@@ -178,6 +185,12 @@ export interface BookingService {
    * registra o reembolso. Retorna a reserva atualizada e o valor reembolsado.
    */
   cancel(bookingId: string): Promise<{ booking: Booking; refund: number }>
+  /**
+   * Cancela uma reserva sendo o ANFITRIÃO do espaço, com motivo obrigatório.
+   * Diferente de `cancel`: o reembolso é sempre INTEGRAL (o cliente não teve
+   * culpa) e o cliente recebe um e-mail com o motivo.
+   */
+  hostCancel(bookingId: string, reason: string): Promise<{ booking: Booking; refund: number }>
   /** Registra um aluguel manual (dono do espaço). Nasce CONFIRMED e bloqueia a data. */
   createManual(input: CreateManualBookingInput): Promise<Booking>
   upcomingForHost(hostId: string): Promise<Booking[]>
@@ -192,7 +205,12 @@ export interface BookingService {
   generatePaymentLink(bookingId: string): Promise<{ token: string; url: string; contractId: string | null }>
   /** Cancela o link de pagamento: invalida o token, cancela a transação pendente e o contrato. */
   cancelPaymentLink(bookingId: string): Promise<Booking>
-  /** Confirmação do anfitrião de que recebeu o pagamento (fallback sem gateway). */
+  /**
+   * Marca um aluguel manual como pago. **Sem gatilho na UI** — o anfitrião não
+   * pode mais declarar "já recebi", porque isso furava o split da plataforma.
+   * Fica aqui porque a RPC `confirm_manual_payment` é usada pelo webhook do
+   * Mercado Pago quando o pagamento do link cai.
+   */
   confirmManualPayment(bookingId: string): Promise<Booking>
   /** Busca a reserva associada a um token de link de pagamento (página pública). */
   getByPaymentToken(token: string): Promise<Booking | null>
@@ -243,6 +261,8 @@ export interface ContractService {
   listTemplates(hostId: string): Promise<ContractTemplate[]>
   getTemplateById(id: string): Promise<ContractTemplate | null>
   saveTemplate(template: ContractTemplate): Promise<ContractTemplate>
+  /** Define qual modelo do anfitrião é o padrão (usado na geração automática). */
+  setDefaultTemplate(hostId: string, templateId: string): Promise<void>
   /**
    * Importa um modelo a partir de um arquivo. Stub: cria um modelo com o nome do
    * arquivo e corpo em branco para edição posterior (parsing real pendente de backend).
@@ -278,6 +298,8 @@ export interface HostMetrics {
 
 export interface UserService {
   getById(id: string): Promise<User | null>
+  /** Busca um usuário pelo slug do perfil público (/anfitriao/<slug>). */
+  getBySlug(slug: string): Promise<User | null>
 }
 
 /** Operações restritas ao desenvolvedor/admin. */
@@ -301,6 +323,9 @@ export interface SettingsService {
   saveEmailSettings(input: EmailSettingsInput): Promise<EmailSettings>
   /** Dispara um e-mail de teste para o próprio admin (valida o SMTP). */
   sendTestEmail(): Promise<{ to: string }>
+  /** Feature flags do desenvolvedor (login social, "Desenvolvido por"). */
+  getFeatureFlags(): Promise<FeatureFlags>
+  saveFeatureFlags(flags: FeatureFlags): Promise<FeatureFlags>
 }
 
 /** Entrada de gravação do SMTP. `password` vazio = manter a senha atual. */

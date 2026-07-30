@@ -16,6 +16,7 @@ const statusMeta: Record<ContractStatus, { label: string; className: string }> =
 }
 
 type SortKey = 'date_desc' | 'date_asc' | 'status' | 'client'
+type StatusFilter = 'all' | 'SIGNED' | 'CANCELLED'
 
 const sortOptions: { value: SortKey; label: string }[] = [
   { value: 'date_desc', label: 'Mais recentes' },
@@ -24,11 +25,18 @@ const sortOptions: { value: SortKey; label: string }[] = [
   { value: 'client', label: 'Cliente (A–Z)' },
 ]
 
+const statusFilterOptions: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'Todos os status' },
+  { value: 'SIGNED', label: 'Assinados' },
+  { value: 'CANCELLED', label: 'Cancelados' },
+]
+
 export default function Contracts() {
   const { user } = useAuth()
   const hostId = user?.id ?? ''
   const [query, setQuery] = useState('')
   const [sort, setSort] = useState<SortKey>('date_desc')
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
   const { data, loading } = useAsync(async () => {
     const contracts = await api.contracts.byHost(hostId)
@@ -44,6 +52,9 @@ export default function Contracts() {
 
   const visible = useMemo(() => {
     let list = data ?? []
+    if (statusFilter !== 'all') {
+      list = list.filter((b) => b.contract.status === statusFilter)
+    }
     const q = query.trim().toLowerCase()
     if (q) {
       list = list.filter(
@@ -67,7 +78,7 @@ export default function Contracts() {
       }
     })
     return sorted
-  }, [data, query, sort])
+  }, [data, query, sort, statusFilter])
 
   return (
     <div>
@@ -83,7 +94,7 @@ export default function Contracts() {
         </Link>
       </div>
 
-      {/* Busca + ordenação */}
+      {/* Busca + filtro de status + ordenação */}
       <div className="mt-6 flex flex-col gap-3 sm:flex-row">
         <div className="flex-1">
           <Input
@@ -91,6 +102,14 @@ export default function Contracts() {
             placeholder="Buscar por número ou cliente"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
+          />
+        </div>
+        <div className="sm:w-48">
+          <Select
+            aria-label="Filtrar por status"
+            options={statusFilterOptions}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
           />
         </div>
         <div className="sm:w-56">

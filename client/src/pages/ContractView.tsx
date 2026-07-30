@@ -38,6 +38,7 @@ export default function ContractView() {
   }
 
   const { contract } = data
+  const isCancelled = contract.status === 'CANCELLED'
   const role: 'CLIENT' | 'HOST' = isHost && user?.id === data.space.hostId ? 'HOST' : 'CLIENT'
   // Volta para a origem informada (state); senão decide pelo papel do usuário.
   const backTo = origin?.from ?? (role === 'HOST' ? '/anfitriao/contratos' : '/minhas-reservas')
@@ -86,17 +87,33 @@ export default function ContractView() {
       </div>
 
       <div className="container-page">
-        <div ref={docRef} className="overflow-hidden rounded-card border border-line bg-white shadow-lift print:border-0 print:shadow-none">
+        <div ref={docRef} className="relative overflow-hidden rounded-card border border-line bg-white shadow-lift print:border-0 print:shadow-none">
           <ContractDocument
             contract={data.contract}
             booking={data.booking}
             space={data.space}
             template={data.template}
           />
+          {/* Marca d'água de contrato cancelado — visível na tela e na impressão/PDF. */}
+          {isCancelled && (
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 flex items-center justify-center overflow-hidden"
+            >
+              <span className="-rotate-[30deg] select-none whitespace-nowrap font-display text-[18vw] font-bold uppercase leading-none tracking-widest text-error/10 sm:text-[10rem]">
+                Cancelado
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Assinatura digital */}
-        {!alreadySigned && (
+        {/* Assinatura digital — indisponível em contrato cancelado */}
+        {isCancelled && (
+          <p className="mx-auto mt-6 max-w-3xl rounded-card border border-error/30 bg-error/5 px-4 py-3 text-center text-sm font-medium text-error print:hidden">
+            Este contrato foi cancelado e não pode ser assinado.
+          </p>
+        )}
+        {!isCancelled && !alreadySigned && (
           <div className="mx-auto mt-6 max-w-3xl rounded-card border border-line bg-white p-5 print:hidden">
             <h2 className="text-lg">Assinatura digital</h2>
             <Checkbox
@@ -110,7 +127,7 @@ export default function ContractView() {
             </Button>
           </div>
         )}
-        {alreadySigned && (
+        {!isCancelled && alreadySigned && (
           <p className="mx-auto mt-6 max-w-3xl text-center text-sm text-success print:hidden">
             Você já assinou este contrato.
           </p>

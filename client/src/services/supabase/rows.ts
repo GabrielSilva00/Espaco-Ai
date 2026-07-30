@@ -25,6 +25,7 @@ import type {
 
 export interface ProfileRow {
   id: string
+  slug?: string | null
   name: string
   email: string
   cpf: string
@@ -34,6 +35,7 @@ export interface ProfileRow {
   state: string
   role: UserRole
   is_verified: boolean
+  email_verified?: boolean | null
   created_at: string
 }
 
@@ -98,6 +100,7 @@ export interface SpaceAddonRow {
 export interface SpaceRow {
   id: string
   host_id: string
+  slug?: string | null
   name: string
   description: string
   address: string
@@ -152,6 +155,7 @@ export interface BookingRow {
   is_paid: boolean | null
   manual_payment_type?: ManualPaymentType | null
   payment_link_token?: string | null
+  cancellation_reason?: string | null
   starts_previous_evening?: boolean | null
   addons?: { addonId: string; name: string; quantity: number; price: number }[] | null
 }
@@ -163,6 +167,9 @@ export interface SiteSettingsRow {
   contact_whatsapp: string
   service_fee_rate?: number | null
   social_links?: SocialLinks | null
+  google_login_enabled?: boolean | null
+  apple_login_enabled?: boolean | null
+  developed_by?: string | null
 }
 
 export interface ContractRow {
@@ -194,6 +201,7 @@ export interface ContractTemplateRow {
   damage_clause: string
   additional_clauses: string
   body_markdown: string | null
+  is_default: boolean
 }
 
 export interface ReviewRow {

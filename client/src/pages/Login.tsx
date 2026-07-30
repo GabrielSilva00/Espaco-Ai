@@ -7,6 +7,8 @@ import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button, Checkbox, Input } from '@/components/ui'
 import { loginSchema, type LoginValues } from '@/schemas/auth'
 import { useAuth } from '@/hooks/useAuth'
+import { useAsync } from '@/hooks/useAsync'
+import { api } from '@/services'
 import { isHostRole, useAuthStore } from '@/stores/authStore'
 
 interface LocationState {
@@ -17,6 +19,7 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const { login, loginWithGoogle } = useAuth()
+  const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
   const [serverError, setServerError] = useState<string | null>(null)
 
   const handleGoogle = async () => {
@@ -87,16 +90,23 @@ export default function Login() {
         </Button>
       </form>
 
-      <Divider />
-
-      <div className="grid grid-cols-2 gap-3">
-        <Button variant="secondary" type="button" onClick={handleGoogle}>
-          Google
-        </Button>
-        <Button variant="secondary" type="button" disabled>
-          Apple
-        </Button>
-      </div>
+      {(flags?.googleLoginEnabled || flags?.appleLoginEnabled) && (
+        <>
+          <Divider />
+          <div className={`grid gap-3 ${flags?.googleLoginEnabled && flags?.appleLoginEnabled ? 'grid-cols-2' : 'grid-cols-1'}`}>
+            {flags?.googleLoginEnabled && (
+              <Button variant="secondary" type="button" onClick={handleGoogle}>
+                Google
+              </Button>
+            )}
+            {flags?.appleLoginEnabled && (
+              <Button variant="secondary" type="button" disabled>
+                Apple
+              </Button>
+            )}
+          </div>
+        </>
+      )}
 
       <p className="mt-6 text-center text-sm text-content-muted">
         Não tem conta?{' '}

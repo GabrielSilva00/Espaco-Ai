@@ -46,18 +46,34 @@ import {
 } from '@/utils/pricing'
 import { computeRefund } from '@/utils/cancellation'
 import { getPlatformFeeRate } from '@/utils/platformFee'
+import { slugify } from '@/utils/slug'
 import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
 
 /** Latência simulada para exercitar estados de loading. */
 const delay = <T>(value: T, ms = 350): Promise<T> =>
   new Promise((resolve) => setTimeout(() => resolve(value), ms))
 
+/** Só dígitos, para comparar CPF/CNPJ independentemente da máscara. */
+const onlyDigits = (v: string) => v.replace(/\D/g, '')
+
+/**
+ * true se o CPF/CNPJ (normalizado) já pertence a algum usuário cadastrado.
+ * `exceptUserId` ignora o próprio dono, para o update de perfil não acusar
+ * conflito consigo mesmo (espelha a RPC `document_taken` do Supabase).
+ */
+const documentTaken = (doc: string, exceptUserId?: string): boolean => {
+  const d = onlyDigits(doc)
+  return d !== '' && db.users.some((u) => u.id !== exceptUserId && onlyDigits(u.cpf) === d)
+}
+
 const clone = <T>(value: T): T => structuredClone(value)
 
 // Estado mutável em memória (persiste durante a sessão)
 const db = {
-  users: clone(users),
-  spaces: clone(seedSpaces),
+  // Gera slug a partir do nome (espelha o banco na migration 0039).
+  users: users.map((u) => ({ ...clone(u), slug: u.slug ?? slugify(u.name) })) as User[],
+  // Gera slug a partir do nome (espelha o comportamento do banco na migration 0038).
+  spaces: seedSpaces.map((s) => ({ ...clone(s), slug: s.slug ?? slugify(s.name) })) as Space[],
   bookings: clone(seedBookings),
   reviews: clone(seedReviews),
   conversations: clone(seedConversations),
@@ -71,6 +87,7 @@ const db = {
   siteContact: clone(seedSiteContact),
   socialLinks: clone(seedSocialLinks),
   platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE },
+  featureFlags: { googleLoginEnabled: true, appleLoginEnabled: false, developedBy: '' },
   emailSettings: {
     enabled: false,
     smtpHost: 'smtp.gmail.com',
@@ -202,6 +219,9 @@ export const mockApi: Api = {
       return delay(clone(user))
     },
     async register(input: RegisterInput) {
+      if (documentTaken(input.cpf)) {
+        throw new Error('Este CPF/CNPJ já está cadastrado. Faça login ou recupere sua senha.')
+      }
       const user: User = {
         id: `user-${Date.now()}`,
         name: input.name,
@@ -213,6 +233,8 @@ export const mockApi: Api = {
         state: input.state,
         role: input.role,
         isVerified: false,
+        // Cadastro por e-mail/senha começa sem e-mail confirmado (item 26b).
+        emailVerified: false,
         createdAt: new Date().toISOString(),
       }
       db.users.push(user)
@@ -234,6 +256,13 @@ export const mockApi: Api = {
     async updateProfile(patch) {
       const current = loadSession()
       if (!current) throw new Error('Sessão expirada')
+      // Só valida quando o documento REALMENTE muda: checar sempre travaria o
+      // perfil de quem tem um CPF duplicado herdado (ver migration 0042).
+      if (patch.cpf !== undefined && onlyDigits(patch.cpf) !== onlyDigits(current.cpf)) {
+        if (documentTaken(patch.cpf, current.id)) {
+          throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
+        }
+      }
       const updated = { ...current, ...patch }
       const idx = db.users.findIndex((u) => u.id === current.id)
       if (idx >= 0) db.users[idx] = updated
@@ -254,6 +283,9 @@ export const mockApi: Api = {
       return delay(undefined)
     },
     async completeProfile(input: ProfileCompletionInput) {
+      if (documentTaken(input.cpf)) {
+        throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
+      }
       const user: User = {
         id: `user-${Date.now()}`,
         name: 'Usuário Google',
@@ -265,6 +297,8 @@ export const mockApi: Api = {
         state: input.state,
         role: input.role,
         isVerified: false,
+        // Login social: e-mail já verificado pelo provedor.
+        emailVerified: true,
         createdAt: new Date().toISOString(),
       }
       db.users.push(user)
@@ -272,6 +306,20 @@ export const mockApi: Api = {
       localStorage.removeItem(PENDING_KEY)
       emitAuth()
       return delay(clone(user))
+    },
+    async sendEmailCode() {
+      // Mock: finge enviar (sem e-mail real). Qualquer código de 6 dígitos confirma.
+      return delay(undefined)
+    },
+    async confirmEmailCode(code: string) {
+      if (!/^\d{6}$/.test(code)) throw new Error('Código incorreto. Tente novamente.')
+      const current = loadSession()
+      if (!current) throw new Error('Sessão expirada.')
+      const updated = { ...current, emailVerified: true }
+      const idx = db.users.findIndex((u) => u.id === current.id)
+      if (idx >= 0) db.users[idx] = updated
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated))
+      return delay(clone(updated))
     },
     onAuthChange(callback) {
       authListeners.add(callback)
@@ -285,6 +333,10 @@ export const mockApi: Api = {
   users: {
     async getById(id) {
       const user = db.users.find((u) => u.id === id) ?? null
+      return delay(user ? clone(user) : null, 80)
+    },
+    async getBySlug(slug) {
+      const user = db.users.find((u) => u.slug === slug) ?? null
       return delay(user ? clone(user) : null, 80)
     },
   },
@@ -301,6 +353,10 @@ export const mockApi: Api = {
             s.city.toLowerCase().includes(q) ||
             s.description.toLowerCase().includes(q),
         )
+      }
+      if (filters.city) {
+        const c = filters.city.toLowerCase().trim()
+        list = list.filter((s) => s.city.toLowerCase().includes(c))
       }
       if (filters.eventTypes?.length) {
         // Espaço com 'ANY' aceita qualquer tipo de evento
@@ -372,6 +428,11 @@ export const mockApi: Api = {
       if (space) space.viewCount += 1
       return delay(space ? clone(space) : null)
     },
+    async getBySlug(slug) {
+      const space = db.spaces.find((s) => s.slug === slug) ?? null
+      if (space) space.viewCount += 1
+      return delay(space ? clone(space) : null)
+    },
     async byHost(hostId) {
       return delay(db.spaces.filter((s) => s.hostId === hostId).map(clone))
     },
@@ -402,6 +463,7 @@ export const mockApi: Api = {
     async create(input: SpaceInput) {
       const current = loadSession()
       const space = buildSpaceFromInput(`sp-${Date.now()}`, current?.id ?? 'user-3', input)
+      space.slug = slugify(input.name) || space.id
       db.spaces.push(space)
       return delay(clone(space))
     },
@@ -460,6 +522,48 @@ export const mockApi: Api = {
       )
       if (pendingTx) pendingTx.status = 'CANCELLED'
       return delay({ booking: clone(booking), refund: paidTx ? refund : 0 })
+    },
+    async hostCancel(bookingId, reason) {
+      const trimmed = reason.trim()
+      // Mesma validação da RPC host_cancel_booking (0044) — o mock precisa
+      // recusar o que o banco recusaria, senão o teste passa e a produção quebra.
+      if (trimmed.length < 10) {
+        throw new Error('Descreva o motivo do cancelamento (mínimo 10 caracteres).')
+      }
+      const booking = db.bookings.find((b) => b.id === bookingId)
+      if (!booking) throw new Error('Reserva não encontrada')
+      if (booking.status === 'CANCELLED') {
+        return delay({ booking: clone(booking), refund: 0 })
+      }
+      booking.status = 'CANCELLED'
+      booking.cancellationReason = trimmed
+      const contract = db.contracts.find((c) => c.id === booking.contractId)
+      if (contract) contract.status = 'CANCELLED'
+
+      // Cancelamento pelo anfitrião: reembolso INTEGRAL, sem política de
+      // antecedência (o cliente não teve culpa).
+      const paidTx = db.transactions.find(
+        (t) => t.bookingId === booking.id && t.type === 'PAYMENT' && t.status === 'COMPLETED',
+      )
+      const refund = paidTx ? booking.totalPrice : 0
+      if (refund > 0) {
+        db.transactions.push({
+          id: `tx-${Date.now()}`,
+          bookingId: booking.id,
+          type: 'REFUND',
+          description: `Reembolso integral — cancelado pelo anfitrião (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
+          amount: refund,
+          platformFee: 0,
+          netAmount: -refund,
+          status: 'COMPLETED',
+          createdAt: new Date().toISOString(),
+        })
+      }
+      const pendingTx = db.transactions.find(
+        (t) => t.bookingId === booking.id && t.status === 'PENDING',
+      )
+      if (pendingTx) pendingTx.status = 'CANCELLED'
+      return delay({ booking: clone(booking), refund })
     },
     async create(input: CreateBookingInput) {
       const space = db.spaces.find((s) => s.id === input.spaceId)
@@ -837,8 +941,15 @@ export const mockApi: Api = {
       return delay(clone(contract))
     },
     async getTemplate(hostId) {
-      const tpl = db.templates.find((t) => t.hostId === hostId) ?? null
+      const hostTpls = db.templates.filter((t) => t.hostId === hostId)
+      const tpl = hostTpls.find((t) => t.isDefault) ?? hostTpls[0] ?? null
       return delay(tpl ? clone(tpl) : null)
+    },
+    async setDefaultTemplate(hostId, templateId) {
+      db.templates = db.templates.map((t) =>
+        t.hostId === hostId ? { ...t, isDefault: t.id === templateId } : t,
+      )
+      return delay(undefined)
     },
     async listTemplates(hostId) {
       return delay(db.templates.filter((t) => t.hostId === hostId).map(clone))
@@ -923,13 +1034,20 @@ export const mockApi: Api = {
         const d = new Date(b.date)
         return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()
       }).length
+      // Receita do mês corrente, LÍQUIDA de reembolsos: recebimentos concluídos + reembolsos
+      // (REFUND tem netAmount negativo). Assim reserva cancelada deixa de contar receita.
+      const monthKey = now.toISOString().slice(0, 7)
+      const monthRevenue = db.transactions
+        .filter((t) => t.createdAt.slice(0, 7) === monthKey)
+        .filter((t) => t.status === 'COMPLETED' && (t.type === 'PAYMENT' || t.type === 'REFUND'))
+        .reduce((sum, t) => sum + t.netAmount, 0)
       // Contadores só de reservas efetivas (ativas/pagas); pendentes e canceladas à parte.
       const activeBookings = hostBookings.filter((b) => b.status === 'CONFIRMED' || b.status === 'COMPLETED')
       return delay({
         totalBookings: activeBookings.length,
         pendingBookings: hostBookings.filter((b) => b.status === 'PENDING').length,
         cancelledBookings: hostBookings.filter((b) => b.status === 'CANCELLED').length,
-        monthRevenue: 68200,
+        monthRevenue,
         monthBookings,
         averageRating: Math.round(avg * 10) / 10,
         revenueByMonth: [
@@ -977,6 +1095,13 @@ export const mockApi: Api = {
     async savePlatformSettings(settings) {
       db.platformSettings = clone(settings)
       return delay(clone(db.platformSettings))
+    },
+    async getFeatureFlags() {
+      return delay(clone(db.featureFlags))
+    },
+    async saveFeatureFlags(flags) {
+      db.featureFlags = clone(flags)
+      return delay(clone(db.featureFlags))
     },
     async getEmailSettings() {
       const e = db.emailSettings

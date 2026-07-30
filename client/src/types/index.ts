@@ -62,6 +62,8 @@ export type SpaceStatus = 'ACTIVE' | 'PAUSED' | 'DRAFT'
 
 export interface User {
   id: string
+  /** Slug canônico para a URL do perfil público (/anfitriao/<slug>). */
+  slug?: string
   name: string
   email: string
   cpf: string
@@ -71,6 +73,8 @@ export interface User {
   state: string
   role: UserRole
   isVerified: boolean
+  /** E-mail confirmado por código? Exigido para o cliente concluir uma reserva. */
+  emailVerified: boolean
   createdAt: string
 }
 
@@ -165,6 +169,8 @@ export interface SpaceAddon {
 export interface Space {
   id: string
   hostId: string
+  /** Slug canônico para a URL (/espaco/<slug>). Gerado do nome no banco. */
+  slug?: string
   name: string
   description: string
   address: string
@@ -264,6 +270,8 @@ export interface Booking {
   manualPaymentType?: ManualPaymentType | null
   /** Token do link de pagamento gerado (só em reservas manuais). */
   paymentLinkToken?: string | null
+  /** Justificativa do cancelamento. Obrigatória quando quem cancela é o anfitrião. */
+  cancellationReason?: string | null
 }
 
 export interface ContractTemplate {
@@ -281,6 +289,8 @@ export interface ContractTemplate {
   additionalClauses: string
   /** Corpo livre de um modelo importado (parsing real pendente de backend). */
   bodyMarkdown?: string
+  /** Modelo usado por padrão na geração automática de contratos do anfitrião. */
+  isDefault?: boolean
 }
 
 export interface Contract {
@@ -369,6 +379,16 @@ export interface SiteContact {
   whatsapp: string
 }
 
+/** Feature flags controladas pelo desenvolvedor (painel /admin/desenvolvedor). */
+export interface FeatureFlags {
+  /** Exibe o botão de login/cadastro com Google. */
+  googleLoginEnabled: boolean
+  /** Exibe o botão de login/cadastro com Apple. */
+  appleLoginEnabled: boolean
+  /** Texto "Desenvolvido por" exibido no rodapé (vazio = oculto). */
+  developedBy: string
+}
+
 /** Redes sociais suportadas no rodapé do site. */
 export type SocialNetwork =
   | 'instagram'
@@ -424,6 +444,8 @@ export interface Paginated<T> {
 
 export interface SearchFilters {
   query?: string
+  /** Filtro por cidade (campo dedicado na busca). */
+  city?: string
   eventTypes?: EventType[]
   date?: string
   guests?: number
