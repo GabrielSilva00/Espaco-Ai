@@ -142,6 +142,7 @@ export default function Finances() {
             <table className="hidden w-full text-sm md:table">
               <thead>
                 <tr className="border-b border-line text-left text-content-muted">
+                  <Th>Nº</Th>
                   <Th>Data</Th>
                   <Th>Descrição</Th>
                   <Th>Tipo</Th>
@@ -159,6 +160,9 @@ export default function Finances() {
                     onClick={() => setDetail(t)}
                     className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-alt/60"
                   >
+                    {/* Número sequencial da migration 0046 — é por ele que se cita
+                        um lançamento numa conferência; o id é UUID. */}
+                    <Td className="font-mono text-content-muted">{t.numero != null ? `#${t.numero}` : '—'}</Td>
                     <Td>{formatShortDate(t.createdAt)}</Td>
                     <Td>{t.description}</Td>
                     <Td>{typeMeta[t.type].label}</Td>
@@ -192,7 +196,10 @@ export default function Finances() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium">{t.description}</p>
-                        <p className="text-xs text-content-muted">{formatShortDate(t.createdAt)} · {statusLabel[t.status]}</p>
+                        <p className="text-xs text-content-muted">
+                          {t.numero != null && <span className="font-mono">#{t.numero} · </span>}
+                          {formatShortDate(t.createdAt)} · {statusLabel[t.status]}
+                        </p>
                       </div>
                       <span className={`text-sm font-medium ${t.netAmount < 0 ? 'text-error' : 'text-content'}`}>
                         {t.netAmount < 0 ? '−' : '+'}

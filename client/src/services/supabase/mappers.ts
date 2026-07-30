@@ -41,6 +41,7 @@ export const toUser = (r: ProfileRow): User => ({
 
 export const toHostProfile = (r: HostProfileRow): HostProfile => ({
   id: r.id,
+  numero: r.numero ?? undefined,
   userId: r.user_id,
   cpfCnpj: r.cpf_cnpj ?? '',
   // A view pública não expõe bank_info — defensivo para não quebrar a UI.
@@ -66,6 +67,7 @@ export const toHostProfile = (r: HostProfileRow): HostProfile => ({
 
 export const toSpace = (r: SpaceRow): Space => ({
   id: r.id,
+  numero: r.numero ?? undefined,
   hostId: r.host_id,
   slug: r.slug ?? undefined,
   name: r.name,
@@ -121,6 +123,7 @@ export const toSpace = (r: SpaceRow): Space => ({
 
 export const toBooking = (r: BookingRow): Booking => ({
   id: r.id,
+  numero: r.numero ?? undefined,
   spaceId: r.space_id,
   clientId: r.client_id,
   eventType: r.event_type,
@@ -154,6 +157,7 @@ export const toBooking = (r: BookingRow): Booking => ({
 
 export const toContract = (r: ContractRow): Contract => ({
   id: r.id,
+  numero: r.numero ?? undefined,
   bookingId: r.booking_id,
   contractNumber: r.contract_number,
   status: r.status,
@@ -216,6 +220,7 @@ export const toMessage = (r: MessageRow): Message => ({
 
 export const toTransaction = (r: TransactionRow): Transaction => ({
   id: r.id,
+  numero: r.numero ?? undefined,
   bookingId: r.booking_id,
   type: r.type,
   description: r.description,

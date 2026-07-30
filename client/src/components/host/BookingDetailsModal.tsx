@@ -41,6 +41,13 @@ export function BookingDetailsModal({ open, onClose, booking, spaceName, space, 
         <div className="space-y-5 text-sm">
           {/* Cabeçalho com status */}
           <div className="flex flex-wrap items-center gap-2">
+            {/* Número sequencial (migration 0046): é por ele que cliente e
+                anfitrião se referem à reserva — o id interno é um UUID. */}
+            {booking.numero != null && (
+              <span className="font-mono text-sm font-semibold text-content-muted">
+                #{booking.numero}
+              </span>
+            )}
             <Badge tone={statusTone[booking.status] ?? 'neutral'}>
               {BOOKING_STATUS_LABELS[booking.status]}
             </Badge>

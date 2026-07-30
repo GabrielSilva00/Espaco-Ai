@@ -51,7 +51,11 @@ export default function SpaceManager() {
                 </div>
                 <div className="p-4">
                   <h2 className="font-display text-lg">{space.name}</h2>
-                  <p className="text-sm text-content-muted">{space.city} – {space.state}</p>
+                  <p className="text-sm text-content-muted">
+                    {/* Número sequencial da migration 0046 (o id é UUID). */}
+                    {space.numero != null && <span className="font-mono">#{space.numero} · </span>}
+                    {space.city} – {space.state}
+                  </p>
                   <div className="mt-2 flex items-center justify-between">
                     <span className="flex items-center gap-1 text-sm">
                       <Star className="h-3.5 w-3.5 fill-accent text-accent" /> {space.rating.toFixed(1)} · {space.reviewCount}

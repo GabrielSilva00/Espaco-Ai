@@ -124,6 +124,30 @@ describe('reserva (mock)', () => {
     expect(refund).toBe(0)
   })
 
+  it('cada reserva nova recebe um numero sequencial, sem repetir', async () => {
+    const space = await mockApi.spaces.getById(spaceId)
+    const period = space!.pricing.find((p) => p.price > 0 && p.period !== 'HOURLY')!.period
+
+    const a = await mockApi.bookings.create({
+      spaceId,
+      eventType: 'PARTY',
+      date: day(120),
+      period,
+      guestsCount: 5,
+    })
+    const b = await mockApi.bookings.create({
+      spaceId,
+      eventType: 'PARTY',
+      date: day(121),
+      period,
+      guestsCount: 5,
+    })
+
+    expect(a.numero).toBeGreaterThan(0)
+    expect(Number.isInteger(a.numero)).toBe(true)
+    expect(b.numero).toBe(a.numero! + 1)
+  })
+
   it('espaço inexistente falha com mensagem clara', async () => {
     await expect(
       mockApi.bookings.create({

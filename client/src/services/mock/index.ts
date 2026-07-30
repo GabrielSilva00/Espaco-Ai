@@ -68,22 +68,33 @@ const documentTaken = (doc: string, exceptUserId?: string): boolean => {
 
 const clone = <T>(value: T): T => structuredClone(value)
 
+/** Numera uma coleção do seed (1, 2, 3...), espelhando o `identity` da migration 0046. */
+const numerar = <T extends { numero?: number }>(rows: T[]): T[] =>
+  rows.map((r, i) => ({ ...r, numero: r.numero ?? i + 1 }))
+
+/**
+ * Próximo `numero` da coleção. O banco usa uma sequência (identity), que nunca
+ * reaproveita valor; aqui o max+1 é suficiente porque o mock não apaga registros.
+ */
+const nextNumero = (rows: { numero?: number }[]): number =>
+  rows.reduce((max, r) => Math.max(max, r.numero ?? 0), 0) + 1
+
 // Estado mutável em memória (persiste durante a sessão)
 const db = {
   // Gera slug a partir do nome (espelha o banco na migration 0039).
   users: users.map((u) => ({ ...clone(u), slug: u.slug ?? slugify(u.name) })) as User[],
   // Gera slug a partir do nome (espelha o comportamento do banco na migration 0038).
-  spaces: seedSpaces.map((s) => ({ ...clone(s), slug: s.slug ?? slugify(s.name) })) as Space[],
-  bookings: clone(seedBookings),
+  spaces: numerar(seedSpaces.map((s) => ({ ...clone(s), slug: s.slug ?? slugify(s.name) }))) as Space[],
+  bookings: numerar(clone(seedBookings)),
   reviews: clone(seedReviews),
   conversations: clone(seedConversations),
   messages: clone(seedMessages),
-  contracts: clone(seedContracts),
+  contracts: numerar(clone(seedContracts)),
   templates: clone(seedTemplates),
-  transactions: clone(seedTransactions),
+  transactions: numerar(clone(seedTransactions)),
   blocked: clone(seedBlocked),
   favorites: clone(seedFavorites),
-  hosts: clone(hostProfiles),
+  hosts: numerar(clone(hostProfiles)),
   siteContact: clone(seedSiteContact),
   socialLinks: clone(seedSocialLinks),
   platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE },
@@ -464,6 +475,7 @@ export const mockApi: Api = {
       const current = loadSession()
       const space = buildSpaceFromInput(`sp-${Date.now()}`, current?.id ?? 'user-3', input)
       space.slug = slugify(input.name) || space.id
+      space.numero = nextNumero(db.spaces)
       db.spaces.push(space)
       return delay(clone(space))
     },
@@ -506,6 +518,7 @@ export const mockApi: Api = {
       if (paidTx && refund > 0) {
         db.transactions.push({
           id: `tx-${Date.now()}`,
+          numero: nextNumero(db.transactions),
           bookingId: booking.id,
           type: 'REFUND',
           description: `Reembolso — cancelamento (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
@@ -549,6 +562,7 @@ export const mockApi: Api = {
       if (refund > 0) {
         db.transactions.push({
           id: `tx-${Date.now()}`,
+          numero: nextNumero(db.transactions),
           bookingId: booking.id,
           type: 'REFUND',
           description: `Reembolso integral — cancelado pelo anfitrião (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
@@ -603,6 +617,7 @@ export const mockApi: Api = {
         contractId,
         createdAt: new Date().toISOString(),
       }
+      booking.numero = nextNumero(db.bookings)
       db.bookings.push(booking)
       // Incrementa o contador de reservas do espaço (ranking de popularidade)
       space.bookingCount += 1
@@ -624,6 +639,7 @@ export const mockApi: Api = {
         hostName: hostUser?.name ?? '',
         hostDoc: hostProfile?.cpfCnpj ?? '',
       }
+      contract.numero = nextNumero(db.contracts)
       db.contracts.push(contract)
       return delay(clone(booking))
     },
@@ -665,6 +681,7 @@ export const mockApi: Api = {
         manualPaymentType: 'MANUAL',
         paymentLinkToken: null,
       }
+      booking.numero = nextNumero(db.bookings)
       db.bookings.push(booking)
       return delay(clone(booking))
     },
@@ -706,6 +723,7 @@ export const mockApi: Api = {
         const template = db.templates.find((t) => t.hostId === space?.hostId)
         db.contracts.push({
           id: contractId,
+          numero: nextNumero(db.contracts),
           bookingId: booking.id,
           contractNumber: `ESP-${new Date().getFullYear()}-${seq}`,
           status: 'PENDING_SIGNATURE',
@@ -729,6 +747,7 @@ export const mockApi: Api = {
         const fee = Math.round(booking.totalPrice * getPlatformFeeRate())
         db.transactions.push({
           id: `tx-${Date.now()}`,
+          numero: nextNumero(db.transactions),
           bookingId: booking.id,
           type: 'PAYMENT',
           description: `Link de pagamento — ${space?.name ?? 'Espaço'} (${booking.clientName ?? 'cliente'})`,

@@ -40,6 +40,7 @@ export interface ProfileRow {
 }
 
 export interface HostProfileRow {
+  numero?: number | null
   id: string
   user_id: string
   cpf_cnpj: string
@@ -98,6 +99,7 @@ export interface SpaceAddonRow {
 }
 
 export interface SpaceRow {
+  numero?: number | null
   id: string
   host_id: string
   slug?: string | null
@@ -134,6 +136,7 @@ export interface SpaceRow {
 }
 
 export interface BookingRow {
+  numero?: number | null
   id: string
   space_id: string
   client_id: string
@@ -173,6 +176,7 @@ export interface SiteSettingsRow {
 }
 
 export interface ContractRow {
+  numero?: number | null
   id: string
   booking_id: string
   contract_number: string
@@ -234,6 +238,7 @@ export interface MessageRow {
 }
 
 export interface TransactionRow {
+  numero?: number | null
   id: string
   booking_id: string | null
   host_id: string

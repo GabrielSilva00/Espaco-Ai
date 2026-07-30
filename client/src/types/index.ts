@@ -80,6 +80,8 @@ export interface User {
 
 export interface HostProfile {
   id: string
+  /** Número sequencial legível (1, 2, 3...) gerado pelo banco. Só exibição. */
+  numero?: number
   userId: string
   cpfCnpj: string
   bankInfo: {
@@ -168,6 +170,8 @@ export interface SpaceAddon {
 
 export interface Space {
   id: string
+  /** Número sequencial legível (1, 2, 3...) gerado pelo banco. Só exibição. */
+  numero?: number
   hostId: string
   /** Slug canônico para a URL (/espaco/<slug>). Gerado do nome no banco. */
   slug?: string
@@ -234,6 +238,8 @@ export interface PriceBreakdown {
 
 export interface Booking {
   id: string
+  /** Número sequencial legível (1, 2, 3...) gerado pelo banco. Só exibição. */
+  numero?: number
   spaceId: string
   clientId: string
   eventType: EventType
@@ -295,6 +301,8 @@ export interface ContractTemplate {
 
 export interface Contract {
   id: string
+  /** Número sequencial legível (1, 2, 3...) gerado pelo banco. Só exibição. */
+  numero?: number
   bookingId: string
   contractNumber: string
   status: ContractStatus
@@ -342,6 +350,8 @@ export interface Conversation {
 
 export interface Transaction {
   id: string
+  /** Número sequencial legível (1, 2, 3...) gerado pelo banco. Só exibição. */
+  numero?: number
   bookingId: string | null
   type: TransactionType
   description: string
