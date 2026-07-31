@@ -14,6 +14,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { maskCPF, maskPhone, passwordStrength } from '@/utils/format'
+import { useAuthStore } from '@/stores/authStore'
 
 const strengthLabels = ['Muito fraca', 'Fraca', 'Média', 'Boa', 'Forte']
 const strengthColors = ['bg-error', 'bg-error', 'bg-accent', 'bg-success', 'bg-success']
@@ -37,7 +38,11 @@ export default function Register() {
   const handleGoogle = async () => {
     setGoogleError(null)
     try {
-      await loginWithGoogle() // OAuth: cria a conta se não existir; retorno tratado no boot
+      await loginWithGoogle() // OAuth: cria a conta se não existir; retorno tratado em /auth/callback
+      // No modo mock não há redirect externo: encaminha o cadastro pendente aqui.
+      if (useAuthStore.getState().status === 'incomplete') {
+        navigate('/completar-cadastro', { replace: true })
+      }
     } catch {
       setGoogleError('Não foi possível iniciar o cadastro com Google.')
     }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -22,10 +22,27 @@ export default function Login() {
   const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
   const [serverError, setServerError] = useState<string | null>(null)
 
+  // O retorno do OAuth cai nesta página; quando falha, o Supabase devolve o erro
+  // na query ou no fragmento da URL. Sem ler isso, a falha some sem explicação.
+  useEffect(() => {
+    const query = new URLSearchParams(location.search)
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''))
+    const description = query.get('error_description') ?? hash.get('error_description')
+    const code = query.get('error') ?? hash.get('error')
+    if (!description && !code) return
+    setServerError(description ?? `Falha no login social (${code}).`)
+    // Limpa a URL para o erro não ressurgir em navegações seguintes.
+    navigate('/entrar', { replace: true })
+  }, [location.search, location.hash, navigate])
+
   const handleGoogle = async () => {
     setServerError(null)
     try {
-      await loginWithGoogle() // redireciona para o Google; o retorno é tratado no boot do app
+      await loginWithGoogle() // redireciona para o Google; o retorno é tratado em /auth/callback
+      // No modo mock não há redirect externo: encaminha o cadastro pendente aqui.
+      if (useAuthStore.getState().status === 'incomplete') {
+        navigate('/completar-cadastro', { replace: true })
+      }
     } catch {
       setServerError('Não foi possível iniciar o login com Google.')
     }

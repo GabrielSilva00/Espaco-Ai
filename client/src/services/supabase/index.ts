@@ -313,9 +313,18 @@ export const supabaseApi: Api = {
     async loginWithGoogle() {
       const { error } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: `${window.location.origin}/entrar` },
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback`,
+          // Força a tela de escolha de conta: sem isto o Google reaproveita a
+          // sessão ativa e o usuário cai no cadastro sem ter escolhido nada.
+          queryParams: { prompt: 'select_account' },
+        },
       })
-      if (error) throw new Error('Não foi possível iniciar o login com Google.')
+      if (error) {
+        // A mensagem exibida é genérica; preserva a causa real para diagnóstico.
+        console.error('[auth] signInWithOAuth(google) falhou:', error.message)
+        throw new Error('Não foi possível iniciar o login com Google.')
+      }
     },
     async completeProfile(input: ProfileCompletionInput) {
       const { data: session } = await supabase.auth.getSession()
@@ -365,11 +374,17 @@ export const supabaseApi: Api = {
         // onAuthStateChange (risco de deadlock): despacha em uma microtarefa.
         setTimeout(async () => {
           if (!session) return callback({ user: null, hasSession: false })
-          const profile = await fetchProfile(session.user.id)
-          // Perfil "stub" criado pelo trigger (sem CPF) = onboarding pendente:
-          // sinaliza sessão sem usuário → o app leva a /completar-cadastro.
-          const complete = !!profile && profile.cpf.trim() !== ''
-          callback({ user: complete ? profile : null, hasSession: true })
+          try {
+            const profile = await fetchProfile(session.user.id)
+            // Perfil "stub" criado pelo trigger (sem CPF) = onboarding pendente:
+            // sinaliza sessão sem usuário → o app leva a /completar-cadastro.
+            const complete = !!profile && profile.cpf.trim() !== ''
+            callback({ user: complete ? profile : null, hasSession: true })
+          } catch (err) {
+            // Sem isto o callback nunca roda e o app trava em `status: 'loading'`.
+            console.error('[auth] falha ao carregar o perfil:', err)
+            callback({ user: null, hasSession: true })
+          }
         }, 0)
       }
       const { data } = supabase.auth.onAuthStateChange((_event, session) => emit(session))
