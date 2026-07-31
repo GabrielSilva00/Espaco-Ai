@@ -23,11 +23,15 @@ export function ProtectedRoute({
   return <Outlet />
 }
 
-/** Bloqueia rotas de visitante (login/cadastro) quando já autenticado. */
+/**
+ * Bloqueia rotas de visitante (login/cadastro) quando já autenticado. Uma sessão
+ * pendente (cadastro social não finalizado) NÃO é redirecionada: quem volta ao
+ * login ou ao cadastro precisa poder escolher outra conta. Quem acabou de voltar
+ * do provedor passa por /auth/callback, que leva a /completar-cadastro.
+ */
 export function GuestRoute() {
-  const { status, isAuthenticated, needsProfile } = useAuth()
+  const { status, isAuthenticated } = useAuth()
   if (status === 'loading') return <FullScreenLoader />
-  if (needsProfile) return <Navigate to="/completar-cadastro" replace />
   if (isAuthenticated) return <Navigate to="/" replace />
   return <Outlet />
 }

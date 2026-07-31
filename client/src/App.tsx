@@ -13,6 +13,7 @@ const SpaceDetail = lazy(() => import('@/pages/SpaceDetail'))
 const Login = lazy(() => import('@/pages/Login'))
 const Register = lazy(() => import('@/pages/Register'))
 const CompleteProfile = lazy(() => import('@/pages/CompleteProfile'))
+const AuthCallback = lazy(() => import('@/pages/AuthCallback'))
 const ForgotPassword = lazy(() => import('@/pages/ForgotPassword'))
 const Checkout = lazy(() => import('@/pages/Checkout'))
 const Confirmation = lazy(() => import('@/pages/Confirmation'))
@@ -63,6 +64,9 @@ export default function App() {
           <Route path="/cadastrar" element={<Register />} />
           <Route path="/esqueci-senha" element={<ForgotPassword />} />
         </Route>
+
+        {/* Retorno do login social: decide entre home, completar cadastro ou erro */}
+        <Route path="/auth/callback" element={<AuthCallback />} />
 
         {/* Completar cadastro após login social (sessão sem perfil) */}
         <Route element={<OnboardingRoute />}>
