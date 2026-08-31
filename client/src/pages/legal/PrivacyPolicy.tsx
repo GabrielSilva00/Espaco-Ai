@@ -15,7 +15,7 @@ export default function PrivacyPolicy() {
         Esta Política de Privacidade descreve como a <strong>GFespaço</strong> ("GFespaço", "nós")
         coleta, utiliza, compartilha e protege os dados pessoais de usuários da plataforma —
         anfitriões, clientes e visitantes ("você", "titular") —, em conformidade com a{' '}
-        <strong>Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais — LGPD)</strong>, o
+        <strong>Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais, LGPD)</strong>, o
         Marco Civil da Internet (Lei nº 12.965/2014) e o Código de Defesa do Consumidor.
       </p>
       <p>
@@ -66,14 +66,14 @@ export default function PrivacyPolicy() {
       <LegalSection n="4" title="Finalidades e bases legais">
         <p>Tratamos seus dados para as finalidades abaixo, com as respectivas bases legais da LGPD:</p>
         <ul>
-          <li><strong>Criar e autenticar sua conta</strong> — execução de contrato (art. 7º, V).</li>
-          <li><strong>Intermediar a locação de espaços</strong> (busca, reserva, geração de contrato) — execução de contrato (art. 7º, V).</li>
-          <li><strong>Processar pagamentos e repasses</strong> (split entre plataforma e anfitrião) — execução de contrato e cumprimento de obrigação legal/regulatória (art. 7º, V e II).</li>
-          <li><strong>Enviar comunicações transacionais</strong> (confirmações, contratos, avisos de reserva) — execução de contrato (art. 7º, V).</li>
-          <li><strong>Prevenir fraudes e garantir a segurança</strong> da plataforma e dos usuários — legítimo interesse (art. 7º, IX) e cumprimento de obrigação legal (art. 7º, II).</li>
-          <li><strong>Cumprir obrigações legais, contábeis e fiscais</strong> e atender autoridades — obrigação legal (art. 7º, II).</li>
-          <li><strong>Exercer direitos em processos</strong> judiciais, administrativos ou arbitrais — art. 7º, VI.</li>
-          <li><strong>Enviar comunicações de marketing</strong> (quando aplicável) — consentimento (art. 7º, I), revogável a qualquer momento.</li>
+          <li><strong>Criar e autenticar sua conta</strong>, execução de contrato (art. 7º, V).</li>
+          <li><strong>Intermediar a locação de espaços</strong> (busca, reserva, geração de contrato), execução de contrato (art. 7º, V).</li>
+          <li><strong>Processar pagamentos e repasses</strong> (split entre plataforma e anfitrião), execução de contrato e cumprimento de obrigação legal/regulatória (art. 7º, V e II).</li>
+          <li><strong>Enviar comunicações transacionais</strong> (confirmações, contratos, avisos de reserva), execução de contrato (art. 7º, V).</li>
+          <li><strong>Prevenir fraudes e garantir a segurança</strong> da plataforma e dos usuários, legítimo interesse (art. 7º, IX) e cumprimento de obrigação legal (art. 7º, II).</li>
+          <li><strong>Cumprir obrigações legais, contábeis e fiscais</strong> e atender autoridades, obrigação legal (art. 7º, II).</li>
+          <li><strong>Exercer direitos em processos</strong> judiciais, administrativos ou arbitrais, art. 7º, VI.</li>
+          <li><strong>Enviar comunicações de marketing</strong> (quando aplicável), consentimento (art. 7º, I), revogável a qualquer momento.</li>
         </ul>
       </LegalSection>
 

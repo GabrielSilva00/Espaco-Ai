@@ -92,7 +92,7 @@ export function BookingPayment({ bookingId, amount, publicKey, payerEmail, onApp
             </Button>
           </div>
           <Button fullWidth className="mt-2" onClick={onApproved}>
-            Já paguei — acompanhar reserva
+            Já paguei, acompanhar reserva
           </Button>
         </div>
       </Card>

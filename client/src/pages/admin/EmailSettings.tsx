@@ -76,14 +76,14 @@ export default function EmailSettings() {
       <h1 className="text-2xl">E-mail (SMTP)</h1>
       <p className="text-content-muted">
         Servidor de envio dos e-mails transacionais (confirmação de reserva). Configure o SMTP do
-        seu provedor — por exemplo, o <strong>Gmail</strong>. Quando desligado, o sistema usa o
+        seu provedor, por exemplo, o <strong>Gmail</strong>. Quando desligado, o sistema usa o
         Resend (configurado por variáveis de ambiente).
       </p>
 
       <div className="mt-4 rounded-card border border-line bg-surface-alt p-4 text-sm text-content-muted">
         <strong className="text-content">Gmail:</strong> host <code>smtp.gmail.com</code>, porta{' '}
         <code>587</code>, usuário = seu e-mail, e a senha é uma <strong>Senha de app</strong> do
-        Google (exige verificação em 2 etapas — Conta Google → Segurança → Senhas de app). O
+        Google (exige verificação em 2 etapas, Conta Google → Segurança → Senhas de app). O
         remetente deve ser o próprio Gmail. Limite ~500 e-mails/dia.
       </div>
 

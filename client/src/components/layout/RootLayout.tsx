@@ -7,6 +7,7 @@ import { BottomTabBar } from './BottomTabBar'
 /** Layout público padrão: navbar desktop + footer + bottom tab no mobile. */
 export function RootLayout({ hideFooter = false }: { hideFooter?: boolean }) {
   const { pathname } = useLocation()
+  const isHome = pathname === '/'
 
   // Volta ao topo a cada navegação
   useEffect(() => {
@@ -22,7 +23,7 @@ export function RootLayout({ hideFooter = false }: { hideFooter?: boolean }) {
         Pular para o conteúdo
       </a>
       <Navbar />
-      <main id="conteudo" className="flex flex-1 flex-col pb-16 md:pb-0">
+      <main id="conteudo" className={`flex flex-1 flex-col pb-16 md:pb-0 ${isHome ? '' : 'pt-16'}`}>
         <Outlet />
       </main>
       {!hideFooter && <Footer className="pb-20 md:pb-0" />}

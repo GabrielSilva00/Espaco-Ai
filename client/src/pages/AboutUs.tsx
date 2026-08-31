@@ -20,7 +20,7 @@ const pillars = [
   {
     icon: FileText,
     title: 'Contrato digital',
-    text: 'A cada reserva confirmada, um contrato de locação é gerado e assinado automaticamente — sem papelada.',
+    text: 'A cada reserva confirmada, um contrato de locação é gerado e assinado automaticamente, sem papelada.',
   },
   {
     icon: SearchIcon,
@@ -59,7 +59,7 @@ export default function AboutUs() {
             </h1>
             <p className="mt-4 text-base text-white/80 sm:text-lg">
               A GFespaço é um marketplace que conecta quem procura um espaço para eventos a quem tem
-              um espaço para alugar. Casamentos, festas, confraternizações, shows e produções — tudo
+              um espaço para alugar. Casamentos, festas, confraternizações, shows e produções, tudo
               em um só lugar, com pagamento garantido e contrato digital.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -87,7 +87,7 @@ export default function AboutUs() {
             <p className="mt-4 leading-relaxed text-content-muted">
               Alugar um espaço para um evento sempre envolveu telefonemas, incertezas com contratos e
               pagamentos sem garantia. Nós reunimos busca, reserva, contrato e pagamento em uma única
-              experiência online — transparente para o cliente e segura para o anfitrião.
+              experiência online, transparente para o cliente e segura para o anfitrião.
             </p>
             <p className="mt-4 leading-relaxed text-content-muted">
               Assim, o cliente reserva com confiança e o anfitrião transforma seu espaço em uma nova
@@ -110,7 +110,7 @@ export default function AboutUs() {
         </div>
       </section>
 
-      {/* Como funciona — cliente e anfitrião */}
+      {/* Como funciona, cliente e anfitrião */}
       <section className="bg-surface-alt py-14 sm:py-16">
         <div className="container-page grid gap-10 lg:grid-cols-2 lg:gap-16">
           <div>

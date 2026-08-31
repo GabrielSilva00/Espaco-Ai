@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarCheck, ChevronDown, FileText, PartyPopper, Search as SearchIcon, ShieldCheck, Store } from 'lucide-react'
-import { SearchBar } from '@/components/shared/SearchBar'
+import { ArrowRight, CalendarCheck, FileText, PartyPopper, Search as SearchIcon, ShieldCheck, Store } from 'lucide-react'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { SpaceCardSkeleton, Button } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
@@ -13,15 +12,11 @@ export default function Home() {
   const videoRef = useRef<HTMLVideoElement>(null)
   const [videoFailed, setVideoFailed] = useState(false)
 
-  // Autoplay é bloqueado por alguns navegadores (e pausado ao voltar de outra aba).
-  // Tentamos dar play() ativamente no carregamento e quando a aba volta a ficar visível.
   useEffect(() => {
     const el = videoRef.current
     if (!el) return
     const tryPlay = () => {
-      el.play().catch(() => {
-        /* silencioso: se o autoplay for bloqueado, o gradiente/fallback cobre a área */
-      })
+      el.play().catch(() => {})
     }
     tryPlay()
     const onVisible = () => document.visibilityState === 'visible' && tryPlay()
@@ -31,8 +26,8 @@ export default function Home() {
 
   return (
     <>
-      {/* HERO com vídeo em background */}
-      <section className="relative flex min-h-[88vh] items-center overflow-hidden bg-primary">
+      {/* HERO — logo centralizada + tagline animada */}
+      <section className="relative flex min-h-screen items-center justify-center overflow-hidden bg-primary">
         {!videoFailed && (
           <video
             ref={videoRef}
@@ -47,30 +42,39 @@ export default function Home() {
             aria-hidden
           />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/55 to-primary/45" />
-        {/* Logotipo — só mobile, topo centralizado, revelado da esquerda para a direita */}
-        <img
-          src="/logo.png"
-          alt="GFespaço"
-          className="absolute left-1/2 top-8 z-10 h-14 w-auto -translate-x-1/2 animate-logo-reveal md:hidden"
-        />
-        <div className="container-page relative z-10 py-20">
-          <div className="max-w-2xl">
-            <h1 className="font-display text-3xl font-semibold leading-[1.05] text-white sm:text-[3.5rem]">
-              O espaço ideal para o seu evento
-            </h1>
-            <p className="mt-3 max-w-lg text-base text-white sm:mt-4 sm:text-lg">
-              Encontre e reserve espaços para eventos, shows e produções em todo o Brasil.
-            </p>
-          </div>
-          <div className="mt-8 max-w-3xl">
-            <SearchBar variant="hero" />
-          </div>
+        <div className="absolute inset-0 bg-gradient-to-t from-primary/90 via-primary/50 to-primary/30" />
+
+        <div className="relative z-10 flex flex-col items-center text-center px-6">
+          {/* Logo grande centralizada */}
+          <img
+            src="/logo.png"
+            alt="GFespaço"
+            className="h-20 sm:h-28 lg:h-36 w-auto [filter:brightness(0)_invert(1)] animate-[fadeDown_1s_ease-out_both]"
+          />
+
+          {/* Tagline com animação */}
+          <h1
+            className="mt-8 font-display text-3xl sm:text-5xl lg:text-6xl font-semibold leading-tight text-white animate-[fadeUp_1s_ease-out_0.4s_both]"
+          >
+            O espaço ideal para o seu evento
+          </h1>
+
+          {/* CTA sutil */}
+          <Link
+            to="/buscar"
+            className="mt-10 inline-flex items-center gap-2 rounded-full border border-white/30 bg-white/10 px-8 py-3 text-white backdrop-blur-sm transition-all hover:bg-white/20 animate-[fadeUp_1s_ease-out_0.8s_both]"
+          >
+            <SearchIcon className="h-4 w-4" />
+            <span className="font-medium">Explorar espaços</span>
+          </Link>
         </div>
 
-        {/* Indicador de "há mais conteúdo abaixo" (mobile) */}
-        <div className="absolute inset-x-0 bottom-4 z-10 flex justify-center md:hidden">
-          <ChevronDown className="h-7 w-7 animate-bounce text-white/80" aria-hidden />
+        {/* Scroll indicator */}
+        <div className="absolute inset-x-0 bottom-8 z-10 flex justify-center animate-[fadeUp_1s_ease-out_1.2s_both]">
+          <div className="flex flex-col items-center gap-2">
+            <span className="text-xs text-white/50 tracking-widest uppercase">Scroll</span>
+            <div className="h-8 w-px bg-gradient-to-b from-white/40 to-transparent animate-pulse" />
+          </div>
         </div>
       </section>
 
@@ -84,7 +88,6 @@ export default function Home() {
               to={`/buscar?tipo=${type}`}
               className="group relative w-28 flex-shrink-0 overflow-hidden rounded-card md:w-auto"
             >
-              {/* foto */}
               <div className="aspect-[2/3] md:aspect-[3/4]">
                 <img
                   src={EVENT_TYPE_IMAGES[type]}
@@ -93,7 +96,6 @@ export default function Home() {
                   loading="lazy"
                 />
               </div>
-              {/* gradiente + label */}
               <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 via-black/25 to-transparent px-2 pb-2 pt-8 md:px-3 md:pb-3 md:pt-10">
                 <span className="block min-w-0 break-words text-xs font-semibold leading-tight text-white drop-shadow md:text-sm">
                   {EVENT_TYPE_LABELS[type]}
@@ -104,7 +106,7 @@ export default function Home() {
         </div>
       </section>
 
-      {/* DESTAQUES — layout magazine assimétrico */}
+      {/* DESTAQUES */}
       <section className="container-page pb-16">
         <div className="mb-6 flex items-end justify-between">
           <div>
@@ -146,7 +148,6 @@ export default function Home() {
           </p>
 
           <div className="relative mt-12 grid gap-6 md:grid-cols-3">
-            {/* Linha conectora entre os passos (desktop) */}
             <div className="absolute inset-x-[16.666%] top-14 hidden h-px bg-line md:block" aria-hidden />
             {[
               { icon: SearchIcon, title: 'Busque o espaço ideal', text: 'Filtre por tipo de evento, data, número de convidados e infraestrutura.' },
@@ -175,7 +176,7 @@ export default function Home() {
       <section className="container-page py-16">
         <div className="overflow-hidden rounded-modal bg-primary px-8 py-12 text-white md:px-14 md:py-16">
           <div className="max-w-xl">
-            <h2 className="text-2xl text-white sm:text-3xl">Tem um espaço? Transforme-o em renda.</h2>
+            <h2 className="text-2xl text-white sm:text-3xl">Seu espaço pode gerar renda todos os dias.</h2>
             <p className="mt-3 text-white/80">
               Anuncie gratuitamente, defina sua disponibilidade e receba reservas com contrato e
               pagamento garantidos pela plataforma.
@@ -189,22 +190,21 @@ export default function Home() {
         </div>
       </section>
 
-      {/* SOBRE — o que é a plataforma (texto + destaques) */}
+      {/* SOBRE */}
       <section className="border-t border-line bg-surface-alt py-16 sm:py-20">
         <div className="container-page">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-            {/* Coluna de texto */}
             <div>
               <p className="micro-label">Sobre a plataforma</p>
               <h2 className="mt-1 text-2xl sm:text-3xl">O que é a GFespaço?</h2>
               <p className="mt-4 text-base leading-relaxed text-content sm:text-lg">
                 A <strong>GFespaço</strong> é um marketplace que conecta quem procura um espaço
                 para eventos a quem tem um espaço para alugar. Casamentos, festas,
-                confraternizações, shows e produções — tudo em um só lugar. Busque, compare e
+                confraternizações, shows e produções, tudo em um só lugar. Busque, compare e
                 reserve online, com contrato digital e pagamento garantido pela plataforma.
               </p>
               <p className="mt-4 text-base leading-relaxed text-content-muted sm:text-lg">
-                Tem um espaço? Anuncie gratuitamente e transforme-o em uma nova fonte de renda — a
+                Tem um espaço? Anuncie gratuitamente e transforme-o em uma nova fonte de renda, a
                 burocracia de contrato e cobrança fica por nossa conta.
               </p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -221,7 +221,6 @@ export default function Home() {
               </div>
             </div>
 
-            {/* Cartão de destaques */}
             <ul className="grid gap-5 rounded-card border border-line bg-white p-6 sm:p-8">
               {[
                 { icon: ShieldCheck, title: 'Pagamento garantido', text: 'Seu pagamento fica protegido pela plataforma até a reserva ser confirmada.' },
