@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Info, Percent, Save } from 'lucide-react'
-import { Button, Input, Skeleton } from '@/components/ui'
+import { Button, Input, Skeleton, ErrorState, toast } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { setPlatformFeeRate } from '@/utils/platformFee'
 
 export default function PlatformFee() {
-  const { data, loading } = useAsync(() => api.settings.getPlatformSettings(), [])
+  const { data, loading, error: loadError, reload } = useAsync(() => api.settings.getPlatformSettings(), [])
   // Guardamos o valor em porcentagem (ex.: "5") para edição amigável.
   const [percent, setPercent] = useState('')
-  const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -30,8 +29,9 @@ export default function PlatformFee() {
       const rate = value / 100
       const result = await api.settings.savePlatformSettings({ serviceFeeRate: rate })
       setPlatformFeeRate(result.serviceFeeRate) // passa a valer imediatamente nos cálculos
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      toast.success('Taxa atualizada')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
     } finally {
       setSaving(false)
     }
@@ -39,14 +39,16 @@ export default function PlatformFee() {
 
   if (loading) return <Skeleton className="h-72" />
 
+  if (loadError) return <ErrorState onRetry={reload} />
+
   return (
     <div className="max-w-xl">
-      <h1 className="text-2xl">Taxa de serviço</h1>
-      <p className="text-content-muted">
+      <h1 className="text-2xl font-semibold sm:text-3xl">Taxa de serviço</h1>
+      <p className="mt-2 text-content-muted">
         Comissão da plataforma cobrada sobre o subtotal de cada reserva. Vale para todo o site.
       </p>
 
-      <form onSubmit={save} className="mt-6 space-y-4 rounded-card border border-line bg-white p-5">
+      <form onSubmit={save} className="mt-8 space-y-5 rounded-card border border-line bg-white p-5 sm:p-6">
         <div className="flex gap-2 rounded-input bg-surface-alt px-3 py-2.5 text-sm text-content-muted">
           <Info className="mt-0.5 h-4 w-4 flex-shrink-0 text-accent" />
           <p>
@@ -74,7 +76,6 @@ export default function PlatformFee() {
           <Button type="submit" loading={saving}>
             <Save className="h-4 w-4" /> Salvar taxa
           </Button>
-          {saved && <span className="text-sm text-success">Taxa atualizada!</span>}
         </div>
       </form>
     </div>

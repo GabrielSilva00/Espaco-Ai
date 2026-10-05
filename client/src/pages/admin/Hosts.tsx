@@ -1,21 +1,23 @@
 import { CheckCircle2, XCircle } from 'lucide-react'
-import { Badge, Skeleton } from '@/components/ui'
+import { Badge, Skeleton, ErrorState } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { formatShortDate } from '@/utils/format'
 
 export default function AdminHosts() {
-  const { data, loading } = useAsync(() => api.admin.hosts(), [])
+  const { data, loading, error: loadError, reload } = useAsync(() => api.admin.hosts(), [])
 
   if (loading) return <Skeleton className="h-96" />
+
+  if (loadError) return <ErrorState onRetry={reload} />
 
   const hosts = data ?? []
   const connectedCount = hosts.filter((h) => h.mpConnected).length
 
   return (
     <div>
-      <h1 className="text-2xl">Anfitriões</h1>
-      <p className="text-content-muted">
+      <h1 className="text-2xl font-semibold sm:text-3xl">Anfitriões</h1>
+      <p className="mt-2 text-content-muted">
         Todos os anfitriões e o status da conexão com o Mercado Pago (necessária para receberem
         pagamentos pela plataforma).
       </p>

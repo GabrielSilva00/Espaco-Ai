@@ -1,15 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Save } from 'lucide-react'
 import type { SiteContact } from '@/types'
-import { Button, Input, Skeleton } from '@/components/ui'
+import { Button, Input, Skeleton, ErrorState, toast } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { maskPhone } from '@/utils/format'
 
 export default function ContactSettings() {
-  const { data, loading } = useAsync(() => api.settings.getSiteContact(), [])
+  const { data, loading, error: loadError, reload } = useAsync(() => api.settings.getSiteContact(), [])
   const [form, setForm] = useState<SiteContact>({ email: '', phone: '', whatsapp: '' })
-  const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
 
   useEffect(() => {
@@ -21,8 +20,9 @@ export default function ContactSettings() {
     setSaving(true)
     try {
       await api.settings.saveSiteContact(form)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      toast.success('Contato atualizado')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
     } finally {
       setSaving(false)
     }
@@ -30,16 +30,18 @@ export default function ContactSettings() {
 
   if (loading) return <Skeleton className="h-80" />
 
+  if (loadError) return <ErrorState onRetry={reload} />
+
   return (
     <div className="max-w-xl">
-      <h1 className="text-2xl">Contato do site</h1>
-      <p className="text-content-muted">
+      <h1 className="text-2xl font-semibold sm:text-3xl">Contato do site</h1>
+      <p className="mt-2 text-content-muted">
         Estes dados aparecem no rodapé do site, nos canais de atendimento e nas páginas de{' '}
         <strong>Política de Privacidade</strong> e <strong>Termos de Serviço</strong> (o e-mail é
         usado também como contato do Encarregado de Dados/DPO).
       </p>
 
-      <form onSubmit={save} className="mt-6 space-y-4 rounded-card border border-line bg-white p-5">
+      <form onSubmit={save} className="mt-8 space-y-5 rounded-card border border-line bg-white p-5 sm:p-6">
         <Input
           label="E-mail de contato"
           type="email"
@@ -62,7 +64,6 @@ export default function ContactSettings() {
           <Button type="submit" loading={saving}>
             <Save className="h-4 w-4" /> Salvar contato
           </Button>
-          {saved && <span className="text-sm text-success">Contato atualizado!</span>}
         </div>
       </form>
     </div>

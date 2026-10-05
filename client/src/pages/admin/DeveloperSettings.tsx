@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react'
 import { Code2, Save } from 'lucide-react'
 import type { FeatureFlags } from '@/types'
-import { Button, Checkbox, Input, Skeleton } from '@/components/ui'
+import { Button, Checkbox, Input, Skeleton, ErrorState, toast } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 
 export default function DeveloperSettings() {
-  const { data, loading } = useAsync(() => api.settings.getFeatureFlags(), [])
+  const { data, loading, error: loadError, reload } = useAsync(() => api.settings.getFeatureFlags(), [])
   const [form, setForm] = useState<FeatureFlags>({
     googleLoginEnabled: true,
     appleLoginEnabled: false,
     developedBy: '',
   })
-  const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -26,8 +25,7 @@ export default function DeveloperSettings() {
     setSaving(true)
     try {
       await api.settings.saveFeatureFlags(form)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      toast.success('Configurações salvas')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar as configurações.')
     } finally {
@@ -37,12 +35,14 @@ export default function DeveloperSettings() {
 
   if (loading) return <Skeleton className="h-80" />
 
+  if (loadError) return <ErrorState onRetry={reload} />
+
   return (
     <div className="max-w-xl">
-      <h1 className="flex items-center gap-2 text-2xl">
+      <h1 className="flex items-center gap-2 text-2xl font-semibold sm:text-3xl">
         <Code2 className="h-6 w-6 text-accent" /> Desenvolvedor
       </h1>
-      <p className="text-content-muted">
+      <p className="mt-2 text-content-muted">
         Configurações avançadas de acesso master. Controle o que fica visível no site sem precisar
         alterar o código.
       </p>
@@ -97,7 +97,6 @@ export default function DeveloperSettings() {
           <Button type="submit" loading={saving}>
             <Save className="h-4 w-4" /> Salvar configurações
           </Button>
-          {saved && <span className="text-sm text-success">Configurações salvas!</span>}
           {error && <span className="text-sm text-error">{error}</span>}
         </div>
       </form>

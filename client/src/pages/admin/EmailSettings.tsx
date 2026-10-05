@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Save, Send } from 'lucide-react'
 import type { EmailSettingsInput } from '@/services'
-import { Button, Checkbox, Input, Skeleton } from '@/components/ui'
+import { Button, Checkbox, Input, Skeleton, ErrorState, toast } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 
@@ -18,10 +18,9 @@ const EMPTY: FormState = {
 }
 
 export default function EmailSettings() {
-  const { data, loading } = useAsync(() => api.settings.getEmailSettings(), [])
+  const { data, loading, error: loadError, reload } = useAsync(() => api.settings.getEmailSettings(), [])
   const [form, setForm] = useState<FormState>(EMPTY)
   const [hasPassword, setHasPassword] = useState(false)
-  const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [testing, setTesting] = useState(false)
   const [testMsg, setTestMsg] = useState<{ ok: boolean; text: string } | null>(null)
@@ -49,8 +48,9 @@ export default function EmailSettings() {
       const result = await api.settings.saveEmailSettings(form)
       setHasPassword(result.hasPassword)
       setForm((f) => ({ ...f, password: '' })) // limpa o campo (a senha fica só no servidor)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      toast.success('Configuração salva')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
     } finally {
       setSaving(false)
     }
@@ -71,10 +71,12 @@ export default function EmailSettings() {
 
   if (loading) return <Skeleton className="h-96" />
 
+  if (loadError) return <ErrorState onRetry={reload} />
+
   return (
     <div className="max-w-xl">
-      <h1 className="text-2xl">E-mail (SMTP)</h1>
-      <p className="text-content-muted">
+      <h1 className="text-2xl font-semibold sm:text-3xl">E-mail (SMTP)</h1>
+      <p className="mt-2 text-content-muted">
         Servidor de envio dos e-mails transacionais (confirmação de reserva). Configure o SMTP do
         seu provedor, por exemplo, o <strong>Gmail</strong>. Quando desligado, o sistema usa o
         Resend (configurado por variáveis de ambiente).
@@ -87,7 +89,7 @@ export default function EmailSettings() {
         remetente deve ser o próprio Gmail. Limite ~500 e-mails/dia.
       </div>
 
-      <form onSubmit={save} className="mt-6 space-y-4 rounded-card border border-line bg-white p-5">
+      <form onSubmit={save} className="mt-8 space-y-5 rounded-card border border-line bg-white p-5 sm:p-6">
         <Checkbox
           label="Ativar envio por SMTP"
           checked={form.enabled}
@@ -146,7 +148,6 @@ export default function EmailSettings() {
           <Button type="button" variant="secondary" onClick={sendTest} loading={testing}>
             <Send className="h-4 w-4" /> Enviar teste
           </Button>
-          {saved && <span className="text-sm text-success">Configuração salva!</span>}
         </div>
 
         {testMsg && (
