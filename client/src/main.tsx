@@ -5,6 +5,9 @@ import { MotionConfig } from 'framer-motion'
 import { Toaster } from '@/components/ui/toast'
 import './index.css'
 import App from './App.tsx'
+import { setupInstallApp } from '@/stores/installStore'
+
+setupInstallApp()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

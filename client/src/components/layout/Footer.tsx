@@ -1,10 +1,12 @@
 import { Link } from 'react-router-dom'
+import { Smartphone } from 'lucide-react'
 import { Logo } from './Logo'
 import type { SocialNetwork } from '@/types'
 import { socialIcons } from '@/components/shared/BrandIcons'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { SOCIAL_NETWORKS } from '@/utils/social'
+import { useInstallStore } from '@/stores/installStore'
 
 const columns = [
   {
@@ -38,6 +40,7 @@ export function Footer({ className }: { className?: string }) {
   const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])
   const { data: social } = useAsync(() => api.settings.getSocialLinks(), [])
   const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
+  const { installed, install } = useInstallStore()
   const activeSocial = SOCIAL_NETWORKS.filter((n) => social?.[n.key]?.enabled && social[n.key].url)
 
   return (
@@ -49,6 +52,15 @@ export function Footer({ className }: { className?: string }) {
             <p className="mt-3 max-w-xs text-sm text-surface/60">
               O cenário ideal para o seu momento.
             </p>
+            {!installed && (
+              <button
+                type="button"
+                onClick={() => void install()}
+                className="pressable mt-5 inline-flex h-10 items-center gap-2 rounded-full border border-white/25 px-4 text-sm font-semibold text-white transition-colors duration-fast hover:bg-white/10"
+              >
+                <Smartphone className="h-4 w-4" aria-hidden /> Baixar o app
+              </button>
+            )}
           </div>
           {columns.map((col) => (
             <div key={col.title}>

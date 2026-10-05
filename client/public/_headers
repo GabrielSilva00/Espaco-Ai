@@ -7,6 +7,12 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=(self)
 
+# Service worker e manifest do app: sempre conferir a versão nova
+/sw.js
+  Cache-Control: no-cache
+/site.webmanifest
+  Cache-Control: no-cache
+
 # Arquivos com hash no nome (gerados pelo Vite): cache de 1 ano
 /assets/*
   Cache-Control: public, max-age=31536000, immutable

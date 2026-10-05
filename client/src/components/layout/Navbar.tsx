@@ -5,6 +5,7 @@ import {
   Heart,
   LayoutDashboard,
   LogOut,
+  Smartphone,
   MessageCircle,
   ShieldCheck,
   User as UserIcon,
@@ -13,6 +14,7 @@ import { Logo } from './Logo'
 import { Avatar, LinkButton, Menu, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useUnreadMessages } from '@/hooks/useUnreadMessages'
+import { useInstallStore } from '@/stores/installStore'
 import { cn } from '@/utils/cn'
 
 /**
@@ -24,6 +26,7 @@ export function Navbar() {
   const navigate = useNavigate()
   const unread = useUnreadMessages()
   const { pathname } = useLocation()
+  const { installed, install } = useInstallStore()
 
   // Na Home a barra fica transparente sobre o vídeo e ganha fundo ao rolar
   const [scrolled, setScrolled] = useState(false)
@@ -143,6 +146,11 @@ export function Navbar() {
                   </MenuItem>
                 )}
                 <MenuSeparator />
+                {!installed && (
+                  <MenuItem icon={Smartphone} onSelect={() => void install()}>
+                    Baixar o app
+                  </MenuItem>
+                )}
                 <MenuItem
                   icon={LogOut}
                   onSelect={async () => {

@@ -89,6 +89,10 @@ completa, que é o principal portão de qualidade aqui.
 - **Ajuda (i)**: textos em `src/content/pageHelp.ts` (por rota), prints em `public/help/<id>-<n>.webp`.
   Mudou uma tela? Rode o site em mock na porta 5174 e `node scripts/capture-help.mjs` +
   `python scripts/help-to-webp.py` (pasta `client/`; `ONLY=id1,id2` recaptura só algumas).
+- **App instalável (PWA)**: `public/site.webmanifest` + `public/sw.js` (rede primeiro; só cacheia a
+  página inicial e `/assets/*` — troque `VERSION` ao mudar a lógica). Estado/registro em
+  `stores/installStore.ts` (`setupInstallApp()` no `main.tsx`; SW só em produção). Botão "Baixar o app"
+  no Footer e no menu da conta; sem diálogo nativo (iPhone/Firefox) abre `InstallAppDialog`.
 - **Deploy**: Cloudflare Workers Static Assets (`client/wrangler.jsonc` + `public/_headers`);
   passo a passo em `docs/DEPLOY-CLOUDFLARE.md`. Variáveis `VITE_*` são de BUILD.
 - **Imagens**: use `<Img>` (`components/ui/Img.tsx`), que tem fallback para picsum quando a

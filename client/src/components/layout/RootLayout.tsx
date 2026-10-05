@@ -4,6 +4,7 @@ import { Navbar } from './Navbar'
 import { Footer } from './Footer'
 import { BottomTabBar } from './BottomTabBar'
 import { PageHelp } from '@/components/shared/PageHelp'
+import { InstallAppDialog } from '@/components/shared/InstallAppDialog'
 
 /** Layout público padrão: barra superior fixa + footer + tab bar no mobile. */
 export function RootLayout({ hideFooter = false }: { hideFooter?: boolean }) {
@@ -31,6 +32,7 @@ export function RootLayout({ hideFooter = false }: { hideFooter?: boolean }) {
       {!hideFooter && <Footer className="pb-tabbar md:pb-0" />}
       <BottomTabBar />
       <PageHelp hasTabBar />
+      <InstallAppDialog />
     </div>
   )
 }
