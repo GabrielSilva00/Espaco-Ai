@@ -11,21 +11,23 @@ interface LogoProps {
   tagline?: boolean
   /** Só o símbolo (ex.: sidebar recolhida). */
   markOnly?: boolean
+  /** Em vez de levar à Home, a logo vira um botão (ex.: abrir/fechar o menu do painel). */
+  onClick?: () => void
+  /** Rótulo acessível do botão (quando `onClick`). */
+  buttonLabel?: string
+  /** Estado aria-expanded do botão (quando `onClick` controla um menu). */
+  expanded?: boolean
   className?: string
 }
 
 /** Logotipo da marca: símbolo (arco + luz) + "GFespaço" em Bricolage Grotesque. */
-export function Logo({ light, variant, tagline, markOnly, className }: LogoProps) {
+export function Logo({ light, variant, tagline, markOnly, onClick, buttonLabel, expanded, className }: LogoProps) {
   const isLight = light || variant === 'light'
-  return (
-    <Link
-      to="/"
-      className={cn('inline-flex items-center gap-2 rounded-input', className)}
-      aria-label="GFespaço, página inicial"
-    >
+  const content = (
+    <>
       <BrandMark tone={isLight ? 'light' : 'default'} className={markOnly ? 'h-9 w-9' : 'h-8 w-8'} />
       {!markOnly && (
-        <span className="flex flex-col leading-none">
+        <span className="flex flex-col text-left leading-none">
           <span
             className={cn(
               'font-display text-[1.4rem] font-extrabold tracking-[-0.03em]',
@@ -46,6 +48,27 @@ export function Logo({ light, variant, tagline, markOnly, className }: LogoProps
           )}
         </span>
       )}
+    </>
+  )
+  const base = cn('inline-flex items-center gap-2 rounded-input', className)
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        aria-label={buttonLabel}
+        aria-expanded={expanded}
+        title={buttonLabel}
+        className={cn(base, 'pressable -m-1.5 p-1.5 transition-colors duration-fast hover:bg-surface-alt')}
+      >
+        {content}
+      </button>
+    )
+  }
+  return (
+    <Link to="/" className={base} aria-label="GFespaço, página inicial">
+      {content}
     </Link>
   )
 }

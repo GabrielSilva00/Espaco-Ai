@@ -44,17 +44,18 @@ export default function Home() {
           <BackgroundVideo />
           {/* Véu para legibilidade: mais escuro embaixo, onde ficam o texto e a busca */}
           <div className="absolute inset-0 bg-primary/45" />
+          {/* Topo mais escuro para o menu transparente ficar legível */}
+          <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-primary/70 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-primary/90 to-transparent" />
         </div>
 
-        <div className="container-page flex min-h-[calc(88svh-4rem)] flex-col items-center justify-center gap-8 py-14 text-center sm:py-20">
+        <div className="container-page flex min-h-[92svh] flex-col items-center justify-center gap-8 pb-14 pt-28 text-center sm:pb-20">
+          {/* Título da página para leitores de tela/SEO; visualmente a marca é o destaque */}
+          <h1 className="sr-only">GFespaço: espaços para eventos</h1>
           <AnimatedLogo />
-          <div className="flex max-w-2xl flex-col items-center gap-3">
-            <h1 className="text-3xl font-bold text-white sm:text-4xl">O lugar certo para a sua festa, reunião ou ensaio.</h1>
-            <p className="text-md text-white/85">
-              Compare espaços, veja o preço total antes de reservar e assine o contrato online.
-            </p>
-          </div>
+          <p className="max-w-xl text-md text-white/90">
+            Compare espaços, veja o preço total antes de reservar e assine o contrato online.
+          </p>
           <SearchBar className="w-full max-w-3xl text-left shadow-modal" />
         </div>
       </section>

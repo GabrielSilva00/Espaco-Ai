@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
+import { ArrowLeft, LogOut, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Logo } from './Logo'
 import { Avatar } from '@/components/ui'
@@ -65,23 +65,17 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
   /** Conteúdo da sidebar; `mini` = recolhida (só ícones, rótulo vira tooltip). */
   const renderSidebar = (mini: boolean, withToggle: boolean) => (
     <div className="flex h-full flex-col">
-      <div className={cn('flex items-center pb-4 pt-5', mini ? 'flex-col gap-3 px-2' : 'justify-between px-5')}>
-        {mini ? (
-          <Logo markOnly />
+      <div className={cn('flex items-center pb-4 pt-5', mini ? 'justify-center px-2' : 'px-5')}>
+        {/* No desktop, clicar na logo recolhe/expande o menu (não há botão separado) */}
+        {withToggle ? (
+          <Logo
+            markOnly={mini}
+            onClick={toggleCollapsed}
+            buttonLabel={mini ? 'Expandir menu' : 'Recolher menu'}
+            expanded={!mini}
+          />
         ) : (
           <Logo />
-        )}
-        {withToggle && (
-          <button
-            type="button"
-            onClick={toggleCollapsed}
-            aria-label={mini ? 'Expandir menu' : 'Recolher menu'}
-            aria-expanded={!mini}
-            title={mini ? 'Expandir menu' : 'Recolher menu'}
-            className="flex h-9 w-9 items-center justify-center rounded-full text-content-muted transition-colors duration-fast hover:bg-surface-alt hover:text-content"
-          >
-            {mini ? <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden /> : <PanelLeftClose className="h-[18px] w-[18px]" aria-hidden />}
-          </button>
         )}
       </div>
       <div className={cn('flex items-center gap-3 rounded-card bg-surface-alt', mini ? 'mx-2 justify-center p-2' : 'mx-3 p-3')}>
@@ -199,16 +193,8 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
       <div className="flex min-w-0 flex-1 flex-col">
         {/* Topbar mobile */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-white/95 px-3 backdrop-blur lg:hidden">
-          <button
-            type="button"
-            onClick={() => setDrawerOpen(true)}
-            aria-label="Abrir menu"
-            aria-expanded={drawerOpen}
-            className="flex h-11 w-11 items-center justify-center rounded-full hover:bg-surface-alt"
-          >
-            <MenuIcon className="h-6 w-6" aria-hidden />
-          </button>
-          <Logo />
+          {/* No celular, tocar na logo abre o menu */}
+          <Logo onClick={() => setDrawerOpen(true)} buttonLabel="Abrir menu" expanded={drawerOpen} className="ml-2" />
           <Avatar name={user?.name ?? ''} src={user?.avatar} size="sm" className="mr-2" />
         </header>
 

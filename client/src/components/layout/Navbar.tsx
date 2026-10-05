@@ -1,4 +1,5 @@
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   CalendarDays,
   Heart,
@@ -22,6 +23,17 @@ export function Navbar() {
   const { isAuthenticated, isHost, isAdmin, user, logout } = useAuth()
   const navigate = useNavigate()
   const unread = useUnreadMessages()
+  const { pathname } = useLocation()
+
+  // Na Home a barra fica transparente sobre o vídeo e ganha fundo ao rolar
+  const [scrolled, setScrolled] = useState(false)
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24)
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
+  const overHero = pathname === '/' && !scrolled
 
   const links = [
     { to: '/buscar', label: 'Buscar espaços' },
@@ -31,10 +43,17 @@ export function Navbar() {
   ]
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+    <header
+      className={cn(
+        'fixed inset-x-0 top-0 z-40 border-b transition-[background-color,border-color] duration-base ease-soft',
+        overHero
+          ? 'border-transparent bg-transparent'
+          : 'border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85',
+      )}
+    >
       <div className="container-page flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-8">
-          <Logo />
+          <Logo light={overHero} />
           <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
               <NavLink
@@ -43,7 +62,11 @@ export function Navbar() {
                 className={({ isActive }) =>
                   cn(
                     'rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-fast',
-                    isActive ? 'bg-surface-alt text-content' : 'text-content-muted hover:bg-surface-alt hover:text-content',
+                    overHero
+                      ? 'text-white/90 hover:bg-white/10 hover:text-white'
+                      : isActive
+                        ? 'bg-surface-alt text-content'
+                        : 'text-content-muted hover:bg-surface-alt hover:text-content',
                   )
                 }
               >
@@ -59,7 +82,10 @@ export function Navbar() {
               <Link
                 to="/mensagens"
                 aria-label={unread > 0 ? `Mensagens (${unread} não lidas)` : 'Mensagens'}
-                className="relative hidden h-10 w-10 items-center justify-center rounded-full text-content-muted transition-colors duration-fast hover:bg-surface-alt hover:text-content md:flex"
+                className={cn(
+                  'relative hidden h-10 w-10 items-center justify-center rounded-full transition-colors duration-fast md:flex',
+                  overHero ? 'text-white hover:bg-white/10' : 'text-content-muted hover:bg-surface-alt hover:text-content',
+                )}
               >
                 <MessageCircle className="h-5 w-5" aria-hidden />
                 {unread > 0 && (
@@ -73,7 +99,12 @@ export function Navbar() {
                   <button
                     type="button"
                     aria-label="Menu da conta"
-                    className="flex items-center gap-2 rounded-full border border-line bg-white p-1 transition-colors duration-fast hover:border-content-muted md:pl-3"
+                    className={cn(
+                      'flex items-center gap-2 rounded-full border p-1 transition-colors duration-fast md:pl-3',
+                      overHero
+                        ? 'border-white/40 bg-white/10 text-white hover:bg-white/20'
+                        : 'border-line bg-white hover:border-content-muted',
+                    )}
                   >
                     <span className="hidden text-sm font-semibold md:inline">{user?.name.split(' ')[0]}</span>
                     <Avatar name={user?.name ?? ''} src={user?.avatar} size="sm" />
@@ -118,10 +149,15 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <LinkButton to="/entrar" variant="ghost" size="sm">
+              <LinkButton to="/entrar" variant="ghost" size="sm" className={overHero ? 'text-white hover:bg-white/10' : undefined}>
                 Entrar
               </LinkButton>
-              <LinkButton to="/cadastrar" size="sm" className="hidden sm:inline-flex">
+              <LinkButton
+                to="/cadastrar"
+                size="sm"
+                variant={overHero ? 'soft' : 'primary'}
+                className={cn('hidden sm:inline-flex', overHero && 'bg-white text-content hover:bg-surface-alt')}
+              >
                 Criar conta
               </LinkButton>
             </>

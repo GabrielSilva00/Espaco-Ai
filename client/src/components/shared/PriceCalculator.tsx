@@ -201,9 +201,9 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
   )
 
   return (
-    // No desktop o card é fixo (sticky) e cabe na tela: o conteúdo rola por dentro
-    // e o rodapé com o total e o botão "Reservar" fica sempre visível.
-    <div className="flex flex-col rounded-card border border-line bg-white lg:max-h-[calc(100vh-7.5rem)]">
+    // Card inteiro, sem rolagem interna. No desktop a página do espaço o deixa fixo
+    // (sticky) de forma que ele sempre possa ser visto por completo.
+    <div className="flex flex-col rounded-card border border-line bg-white">
       <div className="border-b border-line px-5 py-4">
         <p className="font-display text-2xl font-semibold">
           {breakdown ? formatBRL(breakdown.total) : formatBRL(periods[0]?.price ?? 0)}
@@ -213,7 +213,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
         </p>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-4">
+      <div className="px-5 py-4">
       <div className="space-y-4">
         <Select
           label="Tipo de evento"

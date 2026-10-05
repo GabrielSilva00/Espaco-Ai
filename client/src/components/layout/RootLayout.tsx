@@ -7,6 +7,8 @@ import { BottomTabBar } from './BottomTabBar'
 /** Layout público padrão: barra superior fixa + footer + tab bar no mobile. */
 export function RootLayout({ hideFooter = false }: { hideFooter?: boolean }) {
   const { pathname } = useLocation()
+  // Na Home o hero (vídeo) começa atrás da barra transparente
+  const isHome = pathname === '/'
 
   // Volta ao topo a cada navegação
   useEffect(() => {
@@ -22,7 +24,7 @@ export function RootLayout({ hideFooter = false }: { hideFooter?: boolean }) {
         Pular para o conteúdo
       </a>
       <Navbar />
-      <main id="conteudo" tabIndex={-1} className={`flex flex-1 flex-col pt-16 outline-none ${hideFooter ? 'pb-tabbar md:pb-0' : ''}`}>
+      <main id="conteudo" tabIndex={-1} className={`flex flex-1 flex-col outline-none ${isHome ? '' : 'pt-16'} ${hideFooter ? 'pb-tabbar md:pb-0' : ''}`}>
         <Outlet />
       </main>
       {!hideFooter && <Footer className="pb-tabbar md:pb-0" />}

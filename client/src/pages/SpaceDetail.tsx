@@ -11,6 +11,7 @@ import { ReviewCard } from '@/components/cards/ReviewCard'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { Avatar, Badge, Button, ErrorState, LinkButton, Skeleton } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
+import { useStickyTop } from '@/hooks/useStickyTop'
 import { useAuth } from '@/hooks/useAuth'
 import { api } from '@/services'
 import {
@@ -63,6 +64,8 @@ export default function SpaceDetail() {
   // Barra fixa mobile serve só de gatilho: some quando a calculadora entra em
   // viewport, evitando dois CTAs "Reservar" simultâneos (e sobreposição do form).
   const calcRef = useRef<HTMLElement>(null)
+  // Card de reserva fixo, mas sempre visível por inteiro (mesmo se for mais alto que a tela)
+  const sticky = useStickyTop(96)
   const [calcVisible, setCalcVisible] = useState(false)
   useEffect(() => {
     const el = calcRef.current
@@ -343,7 +346,7 @@ export default function SpaceDetail() {
 
         {/* Calculadora — sticky no desktop */}
         <aside ref={calcRef} id="reservar" className="lg:w-[360px] lg:flex-shrink-0">
-          <div className="lg:sticky lg:top-24">
+          <div ref={sticky.ref} className="lg:sticky" style={{ top: sticky.top }}>
             <PriceCalculator
               space={space}
               date={selectedDate}
