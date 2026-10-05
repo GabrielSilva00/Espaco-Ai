@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Copy, CreditCard, ExternalLink, Link2 } from 'lucide-react'
 import type { Booking } from '@/types'
-import { Badge, Button, Input, Modal, Skeleton } from '@/components/ui'
+import { Badge, Button, ConfirmDialog, Input, Modal, Skeleton, toast, ErrorState } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -22,7 +22,7 @@ export default function PaymentLinks() {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, reload, error: loadError } = useAsync(async () => {
     const [bookings, spaces] = await Promise.all([
       api.bookings.manualForHost(hostId),
       api.spaces.byHost(hostId),
@@ -48,13 +48,15 @@ export default function PaymentLinks() {
     }
   }
 
-  const cancel = async (b: Booking) => {
-    if (!window.confirm('Cancelar o link de pagamento? O contrato digital e o valor "a receber" no Financeiro também serão cancelados.')) return
+  const [cancelTarget, setCancelTarget] = useState<Booking | null>(null)
+  const cancel = (b: Booking) => setCancelTarget(b)
+  const doCancel = async (b: Booking) => {
     setBusyId(b.id)
     setActionError(null)
     try {
       await api.bookings.cancelPaymentLink(b.id)
       await reload()
+      toast.success('Link de pagamento cancelado')
     } catch (e) {
       setActionError(e instanceof Error ? e.message : 'Não foi possível cancelar o link.')
     } finally {
@@ -66,6 +68,7 @@ export default function PaymentLinks() {
     try {
       await navigator.clipboard.writeText(url)
       setCopied(true)
+      toast.success('Link copiado')
       setTimeout(() => setCopied(false), 2000)
     } catch {
       /* clipboard indisponível — o usuário pode copiar manualmente do campo */
@@ -75,7 +78,7 @@ export default function PaymentLinks() {
   return (
     <div>
       <div>
-        <h1 className="text-2xl">Link de pagamento</h1>
+        <h1 className="text-2xl font-semibold sm:text-3xl">Link de pagamento</h1>
         <p className="text-content-muted">
           Gere um link de cobrança para os aluguéis registrados manualmente. Ao gerar o link, o
           site também gera o <strong>Contrato Digital</strong> e lança o valor como{' '}
@@ -90,7 +93,9 @@ export default function PaymentLinks() {
       )}
 
       <div className="mt-6">
-        {loading ? (
+        {loadError ? (
+          <ErrorState onRetry={reload} />
+        ) : loading ? (
           <Skeleton className="h-64" />
         ) : !data?.bookings.length ? (
           <div className="rounded-card border border-line bg-white p-8 text-center">
@@ -182,6 +187,16 @@ export default function PaymentLinks() {
           </div>
         )}
       </Modal>
+      <ConfirmDialog
+        open={!!cancelTarget}
+        onClose={() => setCancelTarget(null)}
+        onConfirm={() => (cancelTarget ? doCancel(cancelTarget) : undefined)}
+        title="Cancelar link de pagamento?"
+        description='O contrato digital e o valor "a receber" no Financeiro também serão cancelados.'
+        confirmLabel="Cancelar link"
+        cancelLabel="Manter link"
+        danger
+      />
     </div>
   )
 }

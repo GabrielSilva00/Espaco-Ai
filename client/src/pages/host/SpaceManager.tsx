@@ -1,6 +1,6 @@
 import { Plus, Pencil, Star } from 'lucide-react'
 import type { SpaceStatus } from '@/types'
-import { Img, Skeleton, LinkButton } from '@/components/ui'
+import { Img, Skeleton, LinkButton, ErrorState } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -15,13 +15,13 @@ const statusMeta: Record<SpaceStatus, { label: string; className: string }> = {
 
 export default function SpaceManager() {
   const { user } = useAuth()
-  const { data, loading } = useAsync(() => api.spaces.byHost(user?.id ?? ''), [user?.id])
+  const { data, loading, error: loadError, reload } = useAsync(() => api.spaces.byHost(user?.id ?? ''), [user?.id])
 
   return (
     <div>
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl">Meus espaços</h1>
+          <h1 className="text-2xl font-semibold sm:text-3xl">Meus espaços</h1>
           <p className="text-content-muted">Gerencie seus anúncios.</p>
         </div>
         <LinkButton to="/anfitriao/espacos/novo" fullWidth className="w-full sm:w-auto sm:w-auto">
@@ -29,7 +29,9 @@ export default function SpaceManager() {
           </LinkButton>
       </div>
 
-      {loading ? (
+      {loadError ? (
+          <ErrorState onRetry={reload} />
+        ) : loading ? (
         <div className="mt-6 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
           <Skeleton className="h-64" />
           <Skeleton className="h-64" />

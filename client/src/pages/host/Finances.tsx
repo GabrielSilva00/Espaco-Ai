@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { ArrowDownLeft, ArrowUpRight, RefreshCcw } from 'lucide-react'
 import type { Transaction, TransactionType } from '@/types'
-import { Modal, Select, Skeleton } from '@/components/ui'
+import { Modal, Select, Skeleton, ErrorState } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -33,7 +33,7 @@ export default function Finances() {
   const [detail, setDetail] = useState<Transaction | null>(null)
 
   const { data: metrics } = useAsync(() => api.host.metrics(hostId), [hostId])
-  const { data: txs, loading } = useAsync(() => api.host.transactions(hostId), [hostId])
+  const { data: txs, loading, error: loadError, reload } = useAsync(() => api.host.transactions(hostId), [hostId])
 
   const all = txs ?? []
 
@@ -61,7 +61,7 @@ export default function Finances() {
 
   return (
     <div>
-      <h1 className="text-2xl">Financeiro</h1>
+      <h1 className="text-2xl font-semibold sm:text-3xl">Financeiro</h1>
       <p className="text-content-muted">Acompanhe seus recebimentos e reembolsos.</p>
 
       {/* Resumo */}
@@ -134,7 +134,9 @@ export default function Finances() {
           </div>
         )}
 
-        {loading ? (
+        {loadError ? (
+          <ErrorState onRetry={reload} />
+        ) : loading ? (
           <Skeleton className="m-4 h-40" />
         ) : (
           <>

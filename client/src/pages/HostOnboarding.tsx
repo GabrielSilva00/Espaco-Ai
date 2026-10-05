@@ -205,7 +205,7 @@ function OnboardingWizard() {
 
   return (
     <div className="container-page max-w-2xl py-10">
-      <h1 className="text-2xl">Torne-se um anfitrião</h1>
+      <h1 className="text-2xl font-semibold sm:text-3xl">Torne-se um anfitrião</h1>
       <p className="text-content-muted">Confirme seus dados para começar a receber reservas.</p>
 
       <form onSubmit={submit} className="mt-6 rounded-card border border-line bg-white p-6">

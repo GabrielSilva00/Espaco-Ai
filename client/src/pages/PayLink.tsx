@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { CheckCircle2, Clock, CreditCard, Lock, QrCode, ShieldCheck } from 'lucide-react'
 import type { Booking, Contract } from '@/types'
-import { Button, Checkbox, Img, Modal, Skeleton } from '@/components/ui'
+import { Button, Checkbox, Img, Modal, Skeleton, ErrorState } from '@/components/ui'
 import { ContractDocument } from '@/components/shared/ContractDocument'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -23,7 +23,7 @@ export default function PayLink() {
   const [paying, setPaying] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const loaded = await api.bookings.getByPaymentToken(token)
     if (!loaded) return null
     const [space, bundle] = await Promise.all([
@@ -78,11 +78,12 @@ export default function PayLink() {
       </div>
     )
   }
+  if (loadError) return <ErrorState onRetry={reload} className="py-24" />
 
   if (!data?.booking || !current) {
     return (
       <div className="container-page py-24 text-center">
-        <h1 className="text-2xl">Link inválido</h1>
+        <h1 className="text-2xl font-semibold sm:text-3xl">Link inválido</h1>
         <p className="mt-2 text-content-muted">Este link de pagamento não existe ou foi cancelado.</p>
         <Link to="/" className="mt-4 inline-block text-accent underline underline-offset-4 hover:text-accent-hover">
           Voltar para o início
@@ -132,13 +133,13 @@ export default function PayLink() {
             {alreadyPaid ? (
               <div className="text-center">
                 <CheckCircle2 className="mx-auto h-12 w-12 text-success" />
-                <h1 className="mt-3 text-2xl">Pagamento confirmado</h1>
+                <h1 className="mt-3 text-2xl font-semibold">Pagamento confirmado</h1>
                 <p className="mt-1 text-content-muted">Sua reserva está garantida. Obrigado!</p>
               </div>
             ) : awaiting ? (
               <div className="text-center">
                 <Clock className="mx-auto h-12 w-12 text-accent" />
-                <h1 className="mt-3 text-2xl">Aguardando confirmação</h1>
+                <h1 className="mt-3 text-2xl font-semibold">Aguardando confirmação</h1>
                 <p className="mt-1 text-content-muted">
                   Recebemos a sua solicitação de pagamento. Assim que o valor for confirmado, esta
                   página será atualizada automaticamente e sua reserva estará garantida.
@@ -147,7 +148,7 @@ export default function PayLink() {
             ) : (
               <>
                 <p className="text-sm font-medium text-accent">Pagamento seguro</p>
-                <h1 className="mt-1 text-2xl">{space?.name ?? 'Reserva'}</h1>
+                <h1 className="mt-1 text-2xl font-semibold">{space?.name ?? 'Reserva'}</h1>
                 <p className="text-content-muted">
                   {current.clientName ? `Olá, ${current.clientName}. ` : ''}Confira os detalhes,
                   aceite as regras e o contrato para pagar.

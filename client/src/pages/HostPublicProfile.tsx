@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { MessageCircle, Clock, BadgeCheck, ShieldCheck } from 'lucide-react'
-import { Avatar, Badge, Button, Skeleton } from '@/components/ui'
+import { Avatar, Badge, Button, Skeleton, ErrorState } from '@/components/ui'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { ReviewCard } from '@/components/cards/ReviewCard'
 import { useAsync } from '@/hooks/useAsync'
@@ -15,7 +15,7 @@ export default function HostPublicProfile() {
   const { user: me } = useAuth()
   const [contacting, setContacting] = useState(false)
 
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     // O parâmetro pode ser o slug canônico ou (links antigos) o UUID do usuário.
     const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
     const user = isUuid ? await api.users.getById(id) : await api.users.getBySlug(id)
@@ -59,10 +59,11 @@ export default function HostPublicProfile() {
       </div>
     )
   }
+  if (loadError) return <ErrorState onRetry={reload} className="py-24" />
   if (!data?.user) {
     return (
       <div className="container-page py-24 text-center">
-        <h1 className="text-2xl">Anfitrião não encontrado</h1>
+        <h1 className="text-2xl font-semibold sm:text-3xl">Anfitrião não encontrado</h1>
       </div>
     )
   }
@@ -75,7 +76,7 @@ export default function HostPublicProfile() {
         <Avatar name={user.name} src={user.avatar} size="xl" />
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl">{user.name}</h1>
+            <h1 className="text-2xl font-semibold sm:text-3xl">{user.name}</h1>
             {isHostVerified(profile) && (
               <Badge tone="success">
                 <ShieldCheck className="h-3.5 w-3.5" /> Verificado

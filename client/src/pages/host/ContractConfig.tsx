@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ChevronLeft, FileText, Plus, Save, Star, Upload } from 'lucide-react'
 import type { CancellationPolicy, ContractTemplate } from '@/types'
-import { Button, Input, Select, Textarea, Skeleton } from '@/components/ui'
+import { Button, Input, Select, Textarea, Skeleton, ErrorState, toast } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -33,7 +33,7 @@ const policyOptions = (Object.keys(CANCELLATION_POLICY_LABELS) as CancellationPo
 export default function ContractConfig() {
   const { user } = useAuth()
   const hostId = user?.id ?? ''
-  const { data, loading, reload } = useAsync(() => api.contracts.listTemplates(hostId), [hostId])
+  const { data, loading, reload, error: loadError } = useAsync(() => api.contracts.listTemplates(hostId), [hostId])
   const [editing, setEditing] = useState<ContractTemplate | null>(null)
   const [importing, setImporting] = useState(false)
   const [settingDefault, setSettingDefault] = useState<string | null>(null)
@@ -76,8 +76,8 @@ export default function ContractConfig() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl">Modelos de contrato</h1>
-          <p className="text-content-muted">
+          <h1 className="text-2xl font-semibold sm:text-3xl">Modelos de contrato</h1>
+          <p className="mt-2 text-content-muted">
             Cadastre e edite os modelos usados nas suas reservas. Dados das partes, valores e datas
             são preenchidos automaticamente a cada contrato.
           </p>
@@ -104,7 +104,9 @@ export default function ContractConfig() {
       </div>
 
       <div className="mt-6 overflow-hidden rounded-card border border-line bg-white">
-        {loading ? (
+        {loadError ? (
+          <ErrorState onRetry={reload} />
+        ) : loading ? (
           <Skeleton className="m-4 h-40" />
         ) : !data?.length ? (
           <p className="p-6 text-content-muted">
@@ -159,7 +161,6 @@ export default function ContractConfig() {
 
 function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBack: () => void }) {
   const [t, setT] = useState<ContractTemplate>(template)
-  const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState<string | null>(null)
 
@@ -170,8 +171,7 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
     setSaveError(null)
     try {
       await api.contracts.saveTemplate(t)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      toast.success('Modelo salvo')
     } catch (e) {
       setSaveError(e instanceof Error ? e.message : 'Não foi possível salvar o modelo.')
     } finally {
@@ -184,8 +184,8 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
       <button onClick={onBack} className="inline-flex items-center gap-1 text-sm font-medium text-accent underline-offset-4 hover:text-accent-hover hover:underline">
         <ChevronLeft className="h-4 w-4" /> Voltar aos modelos
       </button>
-      <h1 className="mt-2 text-2xl">Editar modelo</h1>
-      <p className="text-content-muted">
+      <h1 className="mt-2 text-2xl font-semibold sm:text-3xl">Editar modelo</h1>
+      <p className="mt-2 text-content-muted">
         Personalize as cláusulas. Dados das partes, valores e datas são preenchidos automaticamente
         pela GFespaço a cada reserva.
       </p>
@@ -223,7 +223,6 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
             <Button onClick={save} loading={saving}>
               <Save className="h-4 w-4" /> Salvar modelo
             </Button>
-            {saved && <span className="text-sm text-success">Modelo salvo!</span>}
           </div>
           {saveError && (
             <p role="alert" className="rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error">{saveError}</p>

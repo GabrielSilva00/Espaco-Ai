@@ -13,7 +13,7 @@ import {
 } from 'date-fns'
 import { ptBR } from 'date-fns/locale'
 import { Ban, ChevronLeft, ChevronRight, FileText, Link as LinkIcon, Lock, Plus } from 'lucide-react'
-import { Badge, Button, Input, Modal, Select, Textarea } from '@/components/ui'
+import { Badge, Button, ConfirmDialog, Input, Modal, Select, Textarea, toast } from '@/components/ui'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
@@ -30,6 +30,8 @@ import { availablePeriods, datesInRange, periodsConflict, previousDay } from '@/
 import { getPlatformFeeRate } from '@/utils/platformFee'
 import { formatBRL, formatBRLShort, formatLongDate, maskCPF, maskPhone } from '@/utils/format'
 import { cn } from '@/utils/cn'
+import { Legend } from './calendar/Legend'
+import { Detail } from './calendar/Detail'
 
 /** Ocupação de um dia: bloqueio, reserva de dia inteiro e/ou períodos parciais. */
 type DayInfo = {
@@ -400,7 +402,7 @@ export default function CalendarManager() {
       await api.bookings.generatePaymentLink(bk.id)
       await refreshSelected(bk.id)
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : 'Não foi possível gerar o link.')
+      toast.error(e instanceof Error ? e.message : 'Não foi possível gerar o link.')
     } finally {
       setLinkBusy(false)
     }
@@ -412,20 +414,24 @@ export default function CalendarManager() {
     try {
       await navigator.clipboard.writeText(url)
       setLinkCopied(true)
+      toast.success('Link de pagamento copiado')
       setTimeout(() => setLinkCopied(false), 2000)
     } catch {
       window.prompt('Copie o link de pagamento:', url)
     }
   }
 
-  const cancelLink = async (bk: Booking) => {
-    if (!window.confirm('Cancelar o link de pagamento? O contrato e o valor "a receber" no Financeiro também serão cancelados.')) return
+  // Confirmação via diálogo próprio (não `window.confirm`, que trava a página e foge do visual)
+  const [linkCancelTarget, setLinkCancelTarget] = useState<Booking | null>(null)
+  const cancelLink = (bk: Booking) => setLinkCancelTarget(bk)
+  const doCancelLink = async (bk: Booking) => {
     setLinkBusy(true)
     try {
       await api.bookings.cancelPaymentLink(bk.id)
       await refreshSelected(bk.id)
+      toast.success('Link de pagamento cancelado')
     } catch (e) {
-      window.alert(e instanceof Error ? e.message : 'Não foi possível cancelar o link.')
+      toast.error(e instanceof Error ? e.message : 'Não foi possível cancelar o link.')
     } finally {
       setLinkBusy(false)
     }
@@ -469,7 +475,7 @@ export default function CalendarManager() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl">Calendário</h1>
+          <h1 className="text-2xl font-semibold sm:text-3xl">Calendário</h1>
           <p className="text-content-muted">Registre aluguéis, bloqueie datas e veja suas reservas.</p>
         </div>
         <div className="w-full sm:w-60">
@@ -1053,24 +1059,17 @@ export default function CalendarManager() {
         space={selectedBooking?.space}
         clientName={selectedBooking?.client}
       />
+      <ConfirmDialog
+        open={!!linkCancelTarget}
+        onClose={() => setLinkCancelTarget(null)}
+        onConfirm={() => (linkCancelTarget ? doCancelLink(linkCancelTarget) : undefined)}
+        title="Cancelar link de pagamento?"
+        description='O contrato e o valor "a receber" no Financeiro também serão cancelados.'
+        confirmLabel="Cancelar link"
+        cancelLabel="Manter link"
+        danger
+      />
     </div>
   )
 }
 
-function Legend({ className, label }: { className: string; label: string }) {
-  return (
-    <span className="flex items-center gap-1.5">
-      <span className={`inline-block h-3 w-3 rounded-[3px] ${className}`} />
-      {label}
-    </span>
-  )
-}
-
-function Detail({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex justify-between">
-      <dt className="text-content-muted">{label}</dt>
-      <dd className="font-medium text-content">{value}</dd>
-    </div>
-  )
-}

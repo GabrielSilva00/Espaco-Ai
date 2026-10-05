@@ -23,7 +23,8 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Button, Skeleton, LinkButton } from '@/components/ui'
+import { Button, Skeleton, LinkButton, StatCard, ErrorState, PageHeader } from '@/components/ui'
+import { chartColors } from '@/lib/chartColors'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
@@ -39,7 +40,7 @@ export default function Dashboard() {
   const hostId = user?.id ?? ''
   const [selected, setSelected] = useState<BookingBundle | null>(null)
 
-  const { data: metrics } = useAsync(() => api.host.metrics(hostId), [hostId])
+  const { data: metrics, error: metricsError, reload: reloadMetrics } = useAsync(() => api.host.metrics(hostId), [hostId])
   const { data: bundle } = useAsync(async () => {
     const bookings = await api.bookings.byHost(hostId)
     const spaces = await Promise.all(bookings.map((b) => api.spaces.getById(b.spaceId)))
@@ -54,46 +55,47 @@ export default function Dashboard() {
 
   return (
     <div>
-      <h1 className="text-2xl">Painel</h1>
-      <p className="text-content-muted">Acompanhe o desempenho dos seus espaços.</p>
+      <PageHeader title="Painel" description="Acompanhe reservas e receita dos seus espaços." />
 
-      {/* KPIs */}
-      <div className="mt-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-        {metrics ? (
-          <>
-            <Kpi icon={<CalendarCheck className="h-5 w-5" />} label="Reservas ativas" value={String(metrics.totalBookings)} />
-            <Kpi icon={<Clock className="h-5 w-5" />} label="Pendentes" value={String(metrics.pendingBookings)} />
-            <Kpi icon={<CalendarX className="h-5 w-5" />} label="Canceladas" value={String(metrics.cancelledBookings)} />
-            <Kpi icon={<Star className="h-5 w-5" />} label="Avaliação média" value={metrics.averageRating.toFixed(1)} />
-            <Kpi icon={<TrendingUp className="h-5 w-5" />} label="Receita do mês" value={formatBRLShort(metrics.monthRevenue)} />
-            <Kpi icon={<CalendarDays className="h-5 w-5" />} label="Reservas no mês" value={String(metrics.monthBookings)} />
-          </>
-        ) : (
-          Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-24" />)
-        )}
-      </div>
+      {/* KPIs — os mais importantes primeiro */}
+      {metricsError ? (
+        <ErrorState onRetry={reloadMetrics} className="mt-6 rounded-card border border-line bg-white" />
+      ) : (
+        <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-3">
+          {metrics ? (
+            <>
+              <StatCard icon={TrendingUp} label="Receita do mês" value={formatBRLShort(metrics.monthRevenue)} />
+              <StatCard icon={CalendarDays} label="Reservas no mês" value={String(metrics.monthBookings)} />
+              <StatCard icon={CalendarCheck} label="Reservas ativas" value={String(metrics.totalBookings)} />
+              <StatCard icon={Clock} label="Aguardando pagamento" value={String(metrics.pendingBookings)} />
+              <StatCard icon={CalendarX} label="Canceladas" value={String(metrics.cancelledBookings)} />
+              <StatCard
+                icon={Star}
+                label="Avaliação média"
+                value={metrics.averageRating > 0 ? metrics.averageRating.toFixed(1).replace('.', ',') : '—'}
+              />
+            </>
+          ) : (
+            Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-28" />)
+          )}
+        </div>
+      )}
 
       <div className="mt-6 grid gap-6 lg:grid-cols-5">
         {/* Gráfico */}
         <section className="rounded-card border border-line bg-white p-5 lg:col-span-3">
-          <h2 className="mb-4 text-lg">Receita dos últimos 6 meses</h2>
+          <h2 className="mb-4 text-lg font-semibold">Receita dos últimos 6 meses</h2>
           {metrics ? (
             <ResponsiveContainer width="100%" height={260}>
               <AreaChart data={metrics.revenueByMonth} margin={{ left: -10, right: 8 }}>
-                <defs>
-                  <linearGradient id="rev" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="0%" stopColor="#C4956A" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="#C4956A" stopOpacity={0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5DFD7" vertical={false} />
-                <XAxis dataKey="month" stroke="#8C8279" fontSize={12} tickLine={false} axisLine={false} />
-                <YAxis stroke="#8C8279" fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} />
+                <CartesianGrid stroke={chartColors.grid} vertical={false} />
+                <XAxis dataKey="month" stroke={chartColors.axis} fontSize={12} tickLine={false} axisLine={false} />
+                <YAxis stroke={chartColors.axis} fontSize={12} tickLine={false} axisLine={false} tickFormatter={(v) => `${v / 1000}k`} />
                 <Tooltip
-                  formatter={(value) => formatBRLShort(value as number)}
-                  contentStyle={{ borderRadius: 8, border: '1px solid #E5DFD7', fontSize: 13 }}
+                  formatter={(value) => [formatBRLShort(value as number), 'Receita']}
+                  contentStyle={{ borderRadius: 12, border: `1px solid ${chartColors.tooltipBorder}`, fontSize: 13, color: chartColors.text }}
                 />
-                <Area type="monotone" dataKey="revenue" stroke="#2C1810" strokeWidth={2} fill="url(#rev)" />
+                <Area type="monotone" dataKey="revenue" name="Receita" stroke={chartColors.series} strokeWidth={2.5} fill={chartColors.seriesFill} />
               </AreaChart>
             </ResponsiveContainer>
           ) : (
@@ -263,18 +265,6 @@ function BookingListCard({
         )}
       </div>
     </section>
-  )
-}
-
-function Kpi({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return (
-    <div className="rounded-card border border-line bg-white p-4">
-      <span className="flex h-9 w-9 items-center justify-center rounded-input bg-surface-alt text-accent">
-        {icon}
-      </span>
-      <p className="mt-3 font-display text-2xl font-semibold">{value}</p>
-      <p className="text-sm text-content-muted">{label}</p>
-    </div>
   )
 }
 

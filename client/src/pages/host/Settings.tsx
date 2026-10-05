@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CheckCircle2, Info, Link2, Lock, Mail, Phone, ShieldCheck, Unlink, Wallet } from 'lucide-react'
-import type { CancellationPolicy, HostBookingPrefs, HostNotificationPrefs, HostProfile } from '@/types'
-import { Avatar, Badge, Button, Checkbox, Input, Select, Skeleton, Tabs, Textarea } from '@/components/ui'
+import { CheckCircle2, Info, Link2, Unlink, Wallet } from 'lucide-react'
+import type { CancellationPolicy, HostBookingPrefs, HostNotificationPrefs } from '@/types'
+import { Avatar, Badge, Button, Checkbox, Input, Select, Skeleton, Tabs, Textarea, ErrorState, toast } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -10,7 +10,8 @@ import { isMercadoPagoConfigured, startMercadoPagoConnect } from '@/lib/payments
 import { CANCELLATION_POLICY_LABELS } from '@/utils/constants'
 import { getPlatformFeeRate } from '@/utils/platformFee'
 import { isValidDocument, maskCNPJ, maskCPF, maskPhone } from '@/utils/format'
-import { isHostVerified, pendingVerificationItems } from '@/utils/hostVerification'
+import { VerificationSection } from './settings/VerificationSection'
+import { SecuritySection } from './settings/SecuritySection'
 
 type TabKey = 'perfil' | 'verificacao' | 'recebimento' | 'fiscal' | 'notificacoes' | 'reservas' | 'seguranca'
 
@@ -50,12 +51,11 @@ export default function Settings() {
   const hostId = user?.id ?? ''
   const [params] = useSearchParams()
   const [active, setActive] = useState<TabKey>('perfil')
-  const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [simConnected, setSimConnected] = useState(false)
 
-  const { data: profile, loading, reload: reloadProfile } = useAsync(() => api.host.profile(hostId), [hostId])
+  const { data: profile, loading, reload: reloadProfile, error: loadError } = useAsync(() => api.host.profile(hostId), [hostId])
   const [disconnecting, setDisconnecting] = useState(false)
 
   const [form, setForm] = useState<Form>({
@@ -112,8 +112,7 @@ export default function Settings() {
         notificationPrefs: form.notif,
         bookingPrefs: form.booking,
       })
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      toast.success('Configurações salvas')
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar as configurações.')
     } finally {
@@ -155,11 +154,12 @@ export default function Settings() {
   }
 
   if (loading) return <Skeleton className="h-96" />
+  if (loadError) return <ErrorState onRetry={reloadProfile} className="py-24" />
 
   return (
     <div className="max-w-2xl">
-      <h1 className="text-2xl">Configurações</h1>
-      <p className="text-content-muted">Gerencie seu perfil, recebimentos e preferências de anfitrião.</p>
+      <h1 className="text-2xl font-semibold sm:text-3xl">Configurações</h1>
+      <p className="mt-2 text-content-muted">Gerencie seu perfil, recebimentos e preferências de anfitrião.</p>
 
       {mpReturn === 'connected' && (
         <p className="mt-4 rounded-input bg-success-soft px-3 py-2 text-sm text-success">
@@ -450,7 +450,6 @@ export default function Settings() {
 
           <div className="flex items-center gap-3">
             <Button type="submit" loading={saving}>Salvar configurações</Button>
-            {saved && <span className="text-sm text-success">Configurações salvas!</span>}
             {error && <span className="text-sm text-error">{error}</span>}
           </div>
         </form>
@@ -459,261 +458,3 @@ export default function Settings() {
   )
 }
 
-function VerificationSection({ profile, hostId }: { profile: HostProfile | null | undefined; hostId: string }) {
-  const [emailSent, setEmailSent] = useState(false)
-  const [phoneSent, setPhoneSent] = useState(false)
-  const [emailCode, setEmailCode] = useState('')
-  const [phoneCode, setPhoneCode] = useState('')
-  const [verifyingEmail, setVerifyingEmail] = useState(false)
-  const [verifyingPhone, setVerifyingPhone] = useState(false)
-  const [emailMsg, setEmailMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
-  const [phoneMsg, setPhoneMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
-
-  const emailVerified = profile?.emailVerified ?? false
-  const phoneVerified = profile?.phoneVerified ?? false
-  const verified = profile ? isHostVerified(profile) : false
-  const pending = profile ? pendingVerificationItems(profile) : ['E-mail', 'Telefone']
-
-  const sendEmailCode = async () => {
-    setVerifyingEmail(true)
-    setEmailMsg(null)
-    try {
-      // Simula envio de código por e-mail
-      await new Promise((r) => setTimeout(r, 1000))
-      setEmailSent(true)
-      setEmailMsg({ tone: 'success', text: 'Código enviado para o seu e-mail.' })
-    } catch {
-      setEmailMsg({ tone: 'error', text: 'Não foi possível enviar o código.' })
-    } finally {
-      setVerifyingEmail(false)
-    }
-  }
-
-  const confirmEmail = async () => {
-    setVerifyingEmail(true)
-    setEmailMsg(null)
-    try {
-      // Simula verificação — em produção validaria o código no backend
-      await api.host.updateProfile(hostId, { emailVerified: true })
-      setEmailMsg({ tone: 'success', text: 'E-mail verificado com sucesso!' })
-    } catch {
-      setEmailMsg({ tone: 'error', text: 'Código inválido. Tente novamente.' })
-    } finally {
-      setVerifyingEmail(false)
-    }
-  }
-
-  const sendPhoneCode = async () => {
-    setVerifyingPhone(true)
-    setPhoneMsg(null)
-    try {
-      await new Promise((r) => setTimeout(r, 1000))
-      setPhoneSent(true)
-      setPhoneMsg({ tone: 'success', text: 'Código enviado por SMS.' })
-    } catch {
-      setPhoneMsg({ tone: 'error', text: 'Não foi possível enviar o código.' })
-    } finally {
-      setVerifyingPhone(false)
-    }
-  }
-
-  const confirmPhone = async () => {
-    setVerifyingPhone(true)
-    setPhoneMsg(null)
-    try {
-      await api.host.updateProfile(hostId, { phoneVerified: true })
-      setPhoneMsg({ tone: 'success', text: 'Telefone verificado com sucesso!' })
-    } catch {
-      setPhoneMsg({ tone: 'error', text: 'Código inválido. Tente novamente.' })
-    } finally {
-      setVerifyingPhone(false)
-    }
-  }
-
-  return (
-    <div className="mt-6 space-y-6">
-      {/* Status geral */}
-      <section className="rounded-card border border-line bg-white p-5">
-        <div className="flex items-center gap-3">
-          <ShieldCheck className={`h-8 w-8 ${verified ? 'text-success' : 'text-content-muted'}`} />
-          <div>
-            <h2 className="text-lg">
-              {verified ? 'Perfil verificado' : 'Verificação pendente'}
-            </h2>
-            <p className="text-sm text-content-muted">
-              {verified
-                ? 'Seu perfil está verificado! Isso aumenta a confiança dos clientes.'
-                : `Verifique seu ${pending.join(' e ').toLowerCase()} para exibir o selo de "Anfitrião Verificado" no seu perfil e espaços.`
-              }
-            </p>
-          </div>
-        </div>
-
-        {/* Barra de progresso */}
-        <div className="mt-4 flex gap-2">
-          <div className={`h-1.5 flex-1 rounded-full ${emailVerified ? 'bg-success' : 'bg-line'}`} />
-          <div className={`h-1.5 flex-1 rounded-full ${phoneVerified ? 'bg-success' : 'bg-line'}`} />
-        </div>
-        <p className="mt-1 text-xs text-content-muted">
-          {[emailVerified, phoneVerified].filter(Boolean).length} de 2 verificações concluídas
-        </p>
-      </section>
-
-      {/* Verificação de e-mail */}
-      <section className="rounded-card border border-line bg-white p-5">
-        <div className="flex items-center gap-3">
-          <Mail className={`h-5 w-5 ${emailVerified ? 'text-success' : 'text-accent'}`} />
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <h3 className="font-medium">E-mail</h3>
-              {emailVerified ? (
-                <Badge tone="success">Verificado</Badge>
-              ) : (
-                <Badge tone="neutral">Pendente</Badge>
-              )}
-            </div>
-            <p className="text-sm text-content-muted">
-              {emailVerified
-                ? 'Seu e-mail foi confirmado.'
-                : 'Enviaremos um código de 6 dígitos para o e-mail do seu cadastro.'
-              }
-            </p>
-          </div>
-        </div>
-
-        {!emailVerified && (
-          <div className="mt-4">
-            {!emailSent ? (
-              <Button size="sm" loading={verifyingEmail} onClick={() => void sendEmailCode()}>
-                Enviar código por e-mail
-              </Button>
-            ) : (
-              <div className="flex items-end gap-2">
-                <Input
-                  label="Código de verificação"
-                  placeholder="000000"
-                  maxLength={6}
-                  value={emailCode}
-                  onChange={(e) => setEmailCode(e.target.value.replace(/\D/g, ''))}
-                />
-                <Button size="sm" loading={verifyingEmail} onClick={() => void confirmEmail()} disabled={emailCode.length < 6}>
-                  Confirmar
-                </Button>
-              </div>
-            )}
-            {emailMsg && (
-              <p className={`mt-2 text-sm ${emailMsg.tone === 'success' ? 'text-success' : 'text-error'}`}>
-                {emailMsg.text}
-              </p>
-            )}
-          </div>
-        )}
-      </section>
-
-      {/* Verificação de telefone */}
-      <section className="rounded-card border border-line bg-white p-5">
-        <div className="flex items-center gap-3">
-          <Phone className={`h-5 w-5 ${phoneVerified ? 'text-success' : 'text-accent'}`} />
-          <div className="flex-1">
-            <div className="flex items-center gap-2">
-              <h3 className="font-medium">Telefone</h3>
-              {phoneVerified ? (
-                <Badge tone="success">Verificado</Badge>
-              ) : (
-                <Badge tone="neutral">Pendente</Badge>
-              )}
-            </div>
-            <p className="text-sm text-content-muted">
-              {phoneVerified
-                ? 'Seu telefone foi confirmado.'
-                : 'Enviaremos um código de 6 dígitos por SMS para o telefone do seu cadastro.'
-              }
-            </p>
-          </div>
-        </div>
-
-        {!phoneVerified && (
-          <div className="mt-4">
-            {!phoneSent ? (
-              <Button size="sm" loading={verifyingPhone} onClick={() => void sendPhoneCode()}>
-                Enviar código por SMS
-              </Button>
-            ) : (
-              <div className="flex items-end gap-2">
-                <Input
-                  label="Código de verificação"
-                  placeholder="000000"
-                  maxLength={6}
-                  value={phoneCode}
-                  onChange={(e) => setPhoneCode(e.target.value.replace(/\D/g, ''))}
-                />
-                <Button size="sm" loading={verifyingPhone} onClick={() => void confirmPhone()} disabled={phoneCode.length < 6}>
-                  Confirmar
-                </Button>
-              </div>
-            )}
-            {phoneMsg && (
-              <p className={`mt-2 text-sm ${phoneMsg.tone === 'success' ? 'text-success' : 'text-error'}`}>
-                {phoneMsg.text}
-              </p>
-            )}
-          </div>
-        )}
-      </section>
-    </div>
-  )
-}
-
-function SecuritySection() {
-  const [current, setCurrent] = useState('')
-  const [next, setNext] = useState('')
-  const [confirm, setConfirm] = useState('')
-  const [saving, setSaving] = useState(false)
-  const [msg, setMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setMsg(null)
-    if (next.length < 8) {
-      setMsg({ tone: 'error', text: 'A nova senha deve ter ao menos 8 caracteres.' })
-      return
-    }
-    if (next !== confirm) {
-      setMsg({ tone: 'error', text: 'A confirmação não corresponde à nova senha.' })
-      return
-    }
-    setSaving(true)
-    try {
-      await api.auth.changePassword(current, next)
-      setMsg({ tone: 'success', text: 'Senha alterada com sucesso!' })
-      setCurrent('')
-      setNext('')
-      setConfirm('')
-    } catch (err) {
-      setMsg({ tone: 'error', text: err instanceof Error ? err.message : 'Não foi possível alterar a senha.' })
-    } finally {
-      setSaving(false)
-    }
-  }
-
-  return (
-    <form className="mt-6" onSubmit={submit}>
-      <section className="rounded-card border border-line bg-white p-5">
-        <h2 className="flex items-center gap-2 text-lg">
-          <Lock className="h-5 w-5 text-accent" /> Alterar senha
-        </h2>
-        <div className="mt-4 space-y-3">
-          <Input label="Senha atual" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} />
-          <Input label="Nova senha" type="password" value={next} onChange={(e) => setNext(e.target.value)} />
-          <Input label="Confirmar nova senha" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
-        </div>
-        {msg && (
-          <p className={`mt-3 text-sm ${msg.tone === 'success' ? 'text-success' : 'text-error'}`}>{msg.text}</p>
-        )}
-        <Button type="submit" className="mt-4" loading={saving}>
-          Alterar senha
-        </Button>
-      </section>
-    </form>
-  )
-}

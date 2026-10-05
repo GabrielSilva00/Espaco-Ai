@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { FileText, Search, Settings2 } from 'lucide-react'
 import type { ContractStatus } from '@/types'
-import { Input, Select, Skeleton, LinkButton } from '@/components/ui'
+import { Input, Select, Skeleton, LinkButton, ErrorState } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -37,7 +37,7 @@ export default function Contracts() {
   const [sort, setSort] = useState<SortKey>('date_desc')
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
 
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error: loadError, reload } = useAsync(async () => {
     const contracts = await api.contracts.byHost(hostId)
     const bundles = await Promise.all(
       contracts.map(async (c) => {
@@ -83,7 +83,7 @@ export default function Contracts() {
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl">Contratos</h1>
+          <h1 className="text-2xl font-semibold sm:text-3xl">Contratos</h1>
           <p className="text-content-muted">Todos os contratos gerados para suas reservas.</p>
         </div>
         <LinkButton to="/anfitriao/contrato-modelo" variant="secondary">
@@ -115,7 +115,9 @@ export default function Contracts() {
       </div>
 
       <div className="mt-4 overflow-hidden rounded-card border border-line bg-white">
-        {loading ? (
+        {loadError ? (
+          <ErrorState onRetry={reload} />
+        ) : loading ? (
           <Skeleton className="m-4 h-40" />
         ) : !visible.length ? (
           <p className="p-6 text-content-muted">
