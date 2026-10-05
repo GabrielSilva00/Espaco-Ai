@@ -19,7 +19,7 @@ interface LocationState {
 export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
-  const { login, loginWithGoogle } = useAuth()
+  const { login, loginWithGoogle, needsProfile } = useAuth()
   const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -75,6 +75,17 @@ export default function Login() {
       <AuthSwitch active="entrar" />
 
       <h1 className="sr-only">Entrar na GFespaço</h1>
+
+      {/* Login social anterior sem cadastro concluído: só um atalho, não um desvio forçado */}
+      {needsProfile && (
+        <p className="mt-6 rounded-input bg-accent-soft px-4 py-3 text-sm text-content">
+          Você tem um cadastro com Google pendente.{' '}
+          <Link to="/completar-cadastro" className="font-semibold text-accent underline-offset-4 hover:underline">
+            Continuar cadastro
+          </Link>{' '}
+          ou entre com outra conta abaixo.
+        </p>
+      )}
 
       {flags?.googleLoginEnabled && (
         <>

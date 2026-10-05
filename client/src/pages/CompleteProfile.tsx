@@ -16,7 +16,7 @@ const roleOptions = [
 
 export default function CompleteProfile() {
   const navigate = useNavigate()
-  const { completeProfile } = useAuth()
+  const { completeProfile, logout } = useAuth()
   const [termsOpen, setTermsOpen] = useState(false)
   const [serverError, setServerError] = useState<string | null>(null)
 
@@ -45,6 +45,12 @@ export default function CompleteProfile() {
     } catch {
       setServerError('Não foi possível concluir o cadastro. Tente novamente.')
     }
+  }
+
+  // Sessão do Google errada (ou de um login anterior): sai e volta ao login.
+  const useAnotherAccount = async () => {
+    await logout()
+    navigate('/entrar', { replace: true })
   }
 
   return (
@@ -110,6 +116,17 @@ export default function CompleteProfile() {
           Concluir cadastro
         </Button>
       </form>
+
+      <p className="mt-6 text-center text-sm text-content-muted">
+        Não é a conta certa?{' '}
+        <button
+          type="button"
+          onClick={useAnotherAccount}
+          className="font-semibold text-accent underline-offset-4 hover:underline"
+        >
+          Entrar com outra conta
+        </button>
+      </p>
 
       <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="Termos de Uso e Privacidade">
         <div className="space-y-3 text-sm text-content-muted">

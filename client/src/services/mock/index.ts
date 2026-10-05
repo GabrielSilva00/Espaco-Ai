@@ -227,6 +227,8 @@ export const mockApi: Api = {
     async login({ email }: LoginInput) {
       const user = db.users.find((u) => u.email === email) ?? db.users[0]
       localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
+      // Como no Supabase, entrar com outra conta substitui o login social pendente.
+      localStorage.removeItem(PENDING_KEY)
       return delay(clone(user))
     },
     async register(input: RegisterInput) {

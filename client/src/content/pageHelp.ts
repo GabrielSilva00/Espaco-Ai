@@ -167,40 +167,6 @@ export const PAGE_HELP: PageHelpEntry[] = [
       { title: 'Leia por seções', text: 'O documento é dividido em seções numeradas. O contato do encarregado de dados fica ao final.' },
     ],
   },
-  {
-    id: 'entrar',
-    paths: ['/entrar'],
-    title: 'Entrar',
-    intro: 'Acesse sua conta para reservar, conversar e acompanhar suas reservas.',
-    steps: [
-      { title: 'Entrar ou criar conta', text: 'Use o seletor no topo do cartão para alternar entre "Entrar" e "Criar conta".' },
-      { title: 'Use e-mail e senha (ou Google)', text: 'Digite seu e-mail e senha e clique em "Entrar". Esqueceu a senha? Use o link logo abaixo.' },
-    ],
-  },
-  {
-    id: 'cadastrar',
-    paths: ['/cadastrar'],
-    title: 'Criar conta',
-    intro: 'Cadastro em duas etapas rápidas.',
-    steps: [
-      { title: 'Seus dados', text: 'Nome, CPF (vai no contrato), telefone, e-mail e senha. A barra mostra a força da senha.' },
-      { title: 'Continue para o perfil', text: 'Na próxima etapa informe cidade, estado e se quer reservar, anunciar ou ambos.' },
-    ],
-  },
-  {
-    id: 'esqueci-senha',
-    paths: ['/esqueci-senha'],
-    title: 'Recuperar senha',
-    intro: 'Receba um link no e-mail para criar uma nova senha.',
-    steps: [{ title: 'Informe seu e-mail', text: 'Digite o e-mail da conta e clique em enviar. O link vale por 30 minutos.' }],
-  },
-  {
-    id: 'completar-cadastro',
-    paths: ['/completar-cadastro'],
-    title: 'Completar cadastro',
-    intro: 'Depois de entrar com o Google, faltam alguns dados para usar a plataforma.',
-    steps: [{ title: 'Preencha e conclua', text: 'Informe CPF, telefone, cidade e como quer usar a GFespaço, aceite os termos e conclua.' }],
-  },
 
   // ───────────── Painel do anfitrião ─────────────
   {

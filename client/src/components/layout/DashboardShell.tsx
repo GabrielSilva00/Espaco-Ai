@@ -74,6 +74,7 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
             onClick={toggleCollapsed}
             buttonLabel={mini ? 'Expandir menu' : 'Recolher menu'}
             expanded={!mini}
+            indicator={mini ? 'right' : 'left'}
           />
         ) : (
           <Logo />
@@ -195,7 +196,7 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
         {/* Topbar mobile */}
         <header className="sticky top-0 z-30 flex h-16 items-center justify-between border-b border-line bg-white/95 px-3 backdrop-blur lg:hidden">
           {/* No celular, tocar na logo abre o menu */}
-          <Logo onClick={() => setDrawerOpen(true)} buttonLabel="Abrir menu" expanded={drawerOpen} className="ml-2" />
+          <Logo onClick={() => setDrawerOpen(true)} buttonLabel="Abrir menu" expanded={drawerOpen} indicator="down" className="ml-2" />
           <Avatar name={user?.name ?? ''} src={user?.avatar} size="sm" className="mr-2" />
         </header>
 

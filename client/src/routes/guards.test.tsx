@@ -136,10 +136,10 @@ describe('GuestRoute', () => {
     expect(screen.getByText('HOME')).toBeInTheDocument()
   })
 
-  it('sessão sem perfil é mandada para completar o cadastro', () => {
+  it('sessão sem perfil continua no cadastro (pode escolher outra conta)', () => {
     setAuth('incomplete')
     renderAt('/cadastrar')
-    expect(screen.getByText('COMPLETAR')).toBeInTheDocument()
+    expect(screen.getByText('CADASTRO')).toBeInTheDocument()
   })
 })
 

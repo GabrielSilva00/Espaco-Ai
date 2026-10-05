@@ -136,15 +136,6 @@ const has = (page, sel, text) => page.locator(sel, { hasText: text })
 
   await go(page, '/termos')
   await shot(page, 'legal', 1, null)
-
-  await go(page, '/entrar')
-  await shot(page, 'entrar', 1, page.locator('nav[aria-label="Conta"]'))
-  await shot(page, 'entrar', 2, page.locator('main form'))
-  await go(page, '/cadastrar')
-  await shot(page, 'cadastrar', 1, page.locator('main form'), { maxH: 720 })
-  await shot(page, 'cadastrar', 2, page.locator('main [aria-label="Etapas"]'))
-  await go(page, '/esqueci-senha')
-  await shot(page, 'esqueci-senha', 1, page.locator('main form'))
   await ctx.close()
 }
 

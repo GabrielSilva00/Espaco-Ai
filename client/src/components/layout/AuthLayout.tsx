@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft, FileText, ShieldCheck, Wallet } from 'lucide-react'
 import { Logo } from './Logo'
-import { PageHelp } from '@/components/shared/PageHelp'
 import { BackgroundVideo } from '@/components/brand/BackgroundVideo'
 
 interface AuthLayoutProps {
@@ -57,7 +56,6 @@ export function AuthLayout({ children, quote }: AuthLayoutProps) {
           </ul>
         </div>
 
-        <PageHelp />
         <main className="w-full rounded-modal bg-white p-6 shadow-modal sm:p-9 lg:justify-self-end">{children}</main>
       </div>
     </div>
