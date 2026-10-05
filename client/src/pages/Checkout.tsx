@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
-import { Lock, ShieldCheck } from 'lucide-react'
+import { Check, Circle, FileText, Lock, ShieldCheck, X } from 'lucide-react'
 import type { Booking, Contract } from '@/types'
-import { Button, Checkbox, Img, Modal } from '@/components/ui'
+import { Alert, Button, Card, Checkbox, Img, Modal, PageHeader, Stepper, SummaryRow } from '@/components/ui'
+import { PriceSummary } from '@/components/shared/PriceSummary'
 import { ContractDocument } from '@/components/shared/ContractDocument'
 import { BookingPayment } from '@/components/shared/BookingPayment'
 import { EmailVerificationCard } from '@/components/shared/EmailVerificationCard'
@@ -10,6 +11,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { useBookingStore } from '@/stores/bookingStore'
 import { computeRangeBreakdown, datesInRange, previousDay } from '@/utils/pricing'
+import { cn } from '@/utils/cn'
 import { formatBRL, formatLongDate } from '@/utils/format'
 import { EVENT_TYPE_LABELS, PERIOD_LABELS } from '@/utils/constants'
 import { api } from '@/services'
@@ -193,20 +195,50 @@ export default function Checkout() {
     }
   }
 
-  return (
-    <div className="container-page py-8">
-      <h1 className="text-2xl sm:text-3xl">Finalizar reserva</h1>
+  // O que falta para liberar o botão — mostrado ao usuário em vez de um botão "mudo" desabilitado.
+  const requirements = [
+    { done: acceptRules, label: 'Aceitar as regras da casa' },
+    { done: contractRead, label: 'Ler o contrato' },
+    { done: acceptContract, label: 'Aceitar o contrato' },
+  ]
+  const pending = requirements.filter((r) => !r.done).length
 
-      <div className="mt-6 flex flex-col gap-8 lg:flex-row">
+  const cta =
+    phase === 'review' && emailVerified ? (
+      <Button fullWidth size="lg" disabled={!canContinue} loading={submitting} onClick={proceed}>
+        <Lock className="h-4 w-4" aria-hidden /> Continuar para o pagamento
+      </Button>
+    ) : null
+
+  return (
+    <div className="container-page pb-40 pt-6 sm:pt-8 lg:pb-16">
+      <PageHeader
+        title={phase === 'review' ? 'Revise e confirme' : 'Pagamento'}
+        back={phase === 'review' ? { to: `/espaco/${space.slug ?? space.id}`, label: space.name } : undefined}
+        actions={<Stepper steps={['Revisão', 'Pagamento', 'Confirmação']} current={phase === 'review' ? 0 : 1} />}
+      />
+
+      <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:gap-12">
         {/* Coluna de conteúdo (muda conforme a fase) */}
-        <div className="min-w-0 flex-1 space-y-8">
+        <div className="min-w-0 flex-1 space-y-6">
           {phase === 'review' && (
             <>
-              <Card title="Regras da casa" icon={<ShieldCheck className="h-5 w-5" />}>
-                <ul className="mb-4 space-y-1.5 text-sm text-content-muted">
+              <Card
+                title={
+                  <span className="flex items-center gap-2">
+                    <StepBadge done={acceptRules} n={1} /> Regras da casa
+                  </span>
+                }
+              >
+                <ul className="mb-5 space-y-2">
                   {space.rules.map((r) => (
-                    <li key={r.id}>
-                      {r.isAllowed ? '✓' : '✕'} {r.description}
+                    <li key={r.id} className="flex items-start gap-2.5">
+                      {r.isAllowed ? (
+                        <Check className="mt-0.5 h-4 w-4 flex-shrink-0 text-success" aria-label="Permitido" />
+                      ) : (
+                        <X className="mt-0.5 h-4 w-4 flex-shrink-0 text-error" aria-label="Não permitido" />
+                      )}
+                      <span className={r.isAllowed ? 'text-content' : 'text-content-muted'}>{r.description}</span>
                     </li>
                   ))}
                 </ul>
@@ -217,30 +249,39 @@ export default function Checkout() {
                 />
               </Card>
 
-              <Card title="Contrato de locação">
-                <p className="mb-3 text-sm text-content-muted">
-                  Ao confirmar, o contrato é gerado com o seu nome (<strong>{user?.name}</strong>) e
-                  enviado, junto da confirmação da reserva, para o seu e-mail.
+              <Card
+                title={
+                  <span className="flex items-center gap-2">
+                    <StepBadge done={acceptContract} n={2} /> Contrato de locação
+                  </span>
+                }
+              >
+                <p className="text-content-muted">
+                  Ao confirmar, o contrato é gerado no seu nome (<strong className="text-content">{user?.name}</strong>) e
+                  enviado para o seu e-mail junto com a confirmação da reserva.
                 </p>
-                <button
-                  type="button"
-                  onClick={openContract}
-                  className="mb-3 text-sm font-medium text-primary underline"
-                >
-                  Ler contrato completo
-                </button>
-                <Checkbox
-                  label="Li e aceito o contrato de locação"
-                  checked={acceptContract}
-                  disabled={!contractRead}
-                  onChange={(e) => setAcceptContract(e.target.checked)}
-                />
-                {!contractRead && (
-                  <p className="mt-1 text-xs text-content-muted">
-                    Leia o contrato completo para habilitar o aceite.
-                  </p>
-                )}
+                <Button variant="secondary" className="mt-4" onClick={openContract}>
+                  <FileText className="h-4 w-4" aria-hidden />
+                  {contractRead ? 'Abrir contrato novamente' : 'Ler contrato completo'}
+                </Button>
+                <div className="mt-5">
+                  <Checkbox
+                    label="Li e aceito o contrato de locação"
+                    checked={acceptContract}
+                    disabled={!contractRead}
+                    onChange={(e) => setAcceptContract(e.target.checked)}
+                  />
+                  {!contractRead && (
+                    <p className="ml-[30px] mt-1 text-sm text-content-muted">Abra o contrato para liberar o aceite.</p>
+                  )}
+                </div>
               </Card>
+
+              {space.depositAmount > 0 && (
+                <Alert tone="info" title={`Caução de ${formatBRL(space.depositAmount)}`}>
+                  Valor pré-autorizado como garantia contra danos. Não é cobrado se o espaço for devolvido nas mesmas condições.
+                </Alert>
+              )}
             </>
           )}
 
@@ -256,68 +297,73 @@ export default function Checkout() {
         </div>
 
         {/* Resumo */}
-        <aside className="lg:w-[360px] lg:flex-shrink-0">
-          <div className="lg:sticky lg:top-20">
+        <aside className="lg:w-[380px] lg:flex-shrink-0" aria-label="Resumo da reserva">
+          <div className="lg:sticky lg:top-24">
             <div className="overflow-hidden rounded-card border border-line bg-white">
-              <Img src={space.photos[0]?.url} alt={space.name} fallbackSeed={space.id} className="aspect-[16/9] w-full" />
+              <div className="flex gap-4 border-b border-line p-5">
+                <Img
+                  src={space.photos[0]?.url}
+                  alt=""
+                  fallbackSeed={space.id}
+                  className="h-20 w-24 flex-shrink-0 rounded-input"
+                />
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold leading-snug">{space.name}</h2>
+                  <p className="text-sm text-content-muted">
+                    {space.city}, {space.state}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2.5 border-b border-line p-5">
+                <SummaryRow label="Evento" value={EVENT_TYPE_LABELS[draft.eventType]} />
+                <SummaryRow label="Data" value={dateLabel} />
+                <SummaryRow
+                  label="Período"
+                  value={
+                    draft.startsPreviousEvening
+                      ? `${PERIOD_LABELS[draft.period]} + noite anterior`
+                      : PERIOD_LABELS[draft.period]
+                  }
+                />
+                {checkInLabel && <SummaryRow label="Entrada" value={checkInLabel} />}
+                {checkOutLabel && <SummaryRow label="Saída" value={checkOutLabel} />}
+                <SummaryRow label="Convidados" value={String(draft.guestsCount)} />
+              </div>
               <div className="p-5">
-                <h2 className="font-display text-xl">{space.name}</h2>
-                <p className="text-sm text-content-muted">{space.city} – {space.state}</p>
-                <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-                  <SummaryRow label="Evento" value={EVENT_TYPE_LABELS[draft.eventType]} />
-                  <SummaryRow label="Data" value={dateLabel} />
-                  <SummaryRow
-                    label="Período"
-                    value={
-                      draft.startsPreviousEvening
-                        ? `${PERIOD_LABELS[draft.period]} + noite anterior`
-                        : PERIOD_LABELS[draft.period]
-                    }
-                  />
-                  {checkInLabel && <SummaryRow label="Check-in" value={checkInLabel} />}
-                  {checkOutLabel && <SummaryRow label="Check-out" value={checkOutLabel} />}
-                  <SummaryRow label="Convidados" value={String(draft.guestsCount)} />
-                </dl>
-                <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-                  <SummaryRow label={dayCount > 1 ? `Locação (${dayCount} dias)` : 'Locação'} value={formatBRL(breakdown.base)} muted />
-                  {(breakdown.previousEveningBase ?? 0) > 0 && (
-                    <SummaryRow
-                      label={`Noite anterior (${formatLongDate(previousDay(draft.date))})`}
-                      value={formatBRL(breakdown.previousEveningBase ?? 0)}
-                      muted
-                    />
-                  )}
-                  {breakdown.weekendAdjustment > 0 && (
-                    <SummaryRow label="Fim de semana" value={formatBRL(breakdown.weekendAdjustment)} muted />
-                  )}
-                  <SummaryRow label="Limpeza" value={formatBRL(breakdown.cleaningFee)} muted />
-                  {addons.map((a) => (
-                    <SummaryRow key={a.addonId} label={a.name} value={formatBRL(a.price * a.quantity)} muted />
-                  ))}
-                  <div className="flex justify-between border-t border-line pt-2 font-semibold">
-                    <span>Total</span>
-                    <span>{formatBRL(breakdown.total)}</span>
-                  </div>
-                </dl>
+                <PriceSummary breakdown={breakdown} addons={addons} dayCount={dayCount} date={draft.date} />
 
                 {phase === 'review' && (
-                  <>
-                    {payError && (
-                      <p className="mt-4 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{payError}</p>
-                    )}
+                  <div className="mt-5 space-y-4">
+                    {payError && <Alert tone="error">{payError}</Alert>}
                     {!emailVerified ? (
-                      <div className="mt-5">
-                        <EmailVerificationCard reason="Confirme seu e-mail para concluir a reserva. Você só faz isto uma vez." />
-                      </div>
+                      <EmailVerificationCard reason="Confirme seu e-mail para concluir a reserva. Você só faz isto uma vez." />
                     ) : (
-                      <Button fullWidth size="lg" className="mt-5" disabled={!canContinue} loading={submitting} onClick={proceed}>
-                        <Lock className="h-4 w-4" /> Continuar para o pagamento
-                      </Button>
+                      <>
+                        {pending > 0 && (
+                          <ul className="space-y-1.5" aria-label="Para continuar">
+                            {requirements.map((r) => (
+                              <li
+                                key={r.label}
+                                className={cn('flex items-center gap-2 text-sm', r.done ? 'text-success' : 'text-content-muted')}
+                              >
+                                {r.done ? (
+                                  <Check className="h-4 w-4" aria-hidden />
+                                ) : (
+                                  <Circle className="h-4 w-4" aria-hidden />
+                                )}
+                                {r.label}
+                                <span className="sr-only">{r.done ? '(feito)' : '(pendente)'}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                        <div className="hidden lg:block">{cta}</div>
+                      </>
                     )}
-                  </>
+                  </div>
                 )}
-                <p className="mt-2 text-center text-xs text-content-muted">
-                  + caução de {formatBRL(space.depositAmount)} (pré-autorizada)
+                <p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-content-muted">
+                  <ShieldCheck className="h-4 w-4 text-success" aria-hidden /> Pagamento seguro via Mercado Pago
                 </p>
               </div>
             </div>
@@ -325,49 +371,60 @@ export default function Checkout() {
         </aside>
       </div>
 
-      <Modal open={contractOpen} onClose={() => setContractOpen(false)} title="Contrato de locação" className="max-w-3xl">
-        <div className="no-scrollbar max-h-[70vh] overflow-auto">
-          <ContractDocument
-            contract={previewContract}
-            booking={previewBooking}
-            space={space}
-            template={preview?.template ?? null}
-          />
-          {/* Botão de aceite só no FIM do documento (aparece após ler/rolar). */}
-          <div className="flex justify-end px-8 pb-6 sm:px-12">
-            <Button
-              onClick={() => {
-                setAcceptContract(true)
-                setContractOpen(false)
-              }}
-            >
-              Li e aceito o contrato
-            </Button>
+      {/* CTA fixo no mobile (acima da tab bar): total sempre visível + ação principal */}
+      {cta && (
+        <div className="fixed inset-x-0 bottom-[calc(57px+env(safe-area-inset-bottom))] z-30 border-t border-line bg-white px-5 py-3 shadow-bar lg:hidden">
+          <div className="mb-2 flex items-baseline justify-between text-sm">
+            <span className="text-content-muted">
+              {pending > 0 ? `Falta${pending > 1 ? 'm' : ''} ${pending} passo${pending > 1 ? 's' : ''}` : 'Tudo pronto'}
+            </span>
+            <span className="text-md font-bold">{formatBRL(breakdown.total)}</span>
           </div>
+          {cta}
+        </div>
+      )}
+
+      <Modal
+        open={contractOpen}
+        onClose={() => setContractOpen(false)}
+        title="Contrato de locação"
+        className="max-w-3xl"
+      >
+        <ContractDocument
+          contract={previewContract}
+          booking={previewBooking}
+          space={space}
+          template={preview?.template ?? null}
+        />
+        {/* Aceite só no FIM do documento (após ler/rolar). */}
+        <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
+          <Button variant="ghost" onClick={() => setContractOpen(false)}>
+            Fechar
+          </Button>
+          <Button
+            onClick={() => {
+              setAcceptContract(true)
+              setContractOpen(false)
+            }}
+          >
+            Li e aceito o contrato
+          </Button>
         </div>
       </Modal>
     </div>
   )
 }
 
-function Card({ title, icon, children }: { title: string; icon?: React.ReactNode; children: React.ReactNode }) {
+function StepBadge({ done, n }: { done: boolean; n: number }) {
   return (
-    <section className="rounded-card border border-line bg-white p-5">
-      <h2 className="mb-3 flex items-center gap-2 text-xl">
-        {icon}
-        {title}
-      </h2>
-      {children}
-    </section>
-  )
-}
-
-function SummaryRow({ label, value, muted }: { label: string; value: string; muted?: boolean }) {
-  void muted
-  return (
-    <div className="flex justify-between">
-      <span className="text-content-muted">{label}</span>
-      <span className="text-content">{value}</span>
-    </div>
+    <span
+      className={cn(
+        'flex h-7 w-7 items-center justify-center rounded-full text-sm font-bold',
+        done ? 'bg-success text-white' : 'bg-surface-alt text-content-muted',
+      )}
+      aria-hidden
+    >
+      {done ? <Check className="h-4 w-4" /> : n}
+    </span>
   )
 }

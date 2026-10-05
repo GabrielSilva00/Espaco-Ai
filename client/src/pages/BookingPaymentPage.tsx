@@ -1,11 +1,15 @@
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
-import { Img, Skeleton } from '@/components/ui'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { CalendarX, MessageCircle } from 'lucide-react'
+import { Alert, ErrorState, Img, LinkButton, PageHeader, Skeleton, Stepper, SummaryRow } from '@/components/ui'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { PriceSummary } from '@/components/shared/PriceSummary'
 import { BookingPayment } from '@/components/shared/BookingPayment'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { getCheckoutPublicKey } from '@/lib/payments'
-import { formatBRL, formatLongDate } from '@/utils/format'
+import { formatLongDate } from '@/utils/format'
+import { datesInRange } from '@/utils/pricing'
 import { PERIOD_LABELS } from '@/utils/constants'
 
 /**
@@ -18,7 +22,7 @@ export default function BookingPaymentPage() {
   const { user } = useAuth()
   const navigate = useNavigate()
 
-  const { data, loading } = useAsync(async () => {
+  const { data, loading, error, reload } = useAsync(async () => {
     const booking = await api.bookings.getById(bookingId)
     if (!booking) return { booking: null, space: null, publicKey: null }
     const [space, publicKey] = await Promise.all([
@@ -37,15 +41,18 @@ export default function BookingPaymentPage() {
     )
   }
 
+  if (error) return <ErrorState onRetry={reload} className="container-page py-24" />
+
   const booking = data?.booking ?? null
   if (!booking) {
     return (
-      <div className="container-page py-24 text-center">
-        <h1 className="text-2xl">Reserva não encontrada</h1>
-        <Link to="/minhas-reservas" className="mt-4 inline-block text-primary underline">
-          Voltar para minhas reservas
-        </Link>
-      </div>
+      <EmptyState
+        icon={CalendarX}
+        title="Reserva não encontrada"
+        description="Ela pode ter sido cancelada ou o link está incorreto."
+        className="py-24"
+        action={<LinkButton to="/minhas-reservas">Ver minhas reservas</LinkButton>}
+      />
     )
   }
 
@@ -58,9 +65,13 @@ export default function BookingPaymentPage() {
 
   return (
     <div className="container-page py-6 sm:py-8">
-      <h1 className="text-2xl sm:text-3xl">Pagar reserva</h1>
+      <PageHeader
+        title="Pagar reserva"
+        back={{ to: '/minhas-reservas', label: 'Minhas reservas' }}
+        actions={<Stepper steps={['Revisão', 'Pagamento', 'Confirmação']} current={1} />}
+      />
 
-      <div className="mt-6 flex flex-col gap-8 lg:flex-row">
+      <div className="mt-8 flex flex-col gap-8 lg:flex-row lg:gap-12">
         <div className="min-w-0 flex-1">
           {publicKey ? (
             <BookingPayment
@@ -71,39 +82,51 @@ export default function BookingPaymentPage() {
               onApproved={() => navigate(`/confirmacao/${booking.id}`)}
             />
           ) : (
-            <div className="rounded-card border border-line bg-white p-5">
-              <p className="text-sm text-content-muted">
-                O pagamento online não está disponível para esta reserva no momento. Entre em contato
-                com o anfitrião pelo chat para concluir o pagamento.
-              </p>
-              <Link to="/mensagens" className="mt-3 inline-block text-sm font-medium text-primary underline">
-                Ir para mensagens
-              </Link>
-            </div>
+            <Alert
+              tone="warning"
+              title="Pagamento online indisponível"
+              action={
+                <LinkButton to="/mensagens" variant="secondary" size="sm">
+                  <MessageCircle className="h-4 w-4" aria-hidden /> Mensagens
+                </LinkButton>
+              }
+            >
+              Fale com o anfitrião pelo chat para combinar o pagamento desta reserva.
+            </Alert>
           )}
         </div>
 
         {space && (
-          <aside className="lg:w-[360px] lg:flex-shrink-0">
-            <div className="overflow-hidden rounded-card border border-line bg-white">
-              <Img src={space.photos[0]?.url} alt={space.name} fallbackSeed={space.id} className="aspect-[16/9] w-full" />
+          <aside className="lg:w-[380px] lg:flex-shrink-0" aria-label="Resumo da reserva">
+            <div className="overflow-hidden rounded-card border border-line bg-white lg:sticky lg:top-24">
+              <div className="flex gap-4 border-b border-line p-5">
+                <Img src={space.photos[0]?.url} alt="" fallbackSeed={space.id} className="h-20 w-24 flex-shrink-0 rounded-input" />
+                <div className="min-w-0">
+                  <h2 className="text-lg font-semibold leading-snug">{space.name}</h2>
+                  <p className="text-sm text-content-muted">
+                    {space.city}, {space.state}
+                  </p>
+                </div>
+              </div>
+              <div className="space-y-2.5 border-b border-line p-5">
+                <SummaryRow
+                  label="Data"
+                  value={
+                    booking.endDate && booking.endDate !== booking.date
+                      ? `${formatLongDate(booking.date)} → ${formatLongDate(booking.endDate)}`
+                      : formatLongDate(booking.date)
+                  }
+                />
+                <SummaryRow label="Período" value={PERIOD_LABELS[booking.period]} />
+                <SummaryRow label="Convidados" value={String(booking.guestsCount)} />
+              </div>
               <div className="p-5">
-                <h2 className="font-display text-xl">{space.name}</h2>
-                <p className="text-sm text-content-muted">{space.city} – {space.state}</p>
-                <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-content-muted">Data</span>
-                    <span>{formatLongDate(booking.date)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="text-content-muted">Período</span>
-                    <span>{PERIOD_LABELS[booking.period]}</span>
-                  </div>
-                  <div className="flex justify-between border-t border-line pt-2 font-semibold">
-                    <span>Total</span>
-                    <span>{formatBRL(booking.totalPrice)}</span>
-                  </div>
-                </dl>
+                <PriceSummary
+                  breakdown={{ ...booking.breakdown, total: booking.totalPrice }}
+                  addons={booking.addons ?? []}
+                  dayCount={datesInRange(booking.date, booking.endDate ?? undefined).length}
+                  date={booking.date}
+                />
               </div>
             </div>
           </aside>

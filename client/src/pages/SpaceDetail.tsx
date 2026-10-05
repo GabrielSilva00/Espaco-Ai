@@ -1,8 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { Swiper, SwiperSlide } from 'swiper/react'
-import { Pagination } from 'swiper/modules'
-import { Check, ChevronRight, Grid3x3, MapPin, MessageCircle, Share2, X } from 'lucide-react'
+import { Check, ChevronRight, MapPin, MessageCircle, SearchX, Star, X } from 'lucide-react'
 import type { DayState } from '@/components/shared/Calendar'
 import { Calendar } from '@/components/shared/Calendar'
 import { PriceCalculator } from '@/components/shared/PriceCalculator'
@@ -10,7 +8,8 @@ import { GalleryLightbox } from '@/components/shared/GalleryLightbox'
 import { LucideIcon } from '@/components/shared/LucideIcon'
 import { FavoriteButton } from '@/components/shared/FavoriteButton'
 import { ReviewCard } from '@/components/cards/ReviewCard'
-import { Avatar, Badge, Button, RatingStars, Skeleton } from '@/components/ui'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { Avatar, Badge, Button, ErrorState, LinkButton, Skeleton } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { useAuth } from '@/hooks/useAuth'
 import { api } from '@/services'
@@ -24,8 +23,8 @@ import { formatBRLShort } from '@/utils/format'
 import { availablePeriods, startingPrice } from '@/utils/pricing'
 import { isHostVerified } from '@/utils/hostVerification'
 import type { EventType } from '@/types'
-import 'swiper/css'
-import 'swiper/css/pagination'
+import { Gallery } from './space-detail/Gallery'
+import { ShareMenu } from './space-detail/ShareMenu'
 
 export default function SpaceDetail() {
   const { id = '' } = useParams()
@@ -33,13 +32,11 @@ export default function SpaceDetail() {
   const { user } = useAuth()
   const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [endDate, setEndDate] = useState<string | null>(null)
-  const [lightboxOpen, setLightboxOpen] = useState(false)
+  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [reviewLimit, setReviewLimit] = useState(4)
-  const [shareOpen, setShareOpen] = useState(false)
-  const [shareCopied, setShareCopied] = useState(false)
   const [contacting, setContacting] = useState(false)
 
-  const { data, loading } = useAsync(
+  const { data, loading, error, reload } = useAsync(
     async () => {
       // O parâmetro da URL pode ser o slug canônico ou (links antigos) o UUID.
       const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
@@ -104,14 +101,16 @@ export default function SpaceDetail() {
   }
 
   if (loading) return <DetailSkeleton />
+  if (error) return <ErrorState onRetry={reload} className="container-page py-24" />
   if (!data?.space) {
     return (
-      <div className="container-page py-24 text-center">
-        <h1 className="text-2xl">Espaço não encontrado</h1>
-        <Link to="/buscar" className="mt-4 inline-block text-primary underline">
-          Voltar para a busca
-        </Link>
-      </div>
+      <EmptyState
+        icon={SearchX}
+        title="Espaço não encontrado"
+        description="O anúncio pode ter sido removido ou o link está incorreto."
+        className="py-24"
+        action={<LinkButton to="/buscar">Ver outros espaços</LinkButton>}
+      />
     )
   }
 
@@ -126,170 +125,50 @@ export default function SpaceDetail() {
   const offeredPeriods = availablePeriods(space)
 
   return (
-    <div className="container-page pb-28 pt-4 md:pb-12">
+    <div className="container-page pb-32 pt-4 md:pb-16">
       {/* Breadcrumb */}
-      <nav className="mb-3 flex items-center gap-1 text-sm text-content-muted">
+      <nav aria-label="Você está em" className="mb-4 hidden items-center gap-1 text-sm text-content-muted sm:flex">
         <Link to="/" className="hover:text-content">Início</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
         <Link to="/buscar" className="hover:text-content">Buscar</Link>
-        <ChevronRight className="h-3.5 w-3.5" />
-        <span className="truncate text-content">{space.name}</span>
+        <ChevronRight className="h-3.5 w-3.5" aria-hidden />
+        <span aria-current="page" className="truncate text-content">{space.name}</span>
       </nav>
 
-      {/* Galeria */}
-      <div className="relative">
-        {/* Mobile: carrossel */}
-        <div className="md:hidden">
-          <Swiper modules={[Pagination]} pagination={{ clickable: true }} className="aspect-[4/3] w-full">
-            {space.photos.map((p, i) => (
-              <SwiperSlide key={p.id}>
-                <img src={p.url} alt={`${space.name} ${i + 1}`} className="h-full w-full object-cover" />
-              </SwiperSlide>
-            ))}
-          </Swiper>
-        </div>
-        {/* Desktop: grid 1 + 4 (bordas retas) */}
-        <div className="hidden grid-cols-4 grid-rows-2 gap-2 md:grid" style={{ height: 420 }}>
-          <button
-            onClick={() => setLightboxOpen(true)}
-            className="col-span-2 row-span-2 overflow-hidden"
-          >
-            <img src={space.photos[0]?.url} alt={space.name} className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
-          </button>
-          {space.photos.slice(1, 5).map((p, i) => (
-            <button key={p.id} onClick={() => setLightboxOpen(true)} className="overflow-hidden">
-              <img src={p.url} alt={`${space.name} ${i + 2}`} className="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.02]" />
-            </button>
-          ))}
-        </div>
-        <button
-          onClick={() => setLightboxOpen(true)}
-          className="absolute bottom-4 right-4 hidden items-center gap-2 rounded-input border border-line bg-white px-3 py-2 text-sm font-medium shadow-lift md:inline-flex"
-        >
-          <Grid3x3 className="h-4 w-4" /> Ver todas as fotos
-        </button>
-      </div>
+      <Gallery space={space} onOpen={setLightboxIndex} />
 
-      <div className="mt-8 flex flex-col gap-10 lg:flex-row">
+      <div className="mt-6 flex flex-col gap-10 lg:mt-10 lg:flex-row lg:gap-16">
         {/* Conteúdo principal */}
         <div className="min-w-0 flex-1">
           <div className="flex items-start justify-between gap-3">
-            <h1 className="text-2xl sm:text-3xl">{space.name}</h1>
-            <div className="relative flex flex-shrink-0 items-center gap-1">
+            <h1 className="text-2xl font-semibold sm:text-3xl">{space.name}</h1>
+            <div className="-mr-2 flex flex-shrink-0 items-center">
+              <ShareMenu space={space} />
               <FavoriteButton spaceId={space.id} variant="button" />
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setShareOpen((o) => !o)}
-                aria-label="Compartilhar espaço"
-              >
-                <Share2 className="h-4 w-4" />
-                <span className="hidden sm:inline">Compartilhar</span>
-              </Button>
-
-              {/* Dropdown de compartilhamento */}
-              {shareOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setShareOpen(false)} />
-                  <div className="absolute right-0 top-full z-50 mt-2 w-64 sm:w-72 rounded-card border border-line bg-white p-4 shadow-lift">
-                    <p className="text-sm font-medium">Compartilhar este espaço</p>
-                    <p className="mt-1 text-xs text-content-muted">
-                      Envie o link para seus clientes reservarem direto pelo site.
-                    </p>
-
-                    <div className="mt-3 flex items-center gap-2">
-                      <input
-                        readOnly
-                        value={`${window.location.origin}/espaco/${space.slug ?? space.id}`}
-                        className="flex-1 truncate rounded-input border border-line bg-surface px-3 py-2 text-xs"
-                      />
-                      <Button
-                        size="sm"
-                        onClick={async () => {
-                          const url = `${window.location.origin}/espaco/${space.slug ?? space.id}`
-                          try {
-                            await navigator.clipboard.writeText(url)
-                          } catch {
-                            const input = document.createElement('input')
-                            input.value = url
-                            document.body.appendChild(input)
-                            input.select()
-                            document.execCommand('copy')
-                            document.body.removeChild(input)
-                          }
-                          setShareCopied(true)
-                          setTimeout(() => setShareCopied(false), 2500)
-                        }}
-                      >
-                        {shareCopied ? (
-                          <><Check className="h-3.5 w-3.5" /> Copiado</>
-                        ) : (
-                          'Copiar'
-                        )}
-                      </Button>
-                    </div>
-
-                    <div className="mt-3 flex gap-2">
-                      <a
-                        href={`https://wa.me/?text=${encodeURIComponent(
-                          `Confira este espaço para eventos: ${space.name}\n${window.location.origin}/espaco/${space.slug ?? space.id}`,
-                        )}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="flex-1"
-                      >
-                        <Button variant="secondary" size="sm" className="w-full text-xs">
-                          WhatsApp
-                        </Button>
-                      </a>
-                      <a
-                        href={`mailto:?subject=${encodeURIComponent(`Espaço para eventos: ${space.name}`)}&body=${encodeURIComponent(
-                          `Olá!\n\nConfira este espaço para eventos:\n${space.name}\n${window.location.origin}/espaco/${space.slug ?? space.id}`,
-                        )}`}
-                        className="flex-1"
-                      >
-                        <Button variant="secondary" size="sm" className="w-full text-xs">
-                          E-mail
-                        </Button>
-                      </a>
-                      {typeof navigator.share === 'function' && (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="flex-1 text-xs"
-                          onClick={() => {
-                            void navigator.share({
-                              title: space.name,
-                              text: `Confira este espaço para eventos: ${space.name}`,
-                              url: `${window.location.origin}/espaco/${space.slug ?? space.id}`,
-                            })
-                            setShareOpen(false)
-                          }}
-                        >
-                          Mais…
-                        </Button>
-                      )}
-                    </div>
-                  </div>
-                </>
-              )}
             </div>
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-content-muted">
-            <span className="flex items-center gap-1">
-              <MapPin className="h-4 w-4" />
-              {space.address}, {space.city} – {space.state}
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-content-muted">
+            <span className="flex items-center gap-1.5">
+              <MapPin className="h-4 w-4" aria-hidden />
+              {space.city}, {space.state}
             </span>
-            <RatingStars rating={space.rating} count={space.reviewCount} />
+            {space.reviewCount > 0 && (
+              <a href="#avaliacoes" className="flex items-center gap-1 font-semibold text-content hover:underline">
+                <Star className="h-4 w-4 fill-gold text-gold" aria-hidden />
+                {space.rating.toFixed(1).replace('.', ',')}
+                <span className="font-normal text-content-muted">({space.reviewCount} avaliações)</span>
+              </a>
+            )}
+            <span>Até {space.capacityStanding} pessoas</span>
           </div>
 
           {/* Card do anfitrião */}
           {host && (
-            <div className="mt-6 flex flex-col gap-3 rounded-card border border-line bg-white p-4 sm:flex-row sm:items-center sm:gap-4">
+            <div className="mt-6 flex flex-col gap-3 rounded-card bg-surface-alt p-4 sm:flex-row sm:items-center sm:gap-4 sm:p-5">
               <Avatar name="Anfitrião" src={null} size="lg" />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
-                  <p className="font-medium text-content">Anfitrião</p>
+                  <p className="font-semibold text-content">Anfitrião</p>
                   {isHostVerified(host) && (
                     <Badge tone="success">
                       <Check className="h-3 w-3" /> Verificado
@@ -313,16 +192,16 @@ export default function SpaceDetail() {
                 )}
               </div>
               <div className="flex items-center gap-2">
-                <Link to={hostPath} className="hidden sm:block">
-                  <Button variant="secondary" size="sm">Ver perfil</Button>
-                </Link>
+                <LinkButton to={hostPath} variant="soft" size="sm" className="bg-white">
+                  Ver perfil
+                </LinkButton>
                 <Button
-                  variant="ghost"
+                  variant="secondary"
                   size="sm"
                   loading={contacting}
                   onClick={() => void contactHost(host.userId, space.id)}
                 >
-                  <MessageCircle className="h-4 w-4" /> <span className="hidden sm:inline">Mensagem</span>
+                  <MessageCircle className="h-4 w-4" aria-hidden /> Enviar mensagem
                 </Button>
               </div>
             </div>
@@ -342,7 +221,7 @@ export default function SpaceDetail() {
             </Section>
           )}
 
-          <Section title="Disponibilidade">
+          <Section id="disponibilidade" title="Disponibilidade">
             <div className="max-w-md">
               {space.allowsMultiDay ? (
                 <Calendar
@@ -367,9 +246,9 @@ export default function SpaceDetail() {
                 />
               )}
               <div className="mt-3 flex flex-wrap gap-4 text-xs text-content-muted">
-                <Legend className="bg-white border border-line" label="Disponível" />
+                <Legend className="border border-line bg-white" label="Disponível" />
                 <Legend className="bg-error/20" label="Ocupado" />
-                <Legend className="bg-primary" label="Selecionado" />
+                <Legend className="bg-accent" label="Selecionado" />
               </div>
               {space.allowsMultiDay && (
                 <p className="mt-2 text-xs text-content-muted">
@@ -383,14 +262,14 @@ export default function SpaceDetail() {
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
               {space.infra.map((type) => (
                 <div key={type} className="flex items-center gap-2 text-content">
-                  <LucideIcon name={INFRA_ICONS[type]} className="h-5 w-5 text-accent" />
-                  <span className="text-sm">{INFRA_LABELS[type]}</span>
+                  <LucideIcon name={INFRA_ICONS[type]} className="h-5 w-5 text-content-muted" />
+                  <span>{INFRA_LABELS[type]}</span>
                 </div>
               ))}
               {(space.customInfra ?? []).map((item) => (
                 <div key={item} className="flex items-center gap-2 text-content">
-                  <LucideIcon name="Sparkles" className="h-5 w-5 text-accent" />
-                  <span className="text-sm">{item}</span>
+                  <LucideIcon name="Sparkles" className="h-5 w-5 text-content-muted" />
+                  <span>{item}</span>
                 </div>
               ))}
             </div>
@@ -420,11 +299,11 @@ export default function SpaceDetail() {
           <Section title="Regras da casa">
             <ul className="space-y-2">
               {space.rules.map((rule) => (
-                <li key={rule.id} className="flex items-center gap-2 text-sm">
+                <li key={rule.id} className="flex items-center gap-2.5">
                   {rule.isAllowed ? (
-                    <Check className="h-4 w-4 text-success" />
+                    <Check className="h-4 w-4 flex-shrink-0 text-success" aria-label="Permitido" />
                   ) : (
-                    <X className="h-4 w-4 text-error" />
+                    <X className="h-4 w-4 flex-shrink-0 text-error" aria-label="Não permitido" />
                   )}
                   <span className={rule.isAllowed ? 'text-content' : 'text-content-muted line-through'}>
                     {rule.description}
@@ -434,7 +313,7 @@ export default function SpaceDetail() {
             </ul>
           </Section>
 
-          <Section title={`Avaliações (${space.reviewCount})`}>
+          <Section id="avaliacoes" title={`Avaliações (${space.reviewCount})`}>
             <div className="grid gap-4 sm:grid-cols-2">
               {reviews.slice(0, reviewLimit).map((r) => (
                 <ReviewCard key={r.id} review={r} />
@@ -464,7 +343,7 @@ export default function SpaceDetail() {
 
         {/* Calculadora — sticky no desktop */}
         <aside ref={calcRef} id="reservar" className="lg:w-[360px] lg:flex-shrink-0">
-          <div className="lg:sticky lg:top-20">
+          <div className="lg:sticky lg:top-24">
             <PriceCalculator
               space={space}
               date={selectedDate}
@@ -478,35 +357,44 @@ export default function SpaceDetail() {
         </aside>
       </div>
 
-      {/* Barra fixa mobile — só enquanto a calculadora não está visível */}
+      {/* Barra fixa mobile (acima da tab bar) — some quando a calculadora está na tela,
+          para não haver dois CTAs "Reservar" ao mesmo tempo */}
       <div
-        className={`fixed inset-x-0 bottom-16 z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-4 py-3 transition-opacity md:hidden ${
-          calcVisible ? 'pointer-events-none opacity-0' : 'opacity-100'
+        className={`fixed inset-x-0 bottom-[calc(57px+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-line bg-white px-5 py-3 shadow-bar transition-[opacity,transform] duration-base ease-soft md:hidden ${
+          calcVisible ? 'pointer-events-none translate-y-2 opacity-0' : 'opacity-100'
         }`}
+        aria-hidden={calcVisible}
       >
         <div>
-          <p className="font-display text-lg font-semibold">{formatBRLShort(startingPrice(space))}</p>
-          <p className="text-xs text-content-muted">por período</p>
+          <p className="text-md font-bold">
+            {formatBRLShort(startingPrice(space))} <span className="text-sm font-normal text-content-muted">/ período</span>
+          </p>
+          <p className="text-sm text-content-muted">{selectedDate ? 'Data escolhida: veja o total' : 'Escolha uma data'}</p>
         </div>
-        <Button onClick={() => document.querySelector('#reservar')?.scrollIntoView({ behavior: 'smooth' })}>
+        <Button
+          size="lg"
+          tabIndex={calcVisible ? -1 : undefined}
+          onClick={() => document.querySelector('#reservar')?.scrollIntoView({ behavior: 'smooth' })}
+        >
           Reservar
         </Button>
       </div>
 
       <GalleryLightbox
         photos={space.photos}
-        open={lightboxOpen}
-        onClose={() => setLightboxOpen(false)}
+        open={lightboxIndex !== null}
+        initialIndex={lightboxIndex ?? 0}
+        onClose={() => setLightboxIndex(null)}
         alt={space.name}
       />
     </div>
   )
 }
 
-function Section({ title, children }: { title: string; children: React.ReactNode }) {
+function Section({ id, title, children }: { id?: string; title: string; children: React.ReactNode }) {
   return (
-    <section className="mt-8 border-t border-line pt-8">
-      <h2 className="mb-4 text-xl">{title}</h2>
+    <section id={id} className="mt-10 scroll-mt-24 border-t border-line pt-10">
+      <h2 className="mb-5 text-xl font-semibold">{title}</h2>
       {children}
     </section>
   )
@@ -515,7 +403,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Legend({ className, label }: { className: string; label: string }) {
   return (
     <span className="flex items-center gap-1.5">
-      <span className={`inline-block h-3 w-3 rounded-[3px] ${className}`} />
+      <span className={`inline-block h-3 w-3 rounded ${className}`} />
       {label}
     </span>
   )
@@ -524,7 +412,7 @@ function Legend({ className, label }: { className: string; label: string }) {
 function DetailSkeleton() {
   return (
     <div className="container-page py-6">
-      <Skeleton className="h-[420px] w-full" />
+      <Skeleton className="aspect-[4/3] w-full md:aspect-[2.4/1]" />
       <div className="mt-8 flex gap-10">
         <div className="flex-1 space-y-4">
           <Skeleton className="h-8 w-2/3" />
