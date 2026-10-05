@@ -86,6 +86,11 @@ completa, que é o principal portão de qualidade aqui.
 - **Layouts**: `RootLayout` (Navbar única + Footer + `BottomTabBar` mobile, que muda conforme
   visitante/cliente/anfitrião) e `DashboardShell` (casca de `HostLayout`/`AdminLayout`: só
   passam a lista de itens). Busca: filtros vivem na URL (`utils/searchParams.ts`).
+- **Ajuda (i)**: textos em `src/content/pageHelp.ts` (por rota), prints em `public/help/<id>-<n>.webp`.
+  Mudou uma tela? Rode o site em mock na porta 5174 e `node scripts/capture-help.mjs` +
+  `python scripts/help-to-webp.py` (pasta `client/`; `ONLY=id1,id2` recaptura só algumas).
+- **Deploy**: Cloudflare Workers Static Assets (`client/wrangler.jsonc` + `public/_headers`);
+  passo a passo em `docs/DEPLOY-CLOUDFLARE.md`. Variáveis `VITE_*` são de BUILD.
 - **Imagens**: use `<Img>` (`components/ui/Img.tsx`), que tem fallback para picsum quando a
   URL do Unsplash falha. Evita imagem quebrada em demo.
 - **Alias `@/`** → `client/src/`.

@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { ArrowLeft, LogOut, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Logo } from './Logo'
+import { PageHelp } from '@/components/shared/PageHelp'
 import { Avatar } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { cn } from '@/utils/cn'
@@ -201,6 +202,7 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
         <main id="painel-conteudo" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6 lg:px-10 lg:py-10">
           <Outlet />
         </main>
+        <PageHelp />
       </div>
     </div>
   )
