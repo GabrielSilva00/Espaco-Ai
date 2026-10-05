@@ -50,14 +50,17 @@ export default function Home() {
         </div>
 
         {/* Cobre a tela inteira (100svh) — o vídeo começa atrás do menu transparente */}
-        <div className="container-page flex min-h-[100svh] flex-col items-center justify-center gap-8 pb-36 pt-24 text-center md:pb-28">
+        <div className="container-page flex min-h-[100svh] flex-col items-center justify-center gap-8 pb-36 pt-24 text-center md:pb-20 md:pt-28 md:[@media(min-height:720px)]:pt-40">
           {/* Título da página para leitores de tela/SEO; visualmente a marca é o destaque */}
           <h1 className="sr-only">GFespaço: espaços para eventos</h1>
           <AnimatedLogo />
-          <p className="max-w-xl text-md text-white/90">
-            Compare espaços, veja o preço total antes de reservar e assine o contrato online.
-          </p>
-          <SearchBar className="w-full max-w-3xl text-left shadow-modal" />
+          {/* Busca um pouco abaixo da marca, com a frase de apoio logo embaixo dela */}
+          <div className="flex w-full flex-col items-center gap-5 md:mt-8 md:[@media(min-height:720px)]:mt-28">
+            <SearchBar className="w-full max-w-3xl text-left shadow-modal" />
+            <p className="max-w-xl text-md text-white/90">
+              Compare espaços, veja o preço total antes de reservar e assine o contrato online.
+            </p>
+          </div>
         </div>
 
         {/* Indicador para rolar a página (acima da tab bar no celular) */}
