@@ -56,7 +56,7 @@ export function Navbar() {
         )}
       />
       <div className="container-page relative flex h-16 items-center justify-between gap-4">
-        <div className="flex items-center gap-8">
+        <div className="flex items-center">
           {/* Sobre o vídeo da Home a marca já aparece grande no centro: a logo do menu some */}
           <div
             className={cn('transition-opacity duration-500 ease-soft', overHero && 'pointer-events-none opacity-0')}
@@ -64,27 +64,29 @@ export function Navbar() {
           >
             <Logo />
           </div>
-          <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
-            {links.map((l) => (
-              <NavLink
-                key={l.to}
-                to={l.to}
-                className={({ isActive }) =>
-                  cn(
-                    'rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-fast',
-                    overHero
-                      ? 'text-white/90 hover:bg-white/10 hover:text-white'
-                      : isActive
-                        ? 'bg-surface-alt text-content'
-                        : 'text-content-muted hover:bg-surface-alt hover:text-content',
-                  )
-                }
-              >
-                {l.label}
-              </NavLink>
-            ))}
-          </nav>
         </div>
+
+        {/* Links principais centralizados na barra (desktop) */}
+        <nav aria-label="Principal" className="hidden items-center gap-1 md:flex lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2">
+          {links.map((l) => (
+            <NavLink
+              key={l.to}
+              to={l.to}
+              className={({ isActive }) =>
+                cn(
+                  'whitespace-nowrap rounded-full px-3 py-2 lg:px-4 text-sm font-semibold transition-colors duration-fast',
+                  overHero
+                    ? 'text-white/90 hover:bg-white/10 hover:text-white'
+                    : isActive
+                      ? 'bg-surface-alt text-content'
+                      : 'text-content-muted hover:bg-surface-alt hover:text-content',
+                )
+              }
+            >
+              {l.label}
+            </NavLink>
+          ))}
+        </nav>
 
         <div className="flex items-center gap-2">
           {isAuthenticated ? (
