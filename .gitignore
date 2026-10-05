@@ -30,3 +30,9 @@ npm-debug.log*
 # Supabase CLI (temp/local)
 supabase/.temp/
 supabase/.branches/
+
+# Cloudflare / Wrangler
+.wrangler/
+client/.wrangler/
+.dev.vars*
+client/.env.production
