@@ -1,10 +1,11 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button, Checkbox, Input, Modal, PasswordField, Select, Stepper } from '@/components/ui'
 import { IconGoogle } from '@/components/shared/BrandIcons'
+import { AuthSwitch } from '@/components/shared/AuthSwitch'
 import {
   registerStep1Schema,
   registerStep2Schema,
@@ -51,9 +52,10 @@ export default function Register() {
 
   return (
     <AuthLayout quote="“Anuncie seu espaço ou encontre o lugar ideal — tudo em um só lugar.”">
-      <Stepper className="mb-8" steps={['Seus dados', 'Seu perfil']} current={step - 1} />
+      <AuthSwitch active="cadastrar" />
+      <Stepper className="mt-7" steps={['Seus dados', 'Seu perfil']} current={step - 1} />
 
-      <h1 className="text-3xl font-semibold">Criar conta</h1>
+      <h1 className="mt-6 text-2xl font-semibold sm:text-3xl">Criar conta</h1>
       <p className="mt-2 text-content-muted">
         {step === 1 ? 'Comece com seus dados pessoais.' : 'Quase lá! Conte-nos um pouco sobre você.'}
       </p>
@@ -118,12 +120,6 @@ export default function Register() {
         />
       )}
 
-      <p className="mt-8 text-center text-content-muted">
-        Já tem conta?{' '}
-        <Link to="/entrar" className="font-semibold text-accent underline-offset-4 hover:text-accent-hover hover:underline">
-          Entrar
-        </Link>
-      </p>
 
       <Modal open={termsOpen} onClose={() => setTermsOpen(false)} title="Termos de Uso e Privacidade">
         <div className="space-y-3 text-sm text-content-muted">

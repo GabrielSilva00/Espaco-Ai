@@ -6,6 +6,7 @@ import { Mail } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button, Checkbox, Input, PasswordField } from '@/components/ui'
 import { IconGoogle } from '@/components/shared/BrandIcons'
+import { AuthSwitch } from '@/components/shared/AuthSwitch'
 import { loginSchema, type LoginValues } from '@/schemas/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
@@ -72,19 +73,21 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <h1 className="text-3xl font-semibold">Entrar</h1>
-      <p className="mt-2 text-content-muted">Acesse suas reservas, mensagens e favoritos.</p>
+      <AuthSwitch active="entrar" />
+
+      <h1 className="mt-7 text-2xl font-semibold sm:text-3xl">Que bom ter você de volta</h1>
+      <p className="mt-2 text-content-muted">Entre para ver suas reservas, mensagens e favoritos.</p>
 
       {flags?.googleLoginEnabled && (
         <>
-          <Button variant="secondary" type="button" fullWidth size="lg" className="mt-8" onClick={handleGoogle}>
+          <Button variant="secondary" type="button" fullWidth size="lg" className="mt-7" onClick={handleGoogle}>
             <IconGoogle className="h-5 w-5" /> Continuar com Google
           </Button>
           <Divider />
         </>
       )}
 
-      <form onSubmit={handleSubmit(onSubmit)} className={flags?.googleLoginEnabled ? 'space-y-4' : 'mt-8 space-y-4'} noValidate>
+      <form onSubmit={handleSubmit(onSubmit)} className={flags?.googleLoginEnabled ? 'space-y-4' : 'mt-7 space-y-4'} noValidate>
         <Input
           label="E-mail"
           type="email"
@@ -95,17 +98,19 @@ export default function Login() {
           error={errors.email?.message}
           {...register('email')}
         />
-        <PasswordField
-          label="Senha"
-          autoComplete="current-password"
-          error={errors.password?.message}
-          {...register('password')}
-        />
-        <div className="flex items-center justify-between">
-          <Checkbox label="Manter conectado" {...register('remember')} />
-          <Link to="/esqueci-senha" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
-            Esqueci a senha
-          </Link>
+        <div>
+          <PasswordField
+            label="Senha"
+            autoComplete="current-password"
+            error={errors.password?.message}
+            {...register('password')}
+          />
+          <div className="mt-2 flex items-center justify-between">
+            <Checkbox label="Manter conectado" {...register('remember')} />
+            <Link to="/esqueci-senha" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
+              Esqueci a senha
+            </Link>
+          </div>
         </div>
 
         {serverError && (
@@ -119,11 +124,16 @@ export default function Login() {
         </Button>
       </form>
 
-      <p className="mt-8 text-center text-content-muted">
-        Ainda não tem conta?{' '}
-        <Link to="/cadastrar" state={location.state} className="font-semibold text-accent underline-offset-4 hover:underline">
-          Criar conta grátis
+      <p className="mt-6 text-center text-xs leading-relaxed text-content-muted">
+        Ao continuar, você concorda com os{' '}
+        <Link to="/termos" className="font-semibold underline underline-offset-2 hover:text-content">
+          Termos de uso
+        </Link>{' '}
+        e a{' '}
+        <Link to="/privacidade" className="font-semibold underline underline-offset-2 hover:text-content">
+          Política de privacidade
         </Link>
+        .
       </p>
     </AuthLayout>
   )
