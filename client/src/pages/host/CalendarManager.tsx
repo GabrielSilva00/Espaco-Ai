@@ -793,7 +793,7 @@ export default function CalendarManager() {
                           {free.map((p) => (
                             <span
                               key={p.period}
-                              className="rounded-badge bg-success/10 px-2 py-0.5 text-xs font-medium text-success"
+                              className="rounded-badge bg-success-soft px-2 py-0.5 text-xs font-medium text-success"
                             >
                               {PERIOD_LABELS[p.period]}
                             </span>
@@ -917,7 +917,7 @@ export default function CalendarManager() {
                 }}
               />
               {manualSpace && manual.date && manualPeriodOptions.length === 0 && (
-                <p className="mt-1 text-xs text-error">
+                <p role="alert" className="mt-1 text-sm font-medium text-error">
                   Todos os períodos desta data já estão reservados ou bloqueados.
                 </p>
               )}

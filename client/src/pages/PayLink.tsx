@@ -84,7 +84,7 @@ export default function PayLink() {
       <div className="container-page py-24 text-center">
         <h1 className="text-2xl">Link inválido</h1>
         <p className="mt-2 text-content-muted">Este link de pagamento não existe ou foi cancelado.</p>
-        <Link to="/" className="mt-4 inline-block text-primary underline">
+        <Link to="/" className="mt-4 inline-block text-accent underline underline-offset-4 hover:text-accent-hover">
           Voltar para o início
         </Link>
       </div>
@@ -225,7 +225,7 @@ export default function PayLink() {
                   <button
                     type="button"
                     onClick={openContract}
-                    className="mb-2 text-sm font-medium text-primary underline"
+                    className="mb-2 text-sm font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
                   >
                     Ler contrato completo
                   </button>

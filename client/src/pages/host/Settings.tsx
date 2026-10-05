@@ -162,12 +162,12 @@ export default function Settings() {
       <p className="text-content-muted">Gerencie seu perfil, recebimentos e preferências de anfitrião.</p>
 
       {mpReturn === 'connected' && (
-        <p className="mt-4 rounded-input bg-success/10 px-3 py-2 text-sm text-success">
+        <p className="mt-4 rounded-input bg-success-soft px-3 py-2 text-sm text-success">
           Conta Mercado Pago conectada com sucesso!
         </p>
       )}
       {mpReturn === 'erro' && (
-        <p className="mt-4 rounded-input bg-error/10 px-3 py-2 text-sm text-error">
+        <p role="alert" className="mt-4 rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error">
           Não foi possível conectar a conta Mercado Pago. Tente novamente.
         </p>
       )}
@@ -268,7 +268,7 @@ export default function Settings() {
                           href="https://www.mercadopago.com.br/hub/registration/landing"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-medium text-primary underline"
+                          className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
                         >
                           mercadopago.com.br
                         </a>{' '}
@@ -315,7 +315,7 @@ export default function Settings() {
                           href="https://www.mercadopago.com.br"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-medium text-primary underline"
+                          className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
                         >
                           mercadopago.com.br
                         </a>
@@ -327,7 +327,7 @@ export default function Settings() {
                           href="https://www.mercadopago.com.br/security/connected-apps"
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="font-medium text-primary underline"
+                          className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
                         >
                           Segurança → Aplicativos conectados
                         </a>{' '}

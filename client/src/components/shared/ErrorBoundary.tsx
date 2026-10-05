@@ -38,7 +38,7 @@ export class ErrorBoundary extends Component<Props, State> {
         <span className="flex h-14 w-14 items-center justify-center rounded-full bg-error-soft text-error">
           <AlertTriangle className="h-6 w-6" aria-hidden />
         </span>
-        <h1 className="mt-4 text-2xl">Algo deu errado nesta página</h1>
+        <h1 className="mt-4 text-2xl font-semibold">Algo deu errado nesta página</h1>
         <p className="mt-2 max-w-md text-content-muted">
           Tente recarregar. Se o problema continuar, volte para o início e tente de novo.
         </p>

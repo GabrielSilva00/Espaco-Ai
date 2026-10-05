@@ -8,8 +8,8 @@ import { formatBRLShort } from '@/utils/format'
 import { startingPrice } from '@/utils/pricing'
 
 const statusMeta: Record<SpaceStatus, { label: string; className: string }> = {
-  ACTIVE: { label: 'Ativo', className: 'bg-success/10 text-success' },
-  PAUSED: { label: 'Pausado', className: 'bg-accent/15 text-accent-hover' },
+  ACTIVE: { label: 'Ativo', className: 'bg-success-soft text-success' },
+  PAUSED: { label: 'Pausado', className: 'bg-accent-soft text-accent-strong' },
   DRAFT: { label: 'Rascunho', className: 'bg-content/5 text-content-muted' },
 }
 

@@ -2,9 +2,10 @@ import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Mail, Lock } from 'lucide-react'
+import { Mail } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
-import { Button, Checkbox, Input } from '@/components/ui'
+import { Button, Checkbox, Input, PasswordField } from '@/components/ui'
+import { IconGoogle } from '@/components/shared/BrandIcons'
 import { loginSchema, type LoginValues } from '@/schemas/auth'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
@@ -71,35 +72,46 @@ export default function Login() {
 
   return (
     <AuthLayout>
-      <h1 className="text-3xl">Bem-vindo de volta</h1>
-      <p className="mt-2 text-content-muted">Entre para gerenciar suas reservas e mensagens.</p>
+      <h1 className="text-3xl font-semibold">Entrar</h1>
+      <p className="mt-2 text-content-muted">Acesse suas reservas, mensagens e favoritos.</p>
 
-      <form onSubmit={handleSubmit(onSubmit)} className="mt-8 space-y-4" noValidate>
+      {flags?.googleLoginEnabled && (
+        <>
+          <Button variant="secondary" type="button" fullWidth size="lg" className="mt-8" onClick={handleGoogle}>
+            <IconGoogle className="h-5 w-5" /> Continuar com Google
+          </Button>
+          <Divider />
+        </>
+      )}
+
+      <form onSubmit={handleSubmit(onSubmit)} className={flags?.googleLoginEnabled ? 'space-y-4' : 'mt-8 space-y-4'} noValidate>
         <Input
           label="E-mail"
           type="email"
+          inputMode="email"
+          autoComplete="email"
           placeholder="voce@email.com"
           leftIcon={<Mail className="h-4 w-4" />}
           error={errors.email?.message}
           {...register('email')}
         />
-        <Input
+        <PasswordField
           label="Senha"
-          type="password"
-          placeholder="••••••••"
-          leftIcon={<Lock className="h-4 w-4" />}
+          autoComplete="current-password"
           error={errors.password?.message}
           {...register('password')}
         />
         <div className="flex items-center justify-between">
-          <Checkbox label="Lembrar-me" {...register('remember')} />
-          <Link to="/esqueci-senha" className="text-sm font-medium text-primary hover:text-accent">
+          <Checkbox label="Manter conectado" {...register('remember')} />
+          <Link to="/esqueci-senha" className="text-sm font-semibold text-accent underline-offset-4 hover:underline">
             Esqueci a senha
           </Link>
         </div>
 
         {serverError && (
-          <p className="rounded-input bg-error/10 px-3 py-2 text-sm text-error">{serverError}</p>
+          <p role="alert" className="rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error">
+            {serverError}
+          </p>
         )}
 
         <Button type="submit" fullWidth size="lg" loading={isSubmitting}>
@@ -107,28 +119,10 @@ export default function Login() {
         </Button>
       </form>
 
-      {(flags?.googleLoginEnabled || flags?.appleLoginEnabled) && (
-        <>
-          <Divider />
-          <div className={`grid gap-3 ${flags?.googleLoginEnabled && flags?.appleLoginEnabled ? 'grid-cols-2' : 'grid-cols-1'}`}>
-            {flags?.googleLoginEnabled && (
-              <Button variant="secondary" type="button" onClick={handleGoogle}>
-                Google
-              </Button>
-            )}
-            {flags?.appleLoginEnabled && (
-              <Button variant="secondary" type="button" disabled>
-                Apple
-              </Button>
-            )}
-          </div>
-        </>
-      )}
-
-      <p className="mt-6 text-center text-sm text-content-muted">
-        Não tem conta?{' '}
-        <Link to="/cadastrar" className="font-medium text-primary hover:text-accent">
-          Cadastre-se
+      <p className="mt-8 text-center text-content-muted">
+        Ainda não tem conta?{' '}
+        <Link to="/cadastrar" state={location.state} className="font-semibold text-accent underline-offset-4 hover:underline">
+          Criar conta grátis
         </Link>
       </p>
     </AuthLayout>
@@ -137,9 +131,9 @@ export default function Login() {
 
 function Divider() {
   return (
-    <div className="my-6 flex items-center gap-3 text-xs text-content-muted">
+    <div className="my-6 flex items-center gap-3 text-sm text-content-muted">
       <span className="h-px flex-1 bg-line" />
-      ou continue com
+      ou com e-mail
       <span className="h-px flex-1 bg-line" />
     </div>
   )

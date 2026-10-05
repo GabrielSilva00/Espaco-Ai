@@ -49,7 +49,7 @@ export default function CompleteProfile() {
 
   return (
     <AuthLayout quote="“Falta pouco para você aproveitar a GFespaço por completo.”">
-      <h1 className="text-3xl">Completar cadastro</h1>
+      <h1 className="text-3xl font-semibold">Completar cadastro</h1>
       <p className="mt-2 text-content-muted">
         Sua conta do Google foi conectada. Precisamos de mais alguns dados para finalizar.
       </p>
@@ -91,7 +91,7 @@ export default function CompleteProfile() {
                 <button
                   type="button"
                   onClick={() => setTermsOpen(true)}
-                  className="font-medium text-primary underline"
+                  className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover"
                 >
                   Termos de Uso e a Política de Privacidade
                 </button>
@@ -99,11 +99,11 @@ export default function CompleteProfile() {
             }
             {...register('acceptTerms')}
           />
-          {errors.acceptTerms && <p className="mt-1 text-xs text-error">{errors.acceptTerms.message}</p>}
+          {errors.acceptTerms && <p role="alert" className="mt-1 text-sm font-medium text-error">{errors.acceptTerms.message}</p>}
         </div>
 
         {serverError && (
-          <p className="rounded-input bg-error/10 px-3 py-2 text-sm text-error">{serverError}</p>
+          <p role="alert" className="rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error">{serverError}</p>
         )}
 
         <Button type="submit" fullWidth size="lg" loading={isSubmitting}>
@@ -124,11 +124,11 @@ export default function CompleteProfile() {
           </p>
           <p className="pt-2">
             Leia os documentos completos:{' '}
-            <a href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline">
+            <a href="/termos" target="_blank" rel="noopener" className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover">
               Termos de Uso
             </a>{' '}
             ·{' '}
-            <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-primary underline">
+            <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover">
               Política de Privacidade
             </a>
             .

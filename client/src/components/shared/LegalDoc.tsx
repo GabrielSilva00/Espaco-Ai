@@ -8,7 +8,7 @@ interface LegalDocProps {
 export function LegalDoc({ title, updatedAt, children }: LegalDocProps) {
   return (
     <div className="container-page max-w-3xl py-12">
-      <h1 className="text-3xl">{title}</h1>
+      <h1 className="text-3xl font-semibold">{title}</h1>
       <p className="mt-1 text-sm text-content-muted">Última atualização: {updatedAt}</p>
       <div className="mt-8 space-y-6 leading-relaxed text-content-muted [&_li]:ml-1 [&_strong]:text-content [&_ul]:list-disc [&_ul]:space-y-1 [&_ul]:pl-5">
         {children}

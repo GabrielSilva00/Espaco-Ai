@@ -30,7 +30,7 @@ export default function ContractView() {
     return (
       <div className="container-page py-24 text-center">
         <h1 className="text-2xl">Contrato não encontrado</h1>
-        <Link to={origin?.from ?? '/perfil'} className="mt-4 inline-block text-primary underline">
+        <Link to={origin?.from ?? '/perfil'} className="mt-4 inline-block text-accent underline underline-offset-4 hover:text-accent-hover">
           Voltar
         </Link>
       </div>

@@ -86,7 +86,7 @@ export default function PaymentLinks() {
       </div>
 
       {actionError && (
-        <p className="mt-4 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{actionError}</p>
+        <p role="alert" className="mt-4 rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error">{actionError}</p>
       )}
 
       <div className="mt-6">

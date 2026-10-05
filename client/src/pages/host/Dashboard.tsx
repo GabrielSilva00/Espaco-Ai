@@ -177,7 +177,7 @@ export default function Dashboard() {
         {/* CTAs de ação */}
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div className="flex items-center gap-4 rounded-card border border-line bg-white p-5">
-            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
               <LinkIcon className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -192,7 +192,7 @@ export default function Dashboard() {
           </div>
 
           <div className="flex items-center gap-4 rounded-card border border-line bg-white p-5">
-            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent/10 text-accent">
+            <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent">
               <Share2 className="h-5 w-5" />
             </span>
             <div className="min-w-0 flex-1">
@@ -340,7 +340,7 @@ function AdvantageCard({
 }) {
   return (
     <div className="rounded-card border border-line bg-white p-4">
-      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent/10 text-accent">
+      <span className="flex h-9 w-9 items-center justify-center rounded-full bg-accent-soft text-accent">
         {icon}
       </span>
       <p className="mt-3 text-sm font-medium">{title}</p>

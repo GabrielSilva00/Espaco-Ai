@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom'
+import { ArrowLeft } from 'lucide-react'
 import { Logo } from './Logo'
-import { Img } from '@/components/ui'
+import { EVENT_TYPE_IMAGES } from '@/utils/constants'
 
 interface AuthLayoutProps {
   children: React.ReactNode
@@ -8,37 +9,33 @@ interface AuthLayoutProps {
   quote?: string
 }
 
-/** Split-screen: imagem de evento à esquerda, formulário à direita. */
+/** Tela dividida: formulário à esquerda (foco) e foto de evento à direita (desktop). */
 export function AuthLayout({ children, quote }: AuthLayoutProps) {
   return (
-    <div className="flex min-h-screen">
-      <div className="relative hidden w-[45%] flex-shrink-0 lg:block">
-        <Img
-          src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?auto=format&fit=crop&w=1200&q=80"
-          alt="Espaço de evento ao entardecer"
-          fallbackSeed="auth-cover"
-          className="absolute inset-0 h-full w-full"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-primary/80 to-primary/20" />
-        <div className="absolute inset-0 flex flex-col justify-between p-10 text-white">
-          <Logo light />
-          <p className="max-w-sm font-display text-2xl leading-snug">
-            {quote ?? '“Cada celebração merece o cenário perfeito.”'}
-          </p>
-        </div>
+    <div className="flex min-h-screen bg-surface">
+      <div className="flex flex-1 flex-col">
+        <header className="flex h-16 items-center justify-between px-5 sm:px-8">
+          <Logo />
+          <Link
+            to="/"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-content-muted transition-colors duration-fast hover:text-content"
+          >
+            <ArrowLeft className="h-4 w-4" aria-hidden /> Voltar ao site
+          </Link>
+        </header>
+        <main className="flex flex-1 items-center justify-center px-5 py-10">
+          <div className="w-full max-w-md">{children}</div>
+        </main>
       </div>
 
-      <div className="flex flex-1 flex-col">
-        <div className="border-b border-line p-5 lg:hidden">
-          <Logo />
-        </div>
-        <div className="flex flex-1 items-center justify-center px-5 py-10">
-          <div className="w-full max-w-md">{children}</div>
-        </div>
-        <div className="p-5 text-center text-xs text-content-muted">
-          <Link to="/" className="hover:text-content">
-            ← Voltar para o início
-          </Link>
+      <div className="relative hidden w-[44%] flex-shrink-0 p-4 lg:block">
+        <div className="relative h-full overflow-hidden rounded-modal">
+          <img src={EVENT_TYPE_IMAGES.WEDDING} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          {/* Véu escuro só no rodapé para a frase ficar legível */}
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-primary/85 to-transparent" />
+          <p className="absolute inset-x-0 bottom-0 max-w-md p-10 font-display text-2xl font-semibold leading-snug text-white">
+            {quote ?? 'Cada celebração merece o lugar certo.'}
+          </p>
         </div>
       </div>
     </div>

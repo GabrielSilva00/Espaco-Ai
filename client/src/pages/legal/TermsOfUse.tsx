@@ -16,7 +16,7 @@ export default function TermsOfUse() {
         <strong>GFespaço</strong> ("GFespaço", "plataforma", "nós"), um marketplace que intermedia a
         locação de espaços para eventos. Ao criar uma conta ou utilizar a plataforma, você ("usuário")
         declara ter lido, compreendido e aceito estes Termos e a nossa{' '}
-        <a href="/privacidade" className="font-medium text-primary underline">Política de Privacidade</a>.
+        <a href="/privacidade" className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover">Política de Privacidade</a>.
       </p>
       <p>
         Este é um documento modelo e deve ser revisado por assessoria jurídica antes do uso em

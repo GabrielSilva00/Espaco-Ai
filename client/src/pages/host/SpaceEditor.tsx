@@ -688,7 +688,7 @@ export default function SpaceEditor() {
                         type="button"
                         onClick={() => update({ rules: s.rules.filter((_, j) => j !== i) })}
                         aria-label="Remover regra"
-                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-input text-content-muted hover:bg-error/10 hover:text-error"
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-input text-content-muted hover:bg-error-soft hover:text-error"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -755,7 +755,7 @@ export default function SpaceEditor() {
       </div>
 
       {error && (
-        <p className="mt-4 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{error}</p>
+        <p role="alert" className="mt-4 rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error">{error}</p>
       )}
 
       {/* Navegação */}

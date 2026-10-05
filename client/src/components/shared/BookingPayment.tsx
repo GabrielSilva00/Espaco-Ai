@@ -107,7 +107,7 @@ export function BookingPayment({ bookingId, amount, publicKey, payerEmail, onApp
         criptografados e não passam pela GFespaço.
       </p>
       {payError && (
-        <p className="mb-3 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{payError}</p>
+        <p role="alert" className="mb-3 rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error">{payError}</p>
       )}
       <MercadoPagoBrick
         publicKey={publicKey}

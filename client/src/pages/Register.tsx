@@ -3,7 +3,8 @@ import { Link, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { AuthLayout } from '@/components/layout/AuthLayout'
-import { Button, Checkbox, Input, Modal, Select } from '@/components/ui'
+import { Button, Checkbox, Input, Modal, PasswordField, Select, Stepper } from '@/components/ui'
+import { IconGoogle } from '@/components/shared/BrandIcons'
 import {
   registerStep1Schema,
   registerStep2Schema,
@@ -17,7 +18,7 @@ import { maskCPF, maskPhone, passwordStrength } from '@/utils/format'
 import { useAuthStore } from '@/stores/authStore'
 
 const strengthLabels = ['Muito fraca', 'Fraca', 'Média', 'Boa', 'Forte']
-const strengthColors = ['bg-error', 'bg-error', 'bg-accent', 'bg-success', 'bg-success']
+const strengthColors = ['bg-error', 'bg-error', 'bg-warning', 'bg-success', 'bg-success']
 
 const roleOptions = [
   { value: 'CLIENT', label: 'Quero reservar espaços' },
@@ -50,24 +51,24 @@ export default function Register() {
 
   return (
     <AuthLayout quote="“Anuncie seu espaço ou encontre o lugar ideal — tudo em um só lugar.”">
-      <div className="mb-6 flex items-center gap-2 text-sm">
-        <StepDot active={step >= 1} label="Dados pessoais" n={1} />
-        <span className="h-px flex-1 bg-line" />
-        <StepDot active={step >= 2} label="Perfil" n={2} />
-      </div>
+      <Stepper className="mb-8" steps={['Seus dados', 'Seu perfil']} current={step - 1} />
 
-      <h1 className="text-3xl">Criar conta</h1>
+      <h1 className="text-3xl font-semibold">Criar conta</h1>
       <p className="mt-2 text-content-muted">
         {step === 1 ? 'Comece com seus dados pessoais.' : 'Quase lá! Conte-nos um pouco sobre você.'}
       </p>
 
       {step === 1 && flags?.googleLoginEnabled && (
         <>
-          <Button variant="secondary" type="button" fullWidth className="mt-6" onClick={handleGoogle}>
-            Cadastrar com Google
+          <Button variant="secondary" type="button" fullWidth size="lg" className="mt-8" onClick={handleGoogle}>
+            <IconGoogle className="h-5 w-5" /> Cadastrar com Google
           </Button>
-          {googleError && <p className="mt-2 text-xs text-error">{googleError}</p>}
-          <div className="my-6 flex items-center gap-3 text-xs text-content-muted">
+          {googleError && (
+            <p role="alert" className="mt-2 text-sm font-medium text-error">
+              {googleError}
+            </p>
+          )}
+          <div className="my-6 flex items-center gap-3 text-sm text-content-muted">
             <span className="h-px flex-1 bg-line" />
             ou preencha seus dados
             <span className="h-px flex-1 bg-line" />
@@ -76,7 +77,7 @@ export default function Register() {
       )}
 
       {serverMsg && (
-        <p className="mt-4 rounded-input border border-line bg-surface-alt px-3 py-2 text-sm text-content">
+        <p role="status" className="mt-4 rounded-input bg-accent-soft px-4 py-3 text-sm font-medium text-accent-strong">
           {serverMsg}
         </p>
       )}
@@ -117,9 +118,9 @@ export default function Register() {
         />
       )}
 
-      <p className="mt-6 text-center text-sm text-content-muted">
+      <p className="mt-8 text-center text-content-muted">
         Já tem conta?{' '}
-        <Link to="/entrar" className="font-medium text-primary hover:text-accent">
+        <Link to="/entrar" className="font-semibold text-accent underline-offset-4 hover:text-accent-hover hover:underline">
           Entrar
         </Link>
       </p>
@@ -137,11 +138,11 @@ export default function Register() {
           </p>
           <p className="pt-2">
             Leia os documentos completos:{' '}
-            <a href="/termos" target="_blank" rel="noopener" className="font-medium text-primary underline">
+            <a href="/termos" target="_blank" rel="noopener" className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover">
               Termos de Uso
             </a>{' '}
             ·{' '}
-            <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-primary underline">
+            <a href="/privacidade" target="_blank" rel="noopener" className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover">
               Política de Privacidade
             </a>
             .
@@ -177,24 +178,29 @@ function Step1({
   return (
     <form onSubmit={handleSubmit(onNext)} className="mt-6 space-y-4" noValidate>
       <div className="grid grid-cols-2 gap-3">
-        <Input label="Nome" error={errors.name?.message} {...register('name')} />
-        <Input label="Sobrenome" error={errors.lastName?.message} {...register('lastName')} />
+        <Input label="Nome" autoComplete="given-name" error={errors.name?.message} {...register('name')} />
+        <Input label="Sobrenome" autoComplete="family-name" error={errors.lastName?.message} {...register('lastName')} />
       </div>
       <Input
         label="CPF"
         placeholder="000.000.000-00"
+        inputMode="numeric"
+        hint="Usado no contrato de locação."
         error={errors.cpf?.message}
         {...register('cpf', { onChange: (e) => setValue('cpf', maskCPF(e.target.value)) })}
       />
       <Input
         label="Telefone"
         placeholder="(11) 99999-9999"
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel"
         error={errors.phone?.message}
         {...register('phone', { onChange: (e) => setValue('phone', maskPhone(e.target.value)) })}
       />
-      <Input label="E-mail" type="email" error={errors.email?.message} {...register('email')} />
+      <Input label="E-mail" type="email" inputMode="email" autoComplete="email" error={errors.email?.message} {...register('email')} />
       <div>
-        <Input label="Senha" type="password" error={errors.password?.message} {...register('password')} />
+        <PasswordField label="Senha" autoComplete="new-password" hint="Mínimo de 8 caracteres." error={errors.password?.message} {...register('password')} />
         {pw && (
           <div className="mt-1.5 flex items-center gap-2">
             <div className="flex flex-1 gap-1">
@@ -205,13 +211,15 @@ function Step1({
                 />
               ))}
             </div>
-            <span className="text-xs text-content-muted">{strengthLabels[score]}</span>
+            <span className="text-xs font-semibold text-content-muted" aria-live="polite">
+              Força: {strengthLabels[score]}
+            </span>
           </div>
         )}
       </div>
-      <Input
+      <PasswordField
         label="Confirmar senha"
-        type="password"
+        autoComplete="new-password"
         error={errors.confirmPassword?.message}
         {...register('confirmPassword')}
       />
@@ -244,8 +252,8 @@ function Step2({
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="mt-6 space-y-4" noValidate>
       <div className="grid grid-cols-[1fr_120px] gap-3">
-        <Input label="Cidade" error={errors.city?.message} {...register('city')} />
-        <Input label="Estado" placeholder="SP" maxLength={2} error={errors.state?.message} {...register('state')} />
+        <Input label="Cidade" autoComplete="address-level2" error={errors.city?.message} {...register('city')} />
+        <Input label="Estado" placeholder="SP" maxLength={2} autoComplete="address-level1" error={errors.state?.message} {...register('state')} />
       </div>
       <Select
         label="Como você quer usar a GFespaço?"
@@ -258,17 +266,21 @@ function Step2({
           label={
             <span>
               Li e aceito os{' '}
-              <button type="button" onClick={onOpenTerms} className="font-medium text-primary underline">
+              <button type="button" onClick={onOpenTerms} className="font-medium text-accent underline underline-offset-4 hover:text-accent-hover">
                 Termos de Uso e a Política de Privacidade
               </button>
             </span>
           }
           {...register('acceptTerms')}
         />
-        {errors.acceptTerms && <p className="mt-1 text-xs text-error">{errors.acceptTerms.message}</p>}
+        {errors.acceptTerms && (
+          <p role="alert" className="ml-[30px] mt-1 text-sm font-medium text-error">
+            {errors.acceptTerms.message}
+          </p>
+        )}
       </div>
       <div className="flex gap-3">
-        <Button type="button" variant="secondary" onClick={onBack} className="flex-1">
+        <Button type="button" variant="ghost" onClick={onBack} className="flex-1">
           Voltar
         </Button>
         <Button type="submit" loading={isSubmitting} className="flex-1">
@@ -276,20 +288,5 @@ function Step2({
         </Button>
       </div>
     </form>
-  )
-}
-
-function StepDot({ active, label, n }: { active: boolean; label: string; n: number }) {
-  return (
-    <span className="flex items-center gap-2">
-      <span
-        className={`flex h-6 w-6 items-center justify-center rounded-full text-xs font-medium ${
-          active ? 'bg-primary text-white' : 'bg-surface-alt text-content-muted'
-        }`}
-      >
-        {n}
-      </span>
-      <span className={active ? 'font-medium text-content' : 'text-content-muted'}>{label}</span>
-    </span>
   )
 }

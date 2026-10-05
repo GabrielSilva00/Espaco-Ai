@@ -235,9 +235,9 @@ export default function Finances() {
                   {detail.netAmount < 0 ? '−' : '+'}{formatBRLShort(Math.abs(detail.netAmount))}
                 </p>
                 <span className={`mt-0.5 inline-block rounded-badge px-2 py-0.5 text-xs font-medium ${
-                  detail.status === 'COMPLETED' ? 'bg-success/10 text-success'
-                    : detail.status === 'PENDING' ? 'bg-accent/15 text-accent-hover'
-                    : 'bg-error/10 text-error'
+                  detail.status === 'COMPLETED' ? 'bg-success-soft text-success'
+                    : detail.status === 'PENDING' ? 'bg-accent-soft text-accent-strong'
+                    : 'bg-error-soft text-error'
                 }`}>
                   {statusLabel[detail.status]}
                 </span>

@@ -179,9 +179,9 @@ export function Calendar({
                 isPast && 'cursor-not-allowed text-disabled-fg line-through decoration-1',
                 !isPast && state === 'available' && 'text-content hover:bg-surface-alt',
                 // Sinal não-cromático além da cor (WCAG 1.4.1): tachado p/ ocupado, sublinhados p/ demais.
-                state === 'blocked' && 'bg-error/10 text-error line-through decoration-1',
+                state === 'blocked' && 'bg-error-soft text-error line-through decoration-1',
                 state === 'confirmed' && 'bg-success/15 text-success underline decoration-dotted underline-offset-2',
-                state === 'pending' && 'bg-accent/15 text-accent-hover underline decoration-dashed underline-offset-2',
+                state === 'pending' && 'bg-accent-soft text-accent-strong underline decoration-dashed underline-offset-2',
                 isInRange && 'bg-primary/15 text-primary',
                 isSelected && 'bg-primary text-white hover:bg-primary no-underline',
               )}

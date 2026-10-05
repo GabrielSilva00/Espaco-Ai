@@ -150,7 +150,7 @@ export default function ContractConfig() {
         )}
       </div>
 
-      <Link to="/anfitriao/contratos" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-accent">
+      <Link to="/anfitriao/contratos" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-accent underline-offset-4 hover:text-accent-hover hover:underline">
         <ChevronLeft className="h-4 w-4" /> Voltar aos contratos
       </Link>
     </div>
@@ -181,7 +181,7 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
 
   return (
     <div>
-      <button onClick={onBack} className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:text-accent">
+      <button onClick={onBack} className="inline-flex items-center gap-1 text-sm font-medium text-accent underline-offset-4 hover:text-accent-hover hover:underline">
         <ChevronLeft className="h-4 w-4" /> Voltar aos modelos
       </button>
       <h1 className="mt-2 text-2xl">Editar modelo</h1>
@@ -226,7 +226,7 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
             {saved && <span className="text-sm text-success">Modelo salvo!</span>}
           </div>
           {saveError && (
-            <p className="rounded-input bg-error/10 px-3 py-2 text-sm text-error">{saveError}</p>
+            <p role="alert" className="rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error">{saveError}</p>
           )}
         </div>
 

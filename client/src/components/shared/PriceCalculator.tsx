@@ -188,7 +188,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
               {PERIOD_LABELS[periods[0].period]} <span className="text-content-muted">({timesOf(periods[0])})</span>
             </div>
             {selectedDays.some((iso) => freePeriodsForDay(iso).length === 0) && (
-              <span className="rounded-input bg-error/10 px-3 py-2 text-xs text-error">
+              <span className="rounded-input bg-error-soft px-3 py-2 text-xs text-error">
                 Um ou mais dias selecionados já estão ocupados neste período.
               </span>
             )}
@@ -222,7 +222,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
                       onChange={(e) => setDayPeriods((prev) => ({ ...prev, [iso]: e.target.value as SpacePeriod }))}
                     />
                   ) : (
-                    <span className="flex-1 rounded-input bg-error/10 px-3 py-2 text-xs text-error">
+                    <span className="flex-1 rounded-input bg-error-soft px-3 py-2 text-xs text-error">
                       Sem períodos livres neste dia
                     </span>
                   )}
@@ -309,7 +309,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
         <p
           id="guests-error"
           role="alert"
-          className="mt-3 flex items-center gap-2 rounded-input bg-error/10 px-3 py-2 text-sm text-error"
+          className="mt-3 flex items-center gap-2 rounded-input bg-error-soft px-4 py-3 text-sm font-medium text-error"
         >
           <AlertTriangle className="h-4 w-4 flex-shrink-0" aria-hidden />
           Excede a capacidade de {space.capacityStanding} convidados.
@@ -317,7 +317,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
       )}
 
       {comboInvalid && (
-        <p className="mt-3 flex items-start gap-2 rounded-input bg-accent/10 px-3 py-2 text-sm text-accent-hover">
+        <p className="mt-3 flex items-start gap-2 rounded-input bg-accent-soft px-3 py-2 text-sm text-accent-hover">
           <AlertTriangle className="h-4 w-4 flex-shrink-0" />
           Combinação de períodos não suportada. Use o mesmo período em todos os dias, ou{' '}
           <strong>Noite</strong> no primeiro dia seguido de <strong>Dia inteiro</strong> nos demais.
