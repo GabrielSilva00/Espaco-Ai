@@ -17,7 +17,7 @@ export function Logo({ light, variant, className }: LogoProps) {
       <img
         src="/logo.png"
         alt="GFespaço"
-        className={cn('h-8 w-auto transition-all duration-300', isLight && '[filter:brightness(0)_invert(1)]')}
+        className={cn('h-8 w-auto', isLight && '[filter:brightness(0)_invert(1)]')}
       />
     </Link>
   )

@@ -1,122 +1,49 @@
-import { Link, NavLink, useNavigate, useLocation } from 'react-router-dom'
-import { CalendarDays, ChevronDown, Heart, LayoutDashboard, LogOut, MapPin, MessageCircle, Search, User as UserIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Link, NavLink, useNavigate } from 'react-router-dom'
+import {
+  CalendarDays,
+  Heart,
+  LayoutDashboard,
+  LogOut,
+  MessageCircle,
+  ShieldCheck,
+  User as UserIcon,
+} from 'lucide-react'
 import { Logo } from './Logo'
-import { Avatar, Button } from '@/components/ui'
+import { Avatar, LinkButton, Menu, MenuItem, MenuLabel, MenuSeparator } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useUnreadMessages } from '@/hooks/useUnreadMessages'
 import { cn } from '@/utils/cn'
-import { EVENT_TYPE_LABELS } from '@/utils/constants'
 
-const navLinks = [
-  { to: '/seja-anfitriao', label: 'Seja um anfitrião' },
-]
-
-const CITIES = ['São Paulo', 'Rio de Janeiro', 'Belo Horizonte', 'Curitiba', 'Porto Alegre', 'Salvador', 'Brasília', 'Fortaleza']
-
-/** Navbar de desktop — fundo transparente no hero, sólido ao scrollar. */
+/**
+ * Barra superior única (mobile e desktop). Sólida, fixa e discreta:
+ * no mobile mostra só logo + entrar/avatar (a navegação principal fica na tab bar).
+ */
 export function Navbar() {
-  const { isAuthenticated, isHost, user, logout } = useAuth()
+  const { isAuthenticated, isHost, isAdmin, user, logout } = useAuth()
   const navigate = useNavigate()
-  const location = useLocation()
-  const [menuOpen, setMenuOpen] = useState(false)
   const unread = useUnreadMessages()
-  const [scrolled, setScrolled] = useState(false)
-  const isHome = location.pathname === '/'
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 60)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-
-  const transparent = isHome && !scrolled
+  const links = [
+    { to: '/buscar', label: 'Buscar espaços' },
+    isHost
+      ? { to: '/anfitriao/painel', label: 'Painel do anfitrião' }
+      : { to: '/seja-anfitriao', label: 'Anunciar meu espaço' },
+  ]
 
   return (
-    <header
-      className={cn(
-        'fixed top-0 inset-x-0 z-40 hidden md:block transition-all duration-300',
-        transparent
-          ? 'bg-transparent border-b border-transparent'
-          : 'bg-white/90 backdrop-blur-lg border-b border-line shadow-sm',
-      )}
-    >
-      <div className="container-page flex h-16 items-center justify-between">
+    <header className="fixed inset-x-0 top-0 z-40 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+      <div className="container-page flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-8">
-          <Logo variant={transparent ? 'light' : 'default'} />
-          <nav className="flex items-center gap-4">
-            {/* Filtro Tipo de Evento */}
-            <div className="relative group">
-              <button
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors',
-                  transparent
-                    ? 'text-white/90 hover:bg-white/10'
-                    : 'text-content-muted hover:bg-surface-alt',
-                )}
-              >
-                Tipo de evento
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              <div className="invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 absolute left-0 top-full pt-2 z-50">
-                <div className="w-56 rounded-modal border border-line bg-white py-1 shadow-modal">
-                  {Object.entries(EVENT_TYPE_LABELS).map(([key, label]) => (
-                    <Link
-                      key={key}
-                      to={`/buscar?tipo=${key}`}
-                      className="block px-4 py-2.5 text-sm text-content hover:bg-surface-alt transition-colors"
-                    >
-                      {label}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Filtro Cidade */}
-            <div className="relative group">
-              <button
-                className={cn(
-                  'flex items-center gap-1.5 rounded-full px-4 py-2 text-sm font-medium transition-colors',
-                  transparent
-                    ? 'text-white/90 hover:bg-white/10'
-                    : 'text-content-muted hover:bg-surface-alt',
-                )}
-              >
-                <MapPin className="h-3.5 w-3.5" />
-                Cidade
-                <ChevronDown className="h-3.5 w-3.5" />
-              </button>
-              <div className="invisible group-hover:visible opacity-0 group-hover:opacity-100 transition-all duration-200 absolute left-0 top-full pt-2 z-50">
-                <div className="w-52 rounded-modal border border-line bg-white py-1 shadow-modal">
-                  {CITIES.map((city) => (
-                    <Link
-                      key={city}
-                      to={`/buscar?cidade=${city}`}
-                      className="block px-4 py-2.5 text-sm text-content hover:bg-surface-alt transition-colors"
-                    >
-                      {city}
-                    </Link>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Nav links */}
-            {navLinks
-              .filter((l) => !(isHost && l.to === '/seja-anfitriao'))
-              .map((l) => (
+          <Logo />
+          <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
+            {links.map((l) => (
               <NavLink
                 key={l.to}
                 to={l.to}
                 className={({ isActive }) =>
                   cn(
-                    'text-sm font-medium transition-colors',
-                    transparent
-                      ? 'text-white/80 hover:text-white'
-                      : 'text-content-muted hover:text-content',
-                    isActive && (transparent ? 'text-white' : 'text-content'),
+                    'rounded-full px-4 py-2 text-sm font-semibold transition-colors duration-fast',
+                    isActive ? 'bg-surface-alt text-content' : 'text-content-muted hover:bg-surface-alt hover:text-content',
                   )
                 }
               >
@@ -126,113 +53,81 @@ export function Navbar() {
           </nav>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
           {isAuthenticated ? (
             <>
               <Link
-                to="/buscar"
-                className={cn(
-                  'rounded-input p-2 transition-colors',
-                  transparent ? 'text-white/80 hover:bg-white/10' : 'text-content-muted hover:bg-surface-alt',
-                )}
-                aria-label="Buscar"
-              >
-                <Search className="h-5 w-5" />
-              </Link>
-              <Link
                 to="/mensagens"
-                className={cn(
-                  'relative rounded-input p-2 transition-colors',
-                  transparent ? 'text-white/80 hover:bg-white/10' : 'text-content-muted hover:bg-surface-alt',
-                )}
-                aria-label="Mensagens"
+                aria-label={unread > 0 ? `Mensagens (${unread} não lidas)` : 'Mensagens'}
+                className="relative hidden h-10 w-10 items-center justify-center rounded-full text-content-muted transition-colors duration-fast hover:bg-surface-alt hover:text-content md:flex"
               >
-                <MessageCircle className="h-5 w-5" />
+                <MessageCircle className="h-5 w-5" aria-hidden />
                 {unread > 0 && (
-                  <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-semibold text-white">
+                  <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-xs font-semibold leading-none text-white">
                     {unread > 9 ? '9+' : unread}
                   </span>
                 )}
               </Link>
-              <div className="relative">
-                <button
-                  onClick={() => setMenuOpen((o) => !o)}
-                  className={cn(
-                    'flex items-center gap-2 rounded-full border p-1 pl-3 transition-colors',
-                    transparent
-                      ? 'border-white/20 text-white hover:bg-white/10'
-                      : 'border-line hover:bg-surface-alt',
-                  )}
-                >
-                  <span className="text-sm font-medium">{user?.name.split(' ')[0]}</span>
-                  <Avatar name={user?.name ?? ''} src={user?.avatar} size="sm" />
-                </button>
-                {menuOpen && (
-                  <>
-                    <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
-                    <div className="absolute right-0 z-20 mt-2 w-56 overflow-hidden rounded-modal border border-line bg-white py-1 shadow-modal">
-                      <MenuLink to="/perfil" icon={<UserIcon className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
-                        Meu perfil
-                      </MenuLink>
-                      <MenuLink to="/minhas-reservas" icon={<CalendarDays className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
-                        Minhas reservas
-                      </MenuLink>
-                      <MenuLink to="/perfil?tab=favoritos" icon={<Heart className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
-                        Favoritos
-                      </MenuLink>
-                      {isHost && (
-                        <MenuLink to="/anfitriao/painel" icon={<LayoutDashboard className="h-4 w-4" />} onClick={() => setMenuOpen(false)}>
-                          Painel do anfitrião
-                        </MenuLink>
-                      )}
-                      <button
-                        onClick={async () => {
-                          await logout()
-                          setMenuOpen(false)
-                          navigate('/')
-                        }}
-                        className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-sm text-content hover:bg-surface-alt"
-                      >
-                        <LogOut className="h-4 w-4" /> Sair
-                      </button>
-                    </div>
-                  </>
+              <Menu
+                trigger={
+                  <button
+                    type="button"
+                    aria-label="Menu da conta"
+                    className="flex items-center gap-2 rounded-full border border-line bg-white p-1 transition-colors duration-fast hover:border-content-muted md:pl-3"
+                  >
+                    <span className="hidden text-sm font-semibold md:inline">{user?.name.split(' ')[0]}</span>
+                    <Avatar name={user?.name ?? ''} src={user?.avatar} size="sm" />
+                  </button>
+                }
+              >
+                <MenuLabel>{user?.email}</MenuLabel>
+                <MenuItem to="/perfil" icon={UserIcon}>
+                  Meu perfil
+                </MenuItem>
+                <MenuItem to="/minhas-reservas" icon={CalendarDays}>
+                  Minhas reservas
+                </MenuItem>
+                <MenuItem to="/perfil?tab=favoritos" icon={Heart}>
+                  Favoritos
+                </MenuItem>
+                <MenuItem to="/mensagens" icon={MessageCircle}>
+                  Mensagens
+                </MenuItem>
+                {(isHost || isAdmin) && <MenuSeparator />}
+                {isHost && (
+                  <MenuItem to="/anfitriao/painel" icon={LayoutDashboard}>
+                    Painel do anfitrião
+                  </MenuItem>
                 )}
-              </div>
+                {isAdmin && (
+                  <MenuItem to="/admin" icon={ShieldCheck}>
+                    Painel do desenvolvedor
+                  </MenuItem>
+                )}
+                <MenuSeparator />
+                <MenuItem
+                  icon={LogOut}
+                  onSelect={async () => {
+                    await logout()
+                    navigate('/')
+                  }}
+                >
+                  Sair
+                </MenuItem>
+              </Menu>
             </>
           ) : (
-            <Link to="/entrar">
-              <Button variant={transparent ? 'ghost' : 'primary'} size="sm" className={transparent ? 'text-white border-white/30 hover:bg-white/10' : ''}>
-                <UserIcon className="h-4 w-4" />
-                Acessar conta
-              </Button>
-            </Link>
+            <>
+              <LinkButton to="/entrar" variant="ghost" size="sm">
+                Entrar
+              </LinkButton>
+              <LinkButton to="/cadastrar" size="sm" className="hidden sm:inline-flex">
+                Criar conta
+              </LinkButton>
+            </>
           )}
         </div>
       </div>
     </header>
-  )
-}
-
-function MenuLink({
-  to,
-  icon,
-  children,
-  onClick,
-}: {
-  to: string
-  icon: React.ReactNode
-  children: React.ReactNode
-  onClick: () => void
-}) {
-  return (
-    <Link
-      to={to}
-      onClick={onClick}
-      className="flex items-center gap-2 px-4 py-2.5 text-sm text-content hover:bg-surface-alt"
-    >
-      {icon}
-      {children}
-    </Link>
   )
 }
