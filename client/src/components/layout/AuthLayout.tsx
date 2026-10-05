@@ -38,9 +38,12 @@ export function AuthLayout({ children, quote }: AuthLayoutProps) {
         </Link>
       </header>
 
-      <div className="container-page grid min-h-[calc(100vh-5rem)] items-center gap-12 pb-12 pt-2 lg:grid-cols-[1fr_440px] lg:gap-20">
+      {/* No desktop as colunas alinham pelo topo (não pelo centro): ao trocar de
+          "Entrar" para "Criar conta" o cartão só cresce para baixo, sem pular. O
+          padding superior mantém o cartão de login centralizado na tela. */}
+      <div className="container-page grid min-h-[calc(100vh-5rem)] items-center gap-12 pb-12 pt-2 lg:grid-cols-[1fr_440px] lg:items-start lg:gap-20 lg:pt-[max(1.5rem,calc(50vh-21rem))]">
         {/* Mensagem da marca (desktop) */}
-        <div className="hidden text-white lg:block">
+        <div className="hidden text-white lg:block lg:pt-24">
           <p className="max-w-lg font-display text-4xl font-bold leading-[1.1] tracking-[-0.02em]">
             {quote ? quote.replace(/[“”"]/g, '') : 'Cada celebração merece o lugar certo.'}
           </p>

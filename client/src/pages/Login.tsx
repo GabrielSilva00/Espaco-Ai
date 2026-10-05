@@ -8,8 +8,7 @@ import { IconGoogle } from '@/components/shared/BrandIcons'
 import { AuthSwitch } from '@/components/shared/AuthSwitch'
 import { loginSchema, type LoginValues } from '@/schemas/auth'
 import { useAuth } from '@/hooks/useAuth'
-import { useAsync } from '@/hooks/useAsync'
-import { api } from '@/services'
+import { useFeatureFlags } from '@/hooks/useFeatureFlags'
 import { isHostRole, useAuthStore } from '@/stores/authStore'
 
 interface LocationState {
@@ -20,7 +19,7 @@ export default function Login() {
   const navigate = useNavigate()
   const location = useLocation()
   const { login, loginWithGoogle, needsProfile } = useAuth()
-  const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
+  const flags = useFeatureFlags()
   const [serverError, setServerError] = useState<string | null>(null)
 
   // O retorno do OAuth cai nesta página; quando falha, o Supabase devolve o erro

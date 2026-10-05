@@ -4,6 +4,7 @@ import { Logo } from './Logo'
 import type { SocialNetwork } from '@/types'
 import { socialIcons } from '@/components/shared/BrandIcons'
 import { useAsync } from '@/hooks/useAsync'
+import { useFeatureFlags } from '@/hooks/useFeatureFlags'
 import { api } from '@/services'
 import { SOCIAL_NETWORKS } from '@/utils/social'
 import { useInstallStore } from '@/stores/installStore'
@@ -39,7 +40,7 @@ const digits = (v: string) => v.replace(/\D/g, '')
 export function Footer({ className }: { className?: string }) {
   const { data: contact } = useAsync(() => api.settings.getSiteContact(), [])
   const { data: social } = useAsync(() => api.settings.getSocialLinks(), [])
-  const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
+  const flags = useFeatureFlags()
   const { installed, install } = useInstallStore()
   const activeSocial = SOCIAL_NETWORKS.filter((n) => social?.[n.key]?.enabled && social[n.key].url)
 

@@ -12,8 +12,7 @@ import {
   type RegisterStep2Values,
 } from '@/schemas/auth'
 import { useAuth } from '@/hooks/useAuth'
-import { useAsync } from '@/hooks/useAsync'
-import { api } from '@/services'
+import { useFeatureFlags } from '@/hooks/useFeatureFlags'
 import { maskCPF, maskPhone, passwordStrength } from '@/utils/format'
 import { useAuthStore } from '@/stores/authStore'
 
@@ -29,7 +28,7 @@ const roleOptions = [
 export default function Register() {
   const navigate = useNavigate()
   const { register: registerUser, loginWithGoogle } = useAuth()
-  const { data: flags } = useAsync(() => api.settings.getFeatureFlags(), [])
+  const flags = useFeatureFlags()
   const [step, setStep] = useState<1 | 2>(1)
   const [step1, setStep1] = useState<RegisterStep1Values | null>(null)
   const [termsOpen, setTermsOpen] = useState(false)
