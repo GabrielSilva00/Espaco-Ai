@@ -1,10 +1,11 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { HostLayout } from '@/components/layout/HostLayout'
 import { AdminLayout } from '@/components/layout/AdminLayout'
 import { GuestRoute, OnboardingRoute, ProtectedRoute } from '@/routes/guards'
 import { FullPageSpinner } from '@/components/shared/FullPageSpinner'
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
 import { useAuthStore } from '@/stores/authStore'
 
 const Home = lazy(() => import('@/pages/Home'))
@@ -51,11 +52,13 @@ function PageFallback() {
 
 export default function App() {
   const init = useAuthStore((s) => s.init)
+  const { pathname } = useLocation()
   useEffect(() => {
     void init()
   }, [init])
 
   return (
+    <ErrorBoundary resetKey={pathname}>
     <Suspense fallback={<PageFallback />}>
       <Routes>
         {/* Autenticação (sem layout, bloqueadas para logados) */}
@@ -130,5 +133,6 @@ export default function App() {
         </Route>
       </Routes>
     </Suspense>
+    </ErrorBoundary>
   )
 }

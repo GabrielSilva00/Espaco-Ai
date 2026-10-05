@@ -1,6 +1,7 @@
 import { forwardRef, useId } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { cn } from '@/utils/cn'
+import { FieldMessage, fieldClasses } from './Field'
 
 interface Option {
   value: string
@@ -10,20 +11,22 @@ interface Option {
 interface SelectProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label?: string
   error?: string
+  hint?: string
   options: Option[]
   placeholder?: string
 }
 
 export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select(
-  { label, error, options, placeholder, className, id, ...rest },
+  { label, error, hint, options, placeholder, className, id, ...rest },
   ref,
 ) {
   const autoId = useId()
   const selectId = id ?? autoId
+  const msgId = `${selectId}-msg`
   return (
     <div className="flex flex-col gap-1.5">
       {label && (
-        <label htmlFor={selectId} className="text-sm font-medium text-content">
+        <label htmlFor={selectId} className="text-sm font-semibold text-content">
           {label}
         </label>
       )}
@@ -31,12 +34,9 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
         <select
           id={selectId}
           ref={ref}
-          className={cn(
-            'h-11 w-full appearance-none rounded-input border bg-white px-3 pr-9 text-base text-content transition-colors',
-            'focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary',
-            error ? 'border-error' : 'border-line-strong',
-            className,
-          )}
+          aria-invalid={!!error || undefined}
+          aria-describedby={error || hint ? msgId : undefined}
+          className={cn('h-12 cursor-pointer appearance-none px-3.5 pr-10', fieldClasses(error), className)}
           {...rest}
         >
           {placeholder && <option value="">{placeholder}</option>}
@@ -47,11 +47,11 @@ export const Select = forwardRef<HTMLSelectElement, SelectProps>(function Select
           ))}
         </select>
         <ChevronDown
-          className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted"
+          className="pointer-events-none absolute right-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted"
           aria-hidden
         />
       </div>
-      {error && <span className="text-xs text-error">{error}</span>}
+      <FieldMessage id={msgId} error={error} hint={hint} />
     </div>
   )
 })

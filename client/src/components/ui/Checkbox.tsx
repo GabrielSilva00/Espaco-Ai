@@ -20,7 +20,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
           ref={ref}
           type="checkbox"
           checked={checked}
-          className="peer h-5 w-5 cursor-pointer appearance-none rounded-[4px] border border-line bg-white transition-colors checked:border-primary checked:bg-primary focus-visible:outline-offset-2"
+          className="peer h-5 w-5 cursor-pointer appearance-none rounded-md border-[1.5px] border-line-strong bg-white transition-colors duration-fast checked:border-accent checked:bg-accent focus-visible:outline-offset-2"
           {...rest}
         />
         <Check

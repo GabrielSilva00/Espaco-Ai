@@ -1,29 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
-  :root {
-    --color-primary: #2c1810;
-    --color-primary-light: #5c3d2e;
-    --color-accent: #c4956a;
-    --color-accent-hover: #b8875c;
-    --color-accent-strong: #8a5e38;
-    --color-surface: #faf8f5;
-    --color-surface-alt: #f0ebe3;
-    --color-text: #1a1814;
-    --color-text-muted: #6a615a;
-    --color-success: #4a7c59;
-    --color-warning: #9a6a15;
-    --color-error: #b54b4b;
-    --color-border: #e5dfd7;
-    --color-border-strong: #b9afa2;
-    --color-placeholder: #6a615a;
-    --color-focus: #2c1810;
-  }
-
   html {
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
@@ -43,19 +22,20 @@
   h4 {
     @apply font-display text-content;
     font-weight: 600;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
   }
 
   /* Foco visível e acessível em toda a interface */
   :focus-visible {
-    outline: 2px solid var(--color-focus);
+    outline: 2px solid theme('colors.focus');
     outline-offset: 2px;
   }
 
   /* Placeholder com contraste AA (5.1:1) — não usar cor fraca/Tailwind gray. */
   input::placeholder,
   textarea::placeholder {
-    color: var(--color-placeholder);
+    color: theme('colors.placeholder');
     opacity: 1; /* Firefox reduz a opacidade por padrão */
   }
 
@@ -79,11 +59,27 @@
 
   /* Card padrão: borda fina, sombra só no hover */
   .card-base {
-    @apply rounded-card border border-line bg-white transition-[transform,box-shadow] duration-150 ease-soft;
+    @apply rounded-card border border-line bg-white;
   }
 
-  .card-lift:hover {
-    @apply -translate-y-0.5 shadow-lift;
+  /* Elevação só em hover de dispositivos com mouse (toque dispara hover falso). */
+  .card-lift {
+    @apply transition-[transform,box-shadow] duration-base ease-soft;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .card-lift:hover {
+      @apply -translate-y-0.5 shadow-lift;
+    }
+  }
+
+  /* Feedback de toque/clique sutil para elementos pressionáveis. */
+  .pressable {
+    @apply transition-transform duration-fast ease-soft active:scale-[0.97];
+  }
+
+  /* Respiro para o conteúdo não ficar sob a tab bar fixa do mobile. */
+  .pb-tabbar {
+    padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
   }
 }
 
@@ -113,16 +109,6 @@
   main {
     padding: 0 !important;
   }
-}
-
-/* Hero animations */
-@keyframes fadeDown {
-  from { opacity: 0; transform: translateY(-30px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes fadeUp {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
 }
 
 /* Respeita preferências de movimento reduzido */

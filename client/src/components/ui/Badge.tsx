@@ -1,6 +1,6 @@
 import { cn } from '@/utils/cn'
 
-type Tone = 'neutral' | 'accent' | 'success' | 'error' | 'dark'
+type Tone = 'neutral' | 'accent' | 'success' | 'warning' | 'error' | 'dark' | 'light'
 
 interface BadgeProps {
   children: React.ReactNode
@@ -9,19 +9,22 @@ interface BadgeProps {
 }
 
 const tones: Record<Tone, string> = {
-  // Fundo sutil, texto saturado — radius pequeno
-  neutral: 'bg-content/5 text-content-muted',
-  accent: 'bg-accent/15 text-accent-hover',
-  success: 'bg-success/10 text-success',
-  error: 'bg-error/10 text-error',
+  // Fundo sutil + texto escuro do mesmo matiz (todos AA)
+  neutral: 'bg-surface-alt text-content-muted',
+  accent: 'bg-accent-soft text-accent-strong',
+  success: 'bg-success-soft text-success',
+  warning: 'bg-warning-soft text-warning',
+  error: 'bg-error-soft text-error',
   dark: 'bg-primary text-white',
+  // Sobre fotos: fundo branco sólido para legibilidade
+  light: 'bg-white text-content',
 }
 
 export function Badge({ children, tone = 'neutral', className }: BadgeProps) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-badge px-2 py-0.5 text-xs font-medium',
+        'inline-flex items-center gap-1 whitespace-nowrap rounded-badge px-2.5 py-1 text-xs font-semibold',
         tones[tone],
         className,
       )}
