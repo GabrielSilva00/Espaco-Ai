@@ -18,7 +18,8 @@ referência** — não fazem parte do app e não devem ser editados nem importad
 cd client
 npm run dev          # dev server (Vite)
 npm run build        # tsc -b && vite build — use para validar tipos + bundle
-npm run lint         # ESLint/oxlint
+npm run lint         # oxlint
+npm test             # vitest (unitários + fluxo de reserva no mock)
 ```
 
 Sempre rode `npm run build` após mudanças significativas: ele faz a checagem de tipos
@@ -53,15 +54,33 @@ completa, que é o principal portão de qualidade aqui.
   `import { x, type Y }`). Importar um tipo como valor quebra o build.
 - **`noUnusedLocals`/`noUnusedParameters` ligados**: nada de imports/variáveis sem uso. Use
   `void x` para parâmetros intencionalmente ignorados.
-- **lucide-react removeu os brand icons** (Instagram/Facebook/LinkedIn): há SVGs inline no
-  `Footer.tsx`. Para ícones por nome use `components/shared/LucideIcon.tsx`, que mantém um
+- **lucide-react removeu os brand icons** (Instagram/Facebook/LinkedIn): há SVGs inline em
+  `components/shared/BrandIcons.tsx` (inclui o G do Google). Para ícones por nome use `components/shared/LucideIcon.tsx`, que mantém um
   **registro explícito** — adicione o ícone ao registro (não use `import *`, que incha o bundle).
-- **Tailwind v3** com tokens em `tailwind.config.ts`. Cores: `primary`, `accent`, `surface`,
-  `content`/`content-muted`, `line`, `success`, `error`. Texto do corpo é `text-content`
-  (não `text-text`). Radius: `badge`/`input` (4px), `card` (8px), `modal` (16px).
-- **Design system anti-IA** (regras duras): botões com **cor sólida** (sem gradiente),
-  sombra só em hover/modal, sem animação de entrada por elemento, mobile-first. Títulos em
-  `font-display` (**Outfit** — casual/moderna), corpo em `font-sans` (Inter).
+- **Tailwind v3** com tokens em `tailwind.config.ts` (fonte única das cores — não há CSS vars).
+  Identidade **"Caramelo"**: `accent` (#9E5C26) = cor de AÇÃO (CTA, links, seleção, texto branco
+  por cima); `primary` = marrom da marca (superfícies escuras, footer, bolha do chat); `gold` =
+  dourado do logo, só decorativo (estrelas). Também `surface`/`surface-alt`, `content`/`content-muted`,
+  `line`/`line-strong`, `success|warning|error` (+ `-soft` para fundos), `accent-soft`/`accent-strong`.
+  Radius: `badge` (pílula), `input` (12px), `card` (16px), `modal` (24px). Escala de texto fixa
+  (sem `text-[Npx]`). Motion: `duration-fast|base|slow`, `ease-soft` (ease-out forte).
+  Gráficos (Recharts) usam `lib/chartColors.ts`, que espelha os tokens.
+- **Design system anti-IA** (regras duras): botões com **cor sólida** (sem gradiente) e em
+  pílula, sombra só em hover/camada flutuante, sem animação de entrada por elemento (só em
+  interação: hover, press, abrir modal/sheet/menu), `MotionConfig reducedMotion="user"`,
+  mobile-first. Títulos em `font-display` (**Bricolage Grotesque**), corpo em `font-sans` (**Figtree**).
+- **Primitivos** (`components/ui`, exporte tudo pelo `index.ts`): `Button`/`LinkButton` (nunca
+  `<Link><Button/></Link>`), `Card`, `PageHeader` (título de toda página), `SummaryRow`,
+  `StatCard`, `Alert`, `ErrorState`, `ConfirmDialog` (nunca `window.confirm/alert`), `Menu`
+  (Radix dropdown), `Modal`/`Sheet` (Radix Dialog: foco preso, Esc), `Tabs` (setas), `Stepper`,
+  `toast` (sonner — use para "salvo"/"copiado"/erros de ação, não flags com setTimeout).
+  Resumo de preço de reserva: `components/shared/PriceSummary`.
+- **Dados assíncronos**: todo `useAsync` de página deve tratar `error` com
+  `<ErrorState onRetry={reload} />` — sem isso, falha de rede vira "não encontrado".
+  Há um `ErrorBoundary` global em `App.tsx`.
+- **Layouts**: `RootLayout` (Navbar única + Footer + `BottomTabBar` mobile, que muda conforme
+  visitante/cliente/anfitrião) e `DashboardShell` (casca de `HostLayout`/`AdminLayout`: só
+  passam a lista de itens). Busca: filtros vivem na URL (`utils/searchParams.ts`).
 - **Imagens**: use `<Img>` (`components/ui/Img.tsx`), que tem fallback para picsum quando a
   URL do Unsplash falha. Evita imagem quebrada em demo.
 - **Alias `@/`** → `client/src/`.
@@ -75,6 +94,8 @@ completa, que é o principal portão de qualidade aqui.
 
 ## Verificação
 
-Não há suíte de testes. Valide com `npm run build` (tipos) e navegação manual via
-`npm run dev`. Fluxo crítico: home → buscar → detalhe → (login) → checkout → confirmação →
+Valide com `npm run build` (tipos), `npm test` (vitest) e navegação manual via `npm run dev`
+(para testar sem Supabase: `VITE_USE_SUPABASE=false npx vite`; no mock qualquer senha entra com
+os e-mails do seed). Obs.: `guards.test.tsx › sessão sem perfil…` já falhava antes do redesign.
+Fluxo crítico: home → buscar → detalhe → (login) → checkout → confirmação →
 contrato. Painel do anfitrião exige login como `roberto.lima@email.com`.
