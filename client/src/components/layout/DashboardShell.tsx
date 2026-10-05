@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { NavLink, Outlet, Link, useLocation, useNavigate } from 'react-router-dom'
 import * as Dialog from '@radix-ui/react-dialog'
 import { motion, AnimatePresence } from 'framer-motion'
-import { ArrowLeft, LogOut, Menu as MenuIcon, X } from 'lucide-react'
+import { ArrowLeft, LogOut, Menu as MenuIcon, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { Logo } from './Logo'
 import { Avatar } from '@/components/ui'
@@ -22,6 +22,15 @@ interface DashboardShellProps {
 }
 
 const DRAWER = [0.32, 0.72, 0, 1] as const
+const COLLAPSE_KEY = 'gf:painel-recolhido'
+
+function readCollapsed() {
+  try {
+    return localStorage.getItem(COLLAPSE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 /**
  * Casca compartilhada dos painéis (anfitrião e admin): sidebar fixa no desktop,
@@ -32,6 +41,17 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
   const navigate = useNavigate()
   const { pathname } = useLocation()
   const [drawerOpen, setDrawerOpen] = useState(false)
+  // Sidebar recolhida (só ícones) no desktop — lembrada entre visitas
+  const [collapsed, setCollapsed] = useState(readCollapsed)
+  const toggleCollapsed = () =>
+    setCollapsed((c) => {
+      try {
+        localStorage.setItem(COLLAPSE_KEY, c ? '0' : '1')
+      } catch {
+        /* armazenamento indisponível: só não lembra */
+      }
+      return !c
+    })
 
   // Fecha o drawer ao navegar e volta ao topo
   useEffect(() => {
@@ -39,51 +59,84 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
     window.scrollTo(0, 0)
   }, [pathname])
 
-  const sidebar = (
+  const linkBase =
+    'flex min-h-[44px] items-center gap-3 rounded-full text-sm font-semibold transition-colors duration-fast'
+
+  /** Conteúdo da sidebar; `mini` = recolhida (só ícones, rótulo vira tooltip). */
+  const renderSidebar = (mini: boolean, withToggle: boolean) => (
     <div className="flex h-full flex-col">
-      <div className="px-5 pb-4 pt-5">
-        <Logo />
+      <div className={cn('flex items-center pb-4 pt-5', mini ? 'flex-col gap-3 px-2' : 'justify-between px-5')}>
+        {mini ? (
+          <Link to="/" aria-label="GFespaço, página inicial" className="flex h-10 w-10 items-center justify-center">
+            <img src="/logo.png" alt="" className="h-8 w-8 object-cover object-left" />
+          </Link>
+        ) : (
+          <Logo />
+        )}
+        {withToggle && (
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={mini ? 'Expandir menu' : 'Recolher menu'}
+            aria-expanded={!mini}
+            title={mini ? 'Expandir menu' : 'Recolher menu'}
+            className="flex h-9 w-9 items-center justify-center rounded-full text-content-muted transition-colors duration-fast hover:bg-surface-alt hover:text-content"
+          >
+            {mini ? <PanelLeftOpen className="h-[18px] w-[18px]" aria-hidden /> : <PanelLeftClose className="h-[18px] w-[18px]" aria-hidden />}
+          </button>
+        )}
       </div>
-      <div className="mx-3 flex items-center gap-3 rounded-card bg-surface-alt p-3">
-        <Avatar name={user?.name ?? ''} src={user?.avatar} />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">{user?.name}</p>
-          <p className="text-xs font-medium text-content-muted">{roleLabel}</p>
-        </div>
+      <div className={cn('flex items-center gap-3 rounded-card bg-surface-alt', mini ? 'mx-2 justify-center p-2' : 'mx-3 p-3')}>
+        <Avatar name={user?.name ?? ''} src={user?.avatar} size={mini ? 'sm' : 'md'} />
+        {!mini && (
+          <div className="min-w-0">
+            <p className="truncate text-sm font-semibold">{user?.name}</p>
+            <p className="text-xs font-medium text-content-muted">{roleLabel}</p>
+          </div>
+        )}
       </div>
-      <nav aria-label={`Menu do painel ${roleLabel.toLowerCase()}`} className="mt-4 flex-1 space-y-0.5 overflow-y-auto px-3">
+      <nav
+        aria-label={`Menu do painel ${roleLabel.toLowerCase()}`}
+        className={cn('mt-4 flex-1 space-y-0.5 overflow-y-auto', mini ? 'px-2' : 'px-3')}
+      >
         {items.map(({ to, label, icon: Icon }) => (
           <NavLink
             key={to}
             to={to}
+            title={mini ? label : undefined}
             className={({ isActive }) =>
               cn(
-                'flex min-h-[44px] items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors duration-fast',
+                linkBase,
+                mini ? 'justify-center px-0' : 'px-4',
                 isActive ? 'bg-accent-soft text-accent-strong' : 'text-content-muted hover:bg-surface-alt hover:text-content',
               )
             }
           >
-            <Icon className="h-[18px] w-[18px]" aria-hidden />
-            {label}
+            <Icon className="h-[18px] w-[18px] flex-shrink-0" aria-hidden />
+            <span className={mini ? 'sr-only' : undefined}>{label}</span>
           </NavLink>
         ))}
       </nav>
-      <div className="space-y-0.5 border-t border-line p-3">
+      <div className={cn('space-y-0.5 border-t border-line', mini ? 'p-2' : 'p-3')}>
         <Link
           to="/"
-          className="flex min-h-[44px] items-center gap-3 rounded-full px-4 text-sm font-semibold text-content-muted transition-colors duration-fast hover:bg-surface-alt hover:text-content"
+          title={mini ? 'Voltar ao site' : undefined}
+          className={cn(linkBase, mini ? 'justify-center' : 'px-4', 'text-content-muted hover:bg-surface-alt hover:text-content')}
         >
-          <ArrowLeft className="h-[18px] w-[18px]" aria-hidden /> Voltar ao site
+          <ArrowLeft className="h-[18px] w-[18px] flex-shrink-0" aria-hidden />
+          <span className={mini ? 'sr-only' : undefined}>Voltar ao site</span>
         </Link>
         <button
           type="button"
+          title={mini ? 'Sair' : undefined}
           onClick={async () => {
             await logout()
             navigate('/')
           }}
-          className="flex min-h-[44px] w-full items-center gap-3 rounded-full px-4 text-sm font-semibold text-content-muted transition-colors duration-fast hover:bg-surface-alt hover:text-content"
+          className={cn(linkBase, 'w-full', mini ? 'justify-center' : 'px-4', 'text-content-muted hover:bg-surface-alt hover:text-content')}
         >
-          <LogOut className="h-[18px] w-[18px]" aria-hidden /> Sair
+          <LogOut className="h-[18px] w-[18px] flex-shrink-0" aria-hidden />
+          <span className={mini ? 'sr-only' : undefined}>Sair</span>
         </button>
       </div>
     </div>
@@ -99,8 +152,13 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
       </a>
 
       {/* Sidebar desktop */}
-      <aside className="hidden w-64 flex-shrink-0 border-r border-line bg-white lg:block">
-        <div className="sticky top-0 h-screen">{sidebar}</div>
+      <aside
+        className={cn(
+          'hidden flex-shrink-0 border-r border-line bg-white transition-[width] duration-base ease-soft lg:block',
+          collapsed ? 'w-[76px]' : 'w-64',
+        )}
+      >
+        <div className="sticky top-0 h-screen">{renderSidebar(collapsed, true)}</div>
       </aside>
 
       {/* Drawer mobile */}
@@ -132,7 +190,7 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
                   >
                     <X className="h-5 w-5" aria-hidden />
                   </Dialog.Close>
-                  {sidebar}
+                  {renderSidebar(false, false)}
                 </motion.div>
               </Dialog.Content>
             </Dialog.Portal>
