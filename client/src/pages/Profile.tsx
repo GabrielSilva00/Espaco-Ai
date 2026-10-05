@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { Camera, Heart, KeyRound, LayoutDashboard, LogOut, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
-import { Avatar, Button, Input, Modal, PasswordField, Tabs, LinkButton } from '@/components/ui'
+import { Camera, Heart, KeyRound, LayoutDashboard, Loader2, LogOut, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
+import { Alert, Avatar, Button, Card, ErrorState, Input, LinkButton, Modal, PasswordField, SpaceCardSkeleton, Tabs, toast } from '@/components/ui'
 import { deleteAccount } from '@/lib/account'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EmailVerificationCard } from '@/components/shared/EmailVerificationCard'
@@ -35,14 +35,17 @@ export default function Profile() {
       // Sobe a imagem para o Storage e salva a URL pública (persiste após recarregar).
       const url = await api.spaces.uploadPhoto(file)
       await updateProfile({ avatar: url })
+      toast.success('Foto atualizada')
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Não foi possível enviar a foto.')
     } finally {
       setAvatarBusy(false)
     }
   }
 
   return (
-    <div className="container-page py-8">
-      <div className="flex flex-col items-start gap-4 sm:flex-row sm:items-center">
+    <div className="container-page py-6 sm:py-8">
+      <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
         <div className="relative">
           <Avatar name={user.name} src={user.avatar} size="xl" />
           <button
@@ -50,9 +53,9 @@ export default function Profile() {
             onClick={() => avatarInputRef.current?.click()}
             disabled={avatarBusy}
             aria-label="Alterar foto de perfil"
-            className="absolute -bottom-1 -right-1 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-white text-content shadow-lift hover:bg-surface-alt disabled:opacity-60"
+            className="pressable absolute -bottom-1 -right-1 flex h-9 w-9 items-center justify-center rounded-full border border-line bg-white text-content hover:bg-surface-alt disabled:text-disabled-fg"
           >
-            {avatarBusy ? <Sparkles className="h-4 w-4 animate-pulse" /> : <Camera className="h-4 w-4" />}
+            {avatarBusy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Camera className="h-4 w-4" aria-hidden />}
           </button>
           <input
             ref={avatarInputRef}
@@ -67,13 +70,14 @@ export default function Profile() {
           />
         </div>
         <div className="flex-1">
-          <h1 className="text-2xl">{user.name}</h1>
+          <h1 className="text-2xl font-semibold sm:text-3xl">{user.name}</h1>
           <p className="text-content-muted">
-            {user.email} · {user.city}, {user.state}
+            {user.email}
+            {user.city ? ` · ${user.city}, ${user.state}` : ''}
           </p>
         </div>
         {isAdmin ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <LinkButton to="/admin/contato" variant="secondary">
                 <ShieldCheck className="h-4 w-4" /> Painel do desenvolvedor
               </LinkButton>
@@ -85,7 +89,7 @@ export default function Profile() {
             </Button>
           </div>
         ) : isHost ? (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <LinkButton to="/anfitriao/painel" variant="secondary">
                 <LayoutDashboard className="h-4 w-4" /> Painel do anfitrião
               </LinkButton>
@@ -97,7 +101,7 @@ export default function Profile() {
             </Button>
           </div>
         ) : (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <LinkButton to="/seja-anfitriao">
                 <Sparkles className="h-4 w-4" /> Torne-se anfitrião
               </LinkButton>
@@ -117,7 +121,7 @@ export default function Profile() {
         </div>
       )}
 
-      <Tabs tabs={TABS} active={tab} onChange={(v) => setParams({ tab: v })} className="mt-6" />
+      <Tabs label="Seções do perfil" tabs={TABS} active={tab} onChange={(v) => setParams({ tab: v })} className="mt-8" />
 
       <div className="mt-6">
         {tab === 'favoritos' && <FavoritosTab />}
@@ -131,17 +135,32 @@ export default function Profile() {
 function FavoritosTab() {
   const { user } = useAuth()
   const favoriteIds = useFavoritesStore((s) => s.ids)
-  const { data, loading } = useAsync(
+  const { data, loading, error, reload } = useAsync(
     () => (user ? api.favorites.list(user.id) : Promise.resolve([])),
     // Recarrega quando o usuário favorita/desfavorita em outro lugar da página.
     [user?.id, favoriteIds.length],
   )
-  if (loading) return <p className="text-content-muted">Carregando…</p>
+  if (loading && !data)
+    return (
+      <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
+        <SpaceCardSkeleton />
+        <SpaceCardSkeleton />
+        <SpaceCardSkeleton />
+      </div>
+    )
+  if (error) return <ErrorState onRetry={reload} />
   if (!data?.length) {
-    return <EmptyState icon={Heart} title="Nenhum favorito ainda" description="Salve espaços no coração para encontrá-los aqui depois." />
+    return (
+      <EmptyState
+        icon={Heart}
+        title="Nenhum favorito ainda"
+        description="Toque no coração de um espaço para guardá-lo aqui."
+        action={<LinkButton to="/buscar" variant="secondary">Explorar espaços</LinkButton>}
+      />
+    )
   }
   return (
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-x-6 gap-y-8 sm:grid-cols-2 lg:grid-cols-3">
       {data.map((s) => (
         <SpaceCard key={s.id} space={s} />
       ))}
@@ -159,7 +178,6 @@ function DadosTab() {
     city: user?.city ?? '',
     state: user?.state ?? '',
   })
-  const [saved, setSaved] = useState(false)
   const [saving, setSaving] = useState(false)
 
   const [cpfError, setCpfError] = useState<string | null>(null)
@@ -174,8 +192,9 @@ function DadosTab() {
     setSaving(true)
     try {
       await updateProfile(form)
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      toast.success('Dados atualizados')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
     } finally {
       setSaving(false)
     }
@@ -183,16 +202,14 @@ function DadosTab() {
 
   return (
     <form onSubmit={save} className="max-w-2xl">
-      <section className="rounded-card border border-line bg-white p-5 sm:p-6">
-        <div className="mb-5 flex items-center gap-3">
-          <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input bg-surface-alt text-accent">
-            <UserRound className="h-5 w-5" />
+      <Card
+        title={
+          <span className="flex items-center gap-2">
+            <UserRound className="h-5 w-5 text-content-muted" aria-hidden /> Informações pessoais
           </span>
-          <div>
-            <h2 className="text-lg">Informações pessoais</h2>
-            <p className="text-sm text-content-muted">Usadas nas suas reservas e nos contratos.</p>
-          </div>
-        </div>
+        }
+        description="Usadas nas suas reservas e nos contratos."
+      >
 
         <div className="space-y-4">
           <Input label="Nome completo" autoComplete="name" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -217,11 +234,10 @@ function DadosTab() {
           </div>
         </div>
 
-        <div className="mt-6 flex items-center gap-3 border-t border-line pt-4">
+        <div className="mt-6 border-t border-line pt-5">
           <Button type="submit" loading={saving}>Salvar alterações</Button>
-          {saved && <span className="text-sm text-success">Dados atualizados!</span>}
         </div>
-      </section>
+      </Card>
     </form>
   )
 }
@@ -267,7 +283,7 @@ function SegurancaTab() {
     setSavingPwd(true)
     try {
       await api.auth.changePassword(current, next)
-      setPwdMsg({ tone: 'success', text: 'Senha alterada com sucesso!' })
+      toast.success('Senha alterada com sucesso')
       setCurrent('')
       setNext('')
       setConfirm('')
@@ -281,35 +297,31 @@ function SegurancaTab() {
   return (
     <div className="max-w-2xl space-y-6">
       <form onSubmit={changePassword}>
-        <section className="rounded-card border border-line bg-white p-5 sm:p-6">
-          <div className="mb-5 flex items-center gap-3">
-            <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input bg-surface-alt text-accent">
-              <KeyRound className="h-5 w-5" />
+        <Card
+          title={
+            <span className="flex items-center gap-2">
+              <KeyRound className="h-5 w-5 text-content-muted" aria-hidden /> Alterar senha
             </span>
-            <div>
-              <h2 className="text-lg">Alterar senha</h2>
-              <p className="text-sm text-content-muted">Use ao menos 8 caracteres.</p>
-            </div>
-          </div>
+          }
+          description="Use ao menos 8 caracteres."
+        >
           <div className="space-y-4">
             <PasswordField label="Senha atual" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
             <div className="grid gap-4 sm:grid-cols-2">
               <PasswordField label="Nova senha" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
               <PasswordField label="Confirmar nova senha" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
             </div>
-            {pwdMsg && (
-              <p className={`text-sm ${pwdMsg.tone === 'success' ? 'text-success' : 'text-error'}`}>{pwdMsg.text}</p>
-            )}
+            {pwdMsg && <Alert tone={pwdMsg.tone}>{pwdMsg.text}</Alert>}
           </div>
-          <div className="mt-6 border-t border-line pt-4">
+          <div className="mt-6 border-t border-line pt-5">
             <Button type="submit" loading={savingPwd}>Atualizar senha</Button>
           </div>
-        </section>
+        </Card>
       </form>
 
       {/* Zona de perigo — exclusão de conta (LGPD) */}
-      <section className="rounded-card border border-error/30 bg-error/5 p-5 sm:p-6">
-        <h2 className="mb-1 text-lg text-error">Excluir minha conta</h2>
+      <section className="rounded-card border border-error/30 bg-error-soft p-5 sm:p-6">
+        <h2 className="mb-1 text-lg font-semibold text-error">Excluir minha conta</h2>
         <p className="mb-3 text-sm text-content-muted">
           Seus dados pessoais serão anonimizados e o acesso será bloqueado. Registros exigidos por
           lei (contratos e transações) são mantidos de forma anonimizada. Esta ação é irreversível.
@@ -320,13 +332,13 @@ function SegurancaTab() {
       </section>
 
       <Modal open={confirmOpen} onClose={() => setConfirmOpen(false)} title="Excluir conta">
-        <p className="text-sm text-content-muted">
+        <p className="text-content-muted">
           Tem certeza? Esta ação é irreversível: seus dados pessoais serão anonimizados e você não
           poderá mais acessar esta conta.
         </p>
-        {error && <p className="mt-3 rounded-input bg-error/10 px-3 py-2 text-sm text-error">{error}</p>}
-        <div className="mt-5 flex justify-end gap-2">
-          <Button variant="secondary" onClick={() => setConfirmOpen(false)} disabled={deleting}>
+        {error && <Alert tone="error" className="mt-4">{error}</Alert>}
+        <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+          <Button variant="ghost" onClick={() => setConfirmOpen(false)} disabled={deleting}>
             Cancelar
           </Button>
           <Button variant="danger" loading={deleting} onClick={handleDelete}>

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { CalendarX, CheckCircle2 } from 'lucide-react'
 import type { Booking, BookingStatus, CancellationPolicy, Space } from '@/types'
-import { Button, Modal, Tabs, LinkButton } from '@/components/ui'
+import { Button, ErrorState, LinkButton, Modal, PageHeader, Skeleton, Tabs, toast } from '@/components/ui'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { BookingCard } from '@/components/cards/BookingCard'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
@@ -23,9 +23,10 @@ export default function MyBookings() {
   } | null>(null)
   const [cancelling, setCancelling] = useState(false)
   const [cancelDone, setCancelDone] = useState<string | null>(null)
-  const [tab, setTab] = useState<BookingStatus>('CONFIRMED')
+  // null = ainda não escolhida pelo usuário (abre na aba mais útil)
+  const [chosenTab, setChosenTab] = useState<BookingStatus | null>(null)
 
-  const { data, loading, reload } = useAsync(async () => {
+  const { data, loading, error, reload } = useAsync(async () => {
     if (!user) return []
     const bookings = await api.bookings.byUser(user.id)
     const spaces = await Promise.all(bookings.map((b) => api.spaces.getById(b.spaceId)))
@@ -55,22 +56,41 @@ export default function MyBookings() {
           ? `Sua reserva foi cancelada. O reembolso de ${formatBRL(refund)} será estornado na forma de pagamento original.`
           : 'Sua reserva foi cancelada com sucesso.',
       )
-      setTab('CANCELLED')
+      setChosenTab('CANCELLED')
       reload()
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Não foi possível cancelar. Tente novamente.')
     } finally {
       setCancelling(false)
     }
   }
 
+  const countOf = (st: BookingStatus) => data?.filter((x) => x.booking.status === st).length ?? 0
+  // Abre direto onde há ação: pendentes (precisam de pagamento) > confirmadas > a primeira com itens
+  const order: BookingStatus[] = ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED']
+  const tab: BookingStatus = chosenTab ?? order.find((st) => countOf(st) > 0) ?? 'CONFIRMED'
+  const setTab = setChosenTab
+
   const TAB_ITEMS: { value: BookingStatus; label: string }[] = [
+    { value: 'PENDING', label: 'Aguardando pagamento' },
     { value: 'CONFIRMED', label: 'Confirmadas' },
-    { value: 'PENDING', label: 'Pendentes' },
-    { value: 'CANCELLED', label: 'Canceladas' },
     { value: 'COMPLETED', label: 'Concluídas' },
-  ]
+    { value: 'CANCELLED', label: 'Canceladas' },
+  ].map((t) => {
+    const n = countOf(t.value as BookingStatus)
+    return { value: t.value as BookingStatus, label: n > 0 ? `${t.label} (${n})` : t.label }
+  })
 
   const content = () => {
-    if (loading) return <p className="text-content-muted">Carregando reservas…</p>
+    if (loading && !data)
+      return (
+        <div className="space-y-4" role="status" aria-label="Carregando reservas">
+          <Skeleton className="h-10 w-80 rounded-full" />
+          <Skeleton className="h-36 w-full" />
+          <Skeleton className="h-36 w-full" />
+        </div>
+      )
+    if (error) return <ErrorState onRetry={reload} />
     if (!data?.length) {
       return (
         <EmptyState
@@ -96,11 +116,11 @@ export default function MyBookings() {
 
     return (
       <div>
-        <Tabs wrap tabs={TAB_ITEMS} active={tab} onChange={(v) => setTab(v as BookingStatus)} />
+        <Tabs label="Situação da reserva" tabs={TAB_ITEMS} active={tab} onChange={(v) => setTab(v as BookingStatus)} />
         <div className="mt-6">
           {list.length === 0 ? (
-            <div className="flex flex-col items-center gap-4 rounded-card border border-line bg-white px-4 py-10 text-center">
-              <p className="text-sm text-content-muted">{EMPTY_BY_STATUS[tab]}</p>
+            <div className="flex flex-col items-center gap-4 rounded-card border border-dashed border-line px-4 py-12 text-center">
+              <p className="text-content-muted">{EMPTY_BY_STATUS[tab]}</p>
               <LinkButton to="/buscar" variant="secondary">Explorar espaços</LinkButton>
             </div>
           ) : (
@@ -124,10 +144,9 @@ export default function MyBookings() {
 
   return (
     <div className="container-page py-6 sm:py-8">
-      <h1 className="text-2xl sm:text-3xl">Minhas reservas</h1>
-      <p className="mt-1 text-sm text-content-muted">Acompanhe, pague e gerencie suas reservas.</p>
+      <PageHeader title="Minhas reservas" description="Acompanhe, pague e gerencie suas reservas." />
 
-      <div className="mt-6">{content()}</div>
+      <div className="mt-8">{content()}</div>
 
       <BookingDetailsModal
         open={!!selected}
@@ -172,7 +191,7 @@ export default function MyBookings() {
               <Button variant="ghost" onClick={() => setCancelTarget(null)} disabled={cancelling}>
                 Manter reserva
               </Button>
-              <Button className="text-white" loading={cancelling} onClick={() => void confirmCancel()}>
+              <Button variant="danger" loading={cancelling} onClick={() => void confirmCancel()}>
                 Confirmar cancelamento
               </Button>
             </div>
@@ -183,8 +202,8 @@ export default function MyBookings() {
       {/* Popup de confirmação do cancelamento */}
       <Modal open={!!cancelDone} onClose={() => setCancelDone(null)} title="Reserva cancelada">
         <div className="flex flex-col items-center gap-4 py-2 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success/10">
-            <CheckCircle2 className="h-8 w-8 text-success" />
+          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success-soft">
+            <CheckCircle2 className="h-8 w-8 text-success" aria-hidden />
           </span>
           <p className="text-sm text-content-muted">{cancelDone}</p>
           <Button fullWidth onClick={() => setCancelDone(null)}>

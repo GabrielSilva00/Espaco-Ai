@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowLeft, MessageSquare, Send } from 'lucide-react'
 import type { Conversation, Space, User } from '@/types'
-import { Avatar, Badge } from '@/components/ui'
+import { Avatar, ErrorState, LinkButton, Skeleton } from '@/components/ui'
 import { ChatBubble } from '@/components/shared/ChatBubble'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { useAuth } from '@/hooks/useAuth'
@@ -24,7 +24,7 @@ export default function Messages() {
   const [params, setParams] = useSearchParams()
   const [activeId, setActiveId] = useState<string | null>(params.get('conversa'))
 
-  const { data: convs, loading } = useAsync(async () => {
+  const { data: convs, loading, error, reload } = useAsync(async () => {
     if (!user) return []
     const list = await api.messages.conversations(user.id)
     const views = await Promise.all(
@@ -59,8 +59,9 @@ export default function Messages() {
   if (!user) return null
 
   return (
-    <div className="container-page py-6">
-      <div className="flex h-[calc(100vh-12rem)] overflow-hidden rounded-card border border-line bg-white">
+    <div className="container-page py-4 sm:py-6">
+      {/* Altura = viewport − barra superior − tab bar (mobile) − respiro; dvh evita salto com a barra do navegador */}
+      <div className="flex h-[calc(100dvh-4rem-57px-2rem-env(safe-area-inset-bottom))] overflow-hidden rounded-card border border-line bg-white md:h-[calc(100dvh-4rem-3rem)]">
         {/* Lista */}
         <aside
           className={cn(
@@ -68,36 +69,58 @@ export default function Messages() {
             active ? 'hidden md:block' : 'block',
           )}
         >
-          <div className="border-b border-line p-4">
-            <h1 className="text-lg">Mensagens</h1>
+          <div className="border-b border-line px-5 py-4">
+            <h1 className="text-xl font-semibold">Mensagens</h1>
           </div>
-          {loading ? (
-            <p className="p-4 text-sm text-content-muted">Carregando…</p>
+          {loading && !convs ? (
+            <div className="space-y-3 p-4" role="status" aria-label="Carregando conversas">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="flex items-center gap-3">
+                  <Skeleton className="h-10 w-10 rounded-full" />
+                  <div className="flex-1 space-y-2">
+                    <Skeleton className="h-3.5 w-1/2 rounded-full" />
+                    <Skeleton className="h-3 w-3/4 rounded-full" />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : error ? (
+            <ErrorState onRetry={reload} />
           ) : !convs?.length ? (
-            <EmptyState icon={MessageSquare} title="Nenhuma conversa" />
+            <EmptyState
+              icon={MessageSquare}
+              title="Nenhuma conversa ainda"
+              description="Fale com um anfitrião pela página do espaço para tirar dúvidas antes de reservar."
+              action={<LinkButton to="/buscar" variant="secondary">Buscar espaços</LinkButton>}
+            />
           ) : (
-            <ul className="overflow-y-auto">
+            <ul className="h-[calc(100%-61px)] overflow-y-auto">
               {convs.map((c) => (
                 <li key={c.conversation.id}>
                   <button
                     onClick={() => openConversation(c.conversation.id)}
                     className={cn(
-                      'flex w-full items-center gap-3 border-b border-line px-4 py-3 text-left transition-colors hover:bg-surface-alt',
-                      activeId === c.conversation.id && 'bg-surface-alt',
+                      'flex w-full items-center gap-3 border-b border-line px-5 py-3.5 text-left transition-colors duration-fast hover:bg-surface-alt',
+                      activeId === c.conversation.id && 'bg-accent-soft hover:bg-accent-soft',
                     )}
                   >
                     <Avatar name={c.other.name} src={c.other.avatar} />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="truncate font-medium text-content">{c.other.name}</span>
+                        <span className={cn('truncate text-content', c.conversation.unreadCount > 0 ? 'font-bold' : 'font-semibold')}>
+                          {c.other.name}
+                        </span>
                         {c.conversation.unreadCount > 0 && (
-                          <Badge tone="accent">{c.conversation.unreadCount}</Badge>
+                          <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-bold text-white">
+                            {c.conversation.unreadCount}
+                            <span className="sr-only"> não lidas</span>
+                          </span>
                         )}
                       </div>
                       <p className="truncate text-sm text-content-muted">
                         {c.conversation.lastMessagePreview}
                       </p>
-                      {c.space && <p className="truncate text-xs text-accent-hover">{c.space.name}</p>}
+                      {c.space && <p className="truncate text-xs font-semibold text-accent">{c.space.name}</p>}
                     </div>
                   </button>
                 </li>
@@ -152,9 +175,14 @@ function ChatPanel({
 
   return (
     <>
-      <header className="flex items-center gap-3 border-b border-line p-4">
-        <button onClick={onBack} className="md:hidden" aria-label="Voltar">
-          <ArrowLeft className="h-5 w-5" />
+      <header className="flex items-center gap-3 border-b border-line px-3 py-3 sm:px-5">
+        <button
+          type="button"
+          onClick={onBack}
+          className="flex h-10 w-10 items-center justify-center rounded-full hover:bg-surface-alt md:hidden"
+          aria-label="Voltar para as conversas"
+        >
+          <ArrowLeft className="h-5 w-5" aria-hidden />
         </button>
         <Avatar name={view.other.name} src={view.other.avatar} />
         <div>
@@ -163,7 +191,7 @@ function ChatPanel({
         </div>
       </header>
 
-      <div className="flex-1 space-y-2 overflow-y-auto bg-surface p-4">
+      <div className="flex-1 space-y-2 overflow-y-auto bg-surface p-4" role="log" aria-live="polite" aria-label="Mensagens da conversa">
         {messages.map((m) => (
           <ChatBubble key={m.id} content={m.content} createdAt={m.createdAt} mine={m.senderId === currentUserId} />
         ))}
@@ -179,15 +207,16 @@ function ChatPanel({
           value={text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Escreva uma mensagem…"
-          className="h-11 flex-1 rounded-input border border-line-strong px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+          autoComplete="off"
+          className="h-11 flex-1 rounded-full border-[1.5px] border-line-strong bg-white px-4 text-base transition-[border-color,box-shadow] duration-fast focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
         />
         <button
           type="submit"
-          className="flex h-11 w-11 items-center justify-center rounded-input bg-primary text-white hover:bg-primary-light disabled:bg-disabled-bg disabled:text-disabled-fg"
+          className="pressable flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-accent text-white transition-colors duration-fast hover:bg-accent-hover disabled:bg-disabled-bg disabled:text-disabled-fg"
           disabled={!text.trim()}
           aria-label="Enviar"
         >
-          <Send className="h-4 w-4" />
+          <Send className="h-4 w-4" aria-hidden />
         </button>
       </form>
     </>
