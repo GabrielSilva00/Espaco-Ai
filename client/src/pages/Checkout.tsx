@@ -127,6 +127,14 @@ export default function Checkout() {
 
   // Cria a reserva (PENDING) e decide o meio de pagamento.
   const proceed = async () => {
+    // Reserva já criada numa tentativa anterior (pagamento falhou): não cria outra,
+    // leva para a tela de pagamento dessa reserva.
+    if (bookingId) {
+      setSubmitted(true)
+      clearDraft()
+      navigate(`/minhas-reservas/${bookingId}/pagar`)
+      return
+    }
     setSubmitting(true)
     setPayError(null)
     try {
@@ -169,10 +177,16 @@ export default function Checkout() {
           window.location.href = initPoint
           return
         } catch (err) {
-          console.warn('Mercado Pago indisponível, seguindo para confirmação:', err)
+          // Em produção NUNCA seguir para a confirmação sem pagamento: a reserva fica
+          // PENDENTE em "Minhas reservas" e o cliente tenta pagar de novo por lá.
+          console.warn('Mercado Pago indisponível:', err)
+          setPayError(
+            'Não foi possível iniciar o pagamento agora. Sua reserva ficou salva em "Minhas reservas" como aguardando pagamento: tente pagar por lá em alguns minutos.',
+          )
+          return
         }
       }
-      // Ambiente sem Mercado Pago (demo/local): confirma e segue. O aceite do
+      // Só chega aqui sem Mercado Pago configurado (demo/local): confirma e segue. O aceite do
       // contrato no checkout equivale à assinatura do cliente.
       if (booking.contractId) {
         try {

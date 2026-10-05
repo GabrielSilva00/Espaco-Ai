@@ -1,0 +1,18 @@
+# Cabeçalhos de segurança (equivalente ao vercel.json) — aplicados pelo Cloudflare Workers Static Assets
+/*
+  Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; frame-ancestors 'none'; img-src 'self' data: blob: https:; script-src 'self' 'unsafe-inline' https://sdk.mercadopago.com https://http2.mlstatic.com; worker-src 'self' blob:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.mercadopago.com https://*.mercadolibre.com https://*.mlstatic.com; frame-src https://www.openstreetmap.org https://*.mercadopago.com https://*.mercadolibre.com; form-action 'self'
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: geolocation=(), camera=(), microphone=(), payment=(self)
+
+# Arquivos com hash no nome (gerados pelo Vite): cache de 1 ano
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Vídeo e imagens estáticas: cache de 1 semana
+/videos/*
+  Cache-Control: public, max-age=604800
+/images/*
+  Cache-Control: public, max-age=604800

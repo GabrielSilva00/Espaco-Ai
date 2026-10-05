@@ -1,0 +1,20 @@
+User-agent: *
+Allow: /
+Disallow: /anfitriao/painel
+Disallow: /anfitriao/calendario
+Disallow: /anfitriao/financeiro
+Disallow: /anfitriao/espacos
+Disallow: /anfitriao/contratos
+Disallow: /anfitriao/link-pagamento
+Disallow: /anfitriao/contrato-modelo
+Disallow: /anfitriao/configuracoes
+Disallow: /admin
+Disallow: /checkout
+Disallow: /confirmacao
+Disallow: /contrato
+Disallow: /pagar
+Disallow: /minhas-reservas
+Disallow: /mensagens
+Disallow: /perfil
+
+Sitemap: https://gfespaco.com.br/sitemap.xml

@@ -1,0 +1,12 @@
+// Deploy na Cloudflare (Workers Static Assets). Build: `npm run build` → dist/.
+// SPA: rotas desconhecidas (ex.: /espaco/villa-x) devolvem o index.html.
+// Cabeçalhos de segurança/cache ficam em public/_headers (copiado para dist/).
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "gfespaco",
+  "compatibility_date": "2026-10-04",
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "single-page-application"
+  }
+}

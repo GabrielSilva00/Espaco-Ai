@@ -30,9 +30,11 @@ export function ProtectedRoute({
  * do provedor passa por /auth/callback, que leva a /completar-cadastro.
  */
 export function GuestRoute() {
-  const { status, isAuthenticated } = useAuth()
+  const { status, isAuthenticated, needsProfile } = useAuth()
   if (status === 'loading') return <FullScreenLoader />
   if (isAuthenticated) return <Navigate to="/" replace />
+  // Login social sem perfil: termina o cadastro antes de qualquer tela de conta
+  if (needsProfile) return <Navigate to="/completar-cadastro" replace />
   return <Outlet />
 }
 
