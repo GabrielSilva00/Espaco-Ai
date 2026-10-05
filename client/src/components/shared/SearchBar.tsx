@@ -1,76 +1,102 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Search } from 'lucide-react'
+import { CalendarDays, MapPin, Search, Users } from 'lucide-react'
 import { Button } from '@/components/ui'
-import { EVENT_TYPE_LABELS } from '@/utils/constants'
-import type { EventType } from '@/types'
+import { filtersToParams } from '@/utils/searchParams'
 import { cn } from '@/utils/cn'
 
 interface SearchBarProps {
-  /** "hero" flutua sobre o vídeo; "page" é usada no topo da busca. */
-  variant?: 'hero' | 'page'
-  initial?: { eventType?: string; date?: string; guests?: string }
+  className?: string
 }
 
-const eventOptions = Object.entries(EVENT_TYPE_LABELS) as [EventType, string][]
-
-export function SearchBar({ variant = 'hero', initial }: SearchBarProps) {
+/**
+ * Busca principal da Home: onde, quando e quantos. Ao enviar, abre /buscar com os
+ * filtros na URL (lá eles viram filtros editáveis ao vivo).
+ */
+export function SearchBar({ className }: SearchBarProps) {
   const navigate = useNavigate()
-  const [eventType, setEventType] = useState(initial?.eventType ?? '')
-  const [date, setDate] = useState(initial?.date ?? '')
+  const [city, setCity] = useState('')
+  const [date, setDate] = useState('')
+  const [guests, setGuests] = useState('')
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    const params = new URLSearchParams()
-    if (eventType) params.set('tipo', eventType)
-    if (date) params.set('data', date)
-    navigate(`/buscar?${params.toString()}`)
+    const params = filtersToParams({
+      city: city.trim() || undefined,
+      date: date || undefined,
+      minCapacity: Number(guests) > 0 ? Number(guests) : undefined,
+    })
+    navigate(`/buscar${params.size ? `?${params}` : ''}`)
   }
-
-  const isHero = variant === 'hero'
 
   return (
     <form
+      role="search"
       onSubmit={submit}
-      className={cn(
-        'grid w-full gap-2.5 rounded-modal p-2.5 sm:grid-cols-[1.5fr_1fr_auto] sm:items-end sm:gap-3 sm:p-3',
-        isHero ? 'bg-white/95 shadow-modal backdrop-blur' : 'border border-line bg-white',
-      )}
+      className={cn('flex flex-col gap-2 rounded-[20px] border border-line bg-white p-2 sm:p-3', className)}
     >
-      <Field label="Tipo de evento">
-        <select
-          value={eventType}
-          onChange={(e) => setEventType(e.target.value)}
-          className="h-10 w-full rounded-input border border-line-strong bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary sm:h-11 sm:text-base"
-        >
-          <option value="">Outros eventos</option>
-          {eventOptions.map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label="Data">
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          className="h-10 w-full rounded-input border border-line-strong bg-white px-3 text-sm text-content focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary sm:h-11 sm:text-base"
-        />
-      </Field>
-      <Button type="submit" size="lg" aria-label="Buscar espaços" className="sm:w-12 sm:px-0">
-        <Search className="h-5 w-5" />
-        <span className="sm:hidden">Buscar</span>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <Field icon={MapPin} label="Cidade" className="col-span-2 sm:col-span-1">
+          <input
+            type="text"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="Ex.: São Paulo"
+            autoComplete="address-level2"
+            className="w-full bg-transparent text-base font-medium text-content placeholder:font-normal focus:outline-none"
+          />
+        </Field>
+        <Field icon={CalendarDays} label="Data do evento">
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            min={new Date().toISOString().slice(0, 10)}
+            className="w-full bg-transparent text-base font-medium text-content focus:outline-none"
+          />
+        </Field>
+        <Field icon={Users} label="Convidados">
+          <input
+            type="number"
+            inputMode="numeric"
+            min={1}
+            value={guests}
+            onChange={(e) => setGuests(e.target.value)}
+            placeholder="Quantas pessoas?"
+            className="w-full bg-transparent text-base font-medium text-content placeholder:font-normal focus:outline-none"
+          />
+        </Field>
+      </div>
+      <Button type="submit" size="lg" fullWidth>
+        <Search className="h-5 w-5" aria-hidden />
+        Buscar espaços
       </Button>
     </form>
   )
 }
 
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
+function Field({
+  icon: Icon,
+  label,
+  children,
+  className,
+}: {
+  icon: React.ComponentType<{ className?: string }>
+  label: string
+  children: React.ReactNode
+  className?: string
+}) {
   return (
-    <label className="flex flex-col gap-1.5">
-      <span className="text-xs font-medium text-content-muted">{label}</span>
+    <label
+      className={cn(
+        'flex min-w-0 cursor-text flex-col gap-0.5 rounded-input bg-surface-alt/70 px-4 py-2.5 transition-shadow duration-fast focus-within:bg-white focus-within:ring-2 focus-within:ring-accent',
+        className,
+      )}
+    >
+      <span className="flex items-center gap-1.5 text-xs font-semibold text-content-muted">
+        <Icon className="h-3.5 w-3.5" aria-hidden />
+        {label}
+      </span>
       {children}
     </label>
   )

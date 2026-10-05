@@ -26,7 +26,7 @@ export function FavoriteButton({ spaceId, variant = 'overlay' }: FavoriteButtonP
   const active = ids.includes(spaceId)
 
   const handleClick = (e: React.MouseEvent) => {
-    // O card inteiro é um <Link>: o coração não pode navegar junto.
+    // O card inteiro é clicável (link esticado): o coração não pode navegar junto.
     e.preventDefault()
     e.stopPropagation()
     if (!user) {
@@ -44,7 +44,7 @@ export function FavoriteButton({ spaceId, variant = 'overlay' }: FavoriteButtonP
         aria-label={active ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
         aria-pressed={active}
         className={cn(
-          'inline-flex h-9 items-center gap-2 rounded-input px-3 text-sm font-medium transition-colors',
+          'pressable inline-flex h-10 items-center gap-2 rounded-full px-3.5 text-sm font-semibold transition-colors duration-fast hover:bg-surface-alt',
           active ? 'text-error' : 'text-content-muted hover:text-content',
         )}
       >
@@ -60,9 +60,9 @@ export function FavoriteButton({ spaceId, variant = 'overlay' }: FavoriteButtonP
       onClick={handleClick}
       aria-label={active ? 'Remover dos favoritos' : 'Salvar nos favoritos'}
       aria-pressed={active}
-      className="absolute right-3 top-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-white/90 text-content-muted transition-colors hover:text-error"
+      className="pressable absolute right-2.5 top-2.5 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white/95 text-content transition-colors duration-fast hover:text-error"
     >
-      <Heart className={cn('h-4 w-4', active && 'fill-current text-error')} />
+      <Heart className={cn('h-[18px] w-[18px]', active && 'fill-current text-error')} aria-hidden />
     </button>
   )
 }
