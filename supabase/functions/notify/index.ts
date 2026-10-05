@@ -57,7 +57,7 @@ Deno.serve(async (req) => {
 
     await sendEmail({
       to: client.email,
-      subject: 'Reserva confirmada — GFespaço',
+      subject: 'Reserva confirmada | GFespaço',
       html: bookingConfirmationHtml({
         clientName: client.name ?? 'cliente',
         spaceName: space?.name ?? 'Espaço',

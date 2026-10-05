@@ -113,10 +113,16 @@ const config: Config = {
           from: { opacity: '0', transform: 'scale(0.96)' },
           to: { opacity: '1', transform: 'scale(1)' },
         },
+        // Convite discreto para rolar: desce e volta, com pausa
+        'scroll-hint': {
+          '0%, 60%, 100%': { transform: 'translateY(0)' },
+          '30%': { transform: 'translateY(5px)' },
+        },
       },
       animation: {
         'fade-in': 'fade-in 200ms cubic-bezier(0.23, 1, 0.32, 1)',
         'menu-in': 'menu-in 150ms cubic-bezier(0.23, 1, 0.32, 1)',
+        'scroll-hint': 'scroll-hint 2.4s cubic-bezier(0.45, 0, 0.55, 1) infinite',
       },
     },
   },

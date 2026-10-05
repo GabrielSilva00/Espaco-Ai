@@ -43,17 +43,24 @@ export function Navbar() {
   ]
 
   return (
-    <header
-      className={cn(
-        'fixed inset-x-0 top-0 z-40 border-b transition-[background-color,border-color] duration-base ease-soft',
-        overHero
-          ? 'border-transparent bg-transparent'
-          : 'border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85',
-      )}
-    >
-      <div className="container-page flex h-16 items-center justify-between gap-4">
+    <header className="fixed inset-x-0 top-0 z-40">
+      {/* Fundo em camada própria: aparece/some com fade suave (opacidade, sem "pulo") */}
+      <div
+        aria-hidden
+        className={cn(
+          'absolute inset-0 border-b border-line bg-surface/90 backdrop-blur-md transition-opacity duration-500 ease-soft',
+          overHero ? 'opacity-0' : 'opacity-100',
+        )}
+      />
+      <div className="container-page relative flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-8">
-          <Logo light={overHero} />
+          {/* Sobre o vídeo da Home a marca já aparece grande no centro: a logo do menu some */}
+          <div
+            className={cn('transition-opacity duration-500 ease-soft', overHero && 'pointer-events-none opacity-0')}
+            aria-hidden={overHero || undefined}
+          >
+            <Logo />
+          </div>
           <nav aria-label="Principal" className="hidden items-center gap-1 md:flex">
             {links.map((l) => (
               <NavLink

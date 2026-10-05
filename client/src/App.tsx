@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { RootLayout } from '@/components/layout/RootLayout'
 import { HostLayout } from '@/components/layout/HostLayout'
 import { AdminLayout } from '@/components/layout/AdminLayout'
+import { AuthShell } from '@/components/layout/AuthShell'
 import { GuestRoute, OnboardingRoute, ProtectedRoute } from '@/routes/guards'
 import { FullPageSpinner } from '@/components/shared/FullPageSpinner'
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
@@ -63,9 +64,12 @@ export default function App() {
       <Routes>
         {/* Autenticação (sem layout, bloqueadas para logados) */}
         <Route element={<GuestRoute />}>
-          <Route path="/entrar" element={<Login />} />
-          <Route path="/cadastrar" element={<Register />} />
-          <Route path="/esqueci-senha" element={<ForgotPassword />} />
+          {/* Layout compartilhado: o fundo fica fixo e só o cartão troca */}
+          <Route element={<AuthShell />}>
+            <Route path="/entrar" element={<Login />} />
+            <Route path="/cadastrar" element={<Register />} />
+            <Route path="/esqueci-senha" element={<ForgotPassword />} />
+          </Route>
         </Route>
 
         {/* Retorno do login social: decide entre home, completar cadastro ou erro */}

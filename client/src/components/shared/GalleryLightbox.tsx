@@ -50,7 +50,7 @@ export function GalleryLightbox({ photos, open, initialIndex = 0, onClose, alt }
           <SwiperSlide key={p.id} className="px-4 pb-10">
             <Img
               src={p.url}
-              alt={`${alt} — foto ${i + 1}`}
+              alt={`${alt}, foto ${i + 1}`}
               fallbackSeed={p.id}
               className="mx-auto max-h-full w-auto max-w-5xl rounded-card object-contain"
             />

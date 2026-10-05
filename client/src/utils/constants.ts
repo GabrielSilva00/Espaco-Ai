@@ -119,9 +119,9 @@ export const ADDON_PRICING_LABELS: Record<AddonPricingType, string> = {
 }
 
 export const CANCELLATION_POLICY_LABELS: Record<CancellationPolicy, string> = {
-  FLEXIBLE: 'Flexível — reembolso total até 7 dias antes',
-  MODERATE: 'Moderada — reembolso total até 15 dias antes',
-  STRICT: 'Rígida — reembolso total até 30 dias antes',
+  FLEXIBLE: 'Flexível: reembolso total até 7 dias antes',
+  MODERATE: 'Moderada: reembolso total até 15 dias antes',
+  STRICT: 'Rígida: reembolso total até 30 dias antes',
 }
 
 export const CANCELLATION_POLICY_DAYS: Record<CancellationPolicy, number> = {

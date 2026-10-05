@@ -521,7 +521,7 @@ export const mockApi: Api = {
           numero: nextNumero(db.transactions),
           bookingId: booking.id,
           type: 'REFUND',
-          description: `Reembolso — cancelamento (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
+          description: `Reembolso: cancelamento (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
           amount: refund,
           platformFee: 0,
           netAmount: -refund,
@@ -565,7 +565,7 @@ export const mockApi: Api = {
           numero: nextNumero(db.transactions),
           bookingId: booking.id,
           type: 'REFUND',
-          description: `Reembolso integral — cancelado pelo anfitrião (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
+          description: `Reembolso integral: cancelado pelo anfitrião (${db.spaces.find((s) => s.id === booking.spaceId)?.name ?? 'Espaço'})`,
           amount: refund,
           platformFee: 0,
           netAmount: -refund,
@@ -750,7 +750,7 @@ export const mockApi: Api = {
           numero: nextNumero(db.transactions),
           bookingId: booking.id,
           type: 'PAYMENT',
-          description: `Link de pagamento — ${space?.name ?? 'Espaço'} (${booking.clientName ?? 'cliente'})`,
+          description: `Link de pagamento: ${space?.name ?? 'Espaço'} (${booking.clientName ?? 'cliente'})`,
           amount: booking.totalPrice,
           platformFee: fee,
           netAmount: booking.totalPrice - fee,
@@ -767,7 +767,7 @@ export const mockApi: Api = {
     async cancelPaymentLink(bookingId) {
       const booking = db.bookings.find((b) => b.id === bookingId)
       if (!booking) throw new Error('Reserva não encontrada')
-      if (booking.isPaid) throw new Error('Este aluguel já foi pago — o link não pode ser cancelado.')
+      if (booking.isPaid) throw new Error('Este aluguel já foi pago. O link não pode ser cancelado.')
       booking.paymentLinkToken = null
       booking.manualPaymentType = 'MANUAL'
       const tx = db.transactions.find((t) => t.bookingId === booking.id && t.status === 'PENDING')

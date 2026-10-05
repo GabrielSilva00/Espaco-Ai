@@ -94,7 +94,7 @@ export default function Settings() {
     e.preventDefault()
     setError(null)
     if (form.cpfCnpj && !isValidDocument(form.cpfCnpj, form.personType)) {
-      setError(form.personType === 'PJ' ? 'CNPJ inválido — confira em Dados fiscais.' : 'CPF inválido — confira em Dados fiscais.')
+      setError(form.personType === 'PJ' ? 'CNPJ inválido. Confira em Dados fiscais.' : 'CPF inválido. Confira em Dados fiscais.')
       setActive('fiscal')
       return
     }
@@ -199,7 +199,7 @@ export default function Settings() {
                     onChange={(e) => set('bio', e.target.value)}
                   />
                   <p className="mt-1 text-xs text-content-muted">
-                    Conte sua experiência com eventos — ajuda a transmitir confiança.
+                    Conte sua experiência com eventos: isso ajuda a transmitir confiança.
                   </p>
                 </div>
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -231,7 +231,7 @@ export default function Settings() {
             <section className="rounded-card border border-line bg-white p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="flex items-center gap-2 text-lg">
-                  <Wallet className="h-5 w-5 text-accent" /> Recebimento — Mercado Pago
+                  <Wallet className="h-5 w-5 text-accent" /> Recebimento via Mercado Pago
                 </h2>
                 {connected ? (
                   <Badge tone="success">

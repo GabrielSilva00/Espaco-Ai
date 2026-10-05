@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         items: [
           {
-            title: `Locação — ${space.name}`,
+            title: `Locação: ${space.name}`,
             quantity: 1,
             currency_id: 'BRL',
             unit_price: total,

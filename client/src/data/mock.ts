@@ -286,7 +286,7 @@ export const spaces: Space[] = [
     name: 'Casa Beira-Mar Camburi',
     description:
       'Casa de frente para o mar em Camburi, São Sebastião. Deck com vista, acesso direto à praia e ambientes integrados. Perfeita para casamentos pé na areia e celebrações intimistas.',
-    address: 'Rua da Praia, 88 — Camburi',
+    address: 'Rua da Praia, 88, Camburi',
     city: 'São Sebastião',
     state: 'SP',
     lat: -23.7806,
@@ -317,7 +317,7 @@ export const spaces: Space[] = [
     name: 'Rooftop Sky Garden',
     description:
       'Rooftop sofisticado com vista panorâmica do skyline paulistano. Bar integrado, jardim suspenso e lounge climatizado. Ideal para coquetéis corporativos, aniversários e confraternizações ao entardecer.',
-    address: 'Av. Brigadeiro Faria Lima, 3900 — 22º andar',
+    address: 'Av. Brigadeiro Faria Lima, 3900, 22º andar',
     city: 'São Paulo',
     state: 'SP',
     lat: -23.5862,
@@ -540,11 +540,11 @@ export const messages: Message[] = [
 // ----------------------------------------------------------------------------
 
 export const transactions: Transaction[] = [
-  { id: 'tx-1', bookingId: 'bk-1', type: 'PAYMENT', description: 'Casamento — Ana Santos', amount: 8568, platformFee: 428, netAmount: 8140, status: 'COMPLETED', createdAt: '2026-05-02T12:00:00Z' },
-  { id: 'tx-2', bookingId: 'bk-4', type: 'PAYMENT', description: 'Workshop — Maria Silva', amount: 1417, platformFee: 71, netAmount: 1346, status: 'COMPLETED', createdAt: '2026-02-02T09:00:00Z' },
-  { id: 'tx-3', bookingId: 'bk-3', type: 'PAYMENT', description: 'Casamento — Ana Santos (Fazenda)', amount: 15750, platformFee: 788, netAmount: 14962, status: 'PENDING', createdAt: '2026-06-01T10:05:00Z' },
+  { id: 'tx-1', bookingId: 'bk-1', type: 'PAYMENT', description: 'Casamento · Ana Santos', amount: 8568, platformFee: 428, netAmount: 8140, status: 'COMPLETED', createdAt: '2026-05-02T12:00:00Z' },
+  { id: 'tx-2', bookingId: 'bk-4', type: 'PAYMENT', description: 'Workshop · Maria Silva', amount: 1417, platformFee: 71, netAmount: 1346, status: 'COMPLETED', createdAt: '2026-02-02T09:00:00Z' },
+  { id: 'tx-3', bookingId: 'bk-3', type: 'PAYMENT', description: 'Casamento · Ana Santos (Fazenda)', amount: 15750, platformFee: 788, netAmount: 14962, status: 'PENDING', createdAt: '2026-06-01T10:05:00Z' },
   { id: 'tx-4', bookingId: null, type: 'PAYOUT', description: 'Saque para conta bancária', amount: 8000, platformFee: 0, netAmount: 8000, status: 'COMPLETED', createdAt: '2026-05-20T10:00:00Z' },
-  { id: 'tx-5', bookingId: 'bk-5', type: 'REFUND', description: 'Reembolso — cancelamento (Casa Beira-Mar)', amount: 5670, platformFee: 0, netAmount: -5670, status: 'COMPLETED', createdAt: '2026-04-15T10:00:00Z' },
+  { id: 'tx-5', bookingId: 'bk-5', type: 'REFUND', description: 'Reembolso: cancelamento (Casa Beira-Mar)', amount: 5670, platformFee: 0, netAmount: -5670, status: 'COMPLETED', createdAt: '2026-04-15T10:00:00Z' },
 ]
 
 // ----------------------------------------------------------------------------

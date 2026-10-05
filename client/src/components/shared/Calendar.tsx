@@ -155,7 +155,7 @@ export function Calendar({
             year: 'numeric',
           })
           const statusText = isPast ? 'indisponível' : STATE_TEXT[state]
-          const ariaLabel = `${fullDate} — ${isSelected ? 'selecionado' : statusText}`
+          const ariaLabel = `${fullDate}, ${isSelected ? 'selecionado' : statusText}`
 
           return (
             <button

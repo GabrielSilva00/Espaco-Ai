@@ -83,7 +83,7 @@ export default function PaymentLinks() {
           Gere um link de cobrança para os aluguéis registrados manualmente. Ao gerar o link, o
           site também gera o <strong>Contrato Digital</strong> e lança o valor como{' '}
           <strong>a receber</strong> no Financeiro. O cliente escolhe Pix ou cartão, aceita as
-          regras da casa e o contrato — e o aluguel só é marcado como pago quando o pagamento é
+          regras da casa e o contrato, e o aluguel só é marcado como pago quando o pagamento é
           realmente confirmado.
         </p>
       </div>

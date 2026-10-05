@@ -249,7 +249,7 @@ function OnboardingWizard() {
           />
           <p className="text-xs text-content-muted">
             Os pagamentos dos clientes são processados pelo Mercado Pago. Você conectará
-            sua conta do Mercado Pago nas configurações do painel após o cadastro —
+            sua conta do Mercado Pago nas configurações do painel após o cadastro,
             sem precisar informar dados bancários aqui.
           </p>
         </div>

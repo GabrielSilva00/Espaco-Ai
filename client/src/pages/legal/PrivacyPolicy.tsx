@@ -13,8 +13,8 @@ export default function PrivacyPolicy() {
     <LegalDoc title="Política de Privacidade" updatedAt="13 de julho de 2026">
       <p>
         Esta Política de Privacidade descreve como a <strong>GFespaço</strong> ("GFespaço", "nós")
-        coleta, utiliza, compartilha e protege os dados pessoais de usuários da plataforma —
-        anfitriões, clientes e visitantes ("você", "titular") —, em conformidade com a{' '}
+        coleta, utiliza, compartilha e protege os dados pessoais de usuários da plataforma
+        (anfitriões, clientes e visitantes, "você" ou "titular"), em conformidade com a{' '}
         <strong>Lei nº 13.709/2018 (Lei Geral de Proteção de Dados Pessoais, LGPD)</strong>, o
         Marco Civil da Internet (Lei nº 12.965/2014) e o Código de Defesa do Consumidor.
       </p>

@@ -199,7 +199,7 @@ function Clause({ n, title, children }: { n: string; title: string; children: Re
   return (
     <section className="mt-6">
       <h2 className="font-sans text-base font-semibold text-content">
-        Cláusula {n} — {title}
+        Cláusula {n}: {title}
       </h2>
       <div className="mt-1 text-content-muted">{children}</div>
     </section>

@@ -295,7 +295,7 @@ export default function SpaceEditor() {
         ))}
       </ol>
       <p className="mt-2 text-sm font-medium text-content-muted">
-        Etapa {step + 1} de {STEPS.length} — {STEPS[step]}
+        Etapa {step + 1} de {STEPS.length}: {STEPS[step]}
       </p>
 
       <div className="mt-6 rounded-card border border-line bg-white p-6">

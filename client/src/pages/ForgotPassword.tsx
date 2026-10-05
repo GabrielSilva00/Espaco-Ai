@@ -3,7 +3,6 @@ import { Link } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Mail, MailCheck } from 'lucide-react'
-import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button, Input, LinkButton } from '@/components/ui'
 import { forgotSchema, type ForgotValues } from '@/schemas/auth'
 import { api } from '@/services'
@@ -30,7 +29,7 @@ export default function ForgotPassword() {
 
   if (sent) {
     return (
-      <AuthLayout>
+      <>
         <div className="flex flex-col items-center text-center">
           <span className="flex h-14 w-14 items-center justify-center rounded-full bg-success-soft text-success">
             <MailCheck className="h-6 w-6" />
@@ -42,12 +41,12 @@ export default function ForgotPassword() {
           </p>
           <LinkButton to="/entrar" className="mt-6">Voltar para o login</LinkButton>
         </div>
-      </AuthLayout>
+      </>
     )
   }
 
   return (
-    <AuthLayout>
+    <>
       <h1 className="text-3xl font-semibold">Recuperar senha</h1>
       <p className="mt-2 text-content-muted">
         Informe o e-mail cadastrado e enviaremos um link para redefinir sua senha.
@@ -78,6 +77,6 @@ export default function ForgotPassword() {
           Entrar
         </Link>
       </p>
-    </AuthLayout>
+    </>
   )
 }

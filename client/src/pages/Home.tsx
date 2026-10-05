@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, CalendarCheck, FileSignature, Search as SearchIcon, ShieldCheck, Wallet } from 'lucide-react'
+import { ArrowRight, ChevronDown, CalendarCheck, FileSignature, Search as SearchIcon, ShieldCheck, Wallet } from 'lucide-react'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { AnimatedLogo } from '@/components/brand/AnimatedLogo'
@@ -49,7 +49,8 @@ export default function Home() {
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-primary/90 to-transparent" />
         </div>
 
-        <div className="container-page flex min-h-[92svh] flex-col items-center justify-center gap-8 pb-14 pt-28 text-center sm:pb-20">
+        {/* Cobre a tela inteira (100svh) — o vídeo começa atrás do menu transparente */}
+        <div className="container-page flex min-h-[100svh] flex-col items-center justify-center gap-8 pb-36 pt-24 text-center md:pb-28">
           {/* Título da página para leitores de tela/SEO; visualmente a marca é o destaque */}
           <h1 className="sr-only">GFespaço: espaços para eventos</h1>
           <AnimatedLogo />
@@ -58,10 +59,22 @@ export default function Home() {
           </p>
           <SearchBar className="w-full max-w-3xl text-left shadow-modal" />
         </div>
+
+        {/* Indicador para rolar a página (acima da tab bar no celular) */}
+        <button
+          type="button"
+          onClick={() => document.getElementById('home-categorias')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+          className="group absolute inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] mx-auto flex w-fit flex-col items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold text-white/80 transition-colors duration-fast hover:text-white md:bottom-6"
+        >
+          <span>Role para ver mais</span>
+          <span className="flex h-9 w-9 items-center justify-center rounded-full border border-white/40 motion-safe:animate-scroll-hint">
+            <ChevronDown className="h-5 w-5" aria-hidden />
+          </span>
+        </button>
       </section>
 
       {/* CATEGORIAS */}
-      <section className="container-page pb-14 pt-12 sm:pt-16" aria-labelledby="home-categorias">
+      <section className="container-page scroll-mt-20 pb-14 pt-12 sm:pt-16" aria-labelledby="home-categorias">
         <h2 id="home-categorias" className="text-xl font-semibold sm:text-2xl">
           Qual é o seu evento?
         </h2>

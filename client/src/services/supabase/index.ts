@@ -239,7 +239,7 @@ export const supabaseApi: Api = {
       if (!data.session) {
         // Confirmação de e-mail ativada: conta criada, mas ainda sem sessão.
         throw new Error(
-          'Conta criada! Enviamos um e-mail de confirmação — confirme o endereço para entrar.',
+          'Conta criada! Enviamos um e-mail de confirmação. Confirme o endereço para entrar.',
         )
       }
       const profile = await fetchProfile(data.user.id)
@@ -869,7 +869,7 @@ export const supabaseApi: Api = {
       return toConversation(inserted as ConversationRow)
     },
     async markRead(conversationId, userId) {
-      void userId // o servidor usa auth.uid() — só as mensagens recebidas são marcadas
+      void userId // o servidor usa auth.uid(), só as mensagens recebidas são marcadas
       const { error } = await supabase.rpc('mark_conversation_read', {
         p_conversation_id: conversationId,
       })

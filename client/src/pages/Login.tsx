@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Mail } from 'lucide-react'
-import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button, Checkbox, Input, PasswordField } from '@/components/ui'
 import { IconGoogle } from '@/components/shared/BrandIcons'
 import { AuthSwitch } from '@/components/shared/AuthSwitch'
@@ -72,11 +71,10 @@ export default function Login() {
   }
 
   return (
-    <AuthLayout>
+    <>
       <AuthSwitch active="entrar" />
 
-      <h1 className="mt-7 text-2xl font-semibold sm:text-3xl">Que bom ter você de volta</h1>
-      <p className="mt-2 text-content-muted">Entre para ver suas reservas, mensagens e favoritos.</p>
+      <h1 className="sr-only">Entrar na GFespaço</h1>
 
       {flags?.googleLoginEnabled && (
         <>
@@ -135,7 +133,7 @@ export default function Login() {
         </Link>
         .
       </p>
-    </AuthLayout>
+    </>
   )
 }
 

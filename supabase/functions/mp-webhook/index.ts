@@ -22,10 +22,10 @@ async function validSignature(req: Request, dataId: string): Promise<boolean> {
     // Fail-closed: sem segredo configurado, NÃO confiamos no webhook.
     // Para desenvolvimento local, defina MP_WEBHOOK_ALLOW_UNSIGNED=true.
     if (Deno.env.get('MP_WEBHOOK_ALLOW_UNSIGNED') === 'true') {
-      console.warn('MP_WEBHOOK_ALLOW_UNSIGNED=true — assinatura NÃO validada (apenas dev)')
+      console.warn('MP_WEBHOOK_ALLOW_UNSIGNED=true, assinatura NÃO validada (apenas dev)')
       return true
     }
-    console.error('MP_WEBHOOK_SECRET não definido — webhook rejeitado')
+    console.error('MP_WEBHOOK_SECRET não definido, webhook rejeitado')
     return false
   }
   const xSig = req.headers.get('x-signature') ?? ''
@@ -83,7 +83,7 @@ Deno.serve(async (req) => {
       if (cred?.access_token) mpToken = cred.access_token
       else console.warn('[webhook] sem credencial p/ user_id, usando token do marketplace', { sellerUserId })
     } else {
-      console.warn('[webhook] notificação sem user_id — token do marketplace pode falhar em split')
+      console.warn('[webhook] notificação sem user_id, token do marketplace pode falhar em split')
     }
 
     const payRes = await fetch(`${MP_API}/v1/payments/${paymentId}`, {
@@ -156,7 +156,7 @@ Deno.serve(async (req) => {
             booking_id: bookingId,
             host_id: space.host_id,
             type: 'PAYMENT',
-            description: `Link de pagamento pago — ${space.name}`,
+            description: `Link de pagamento pago: ${space.name}`,
             amount,
             platform_fee: fee,
             mp_fee: mpFee,
@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
           if (booking.client_email) {
             await sendEmail({
               to: booking.client_email,
-              subject: 'Pagamento confirmado — GFespaço',
+              subject: 'Pagamento confirmado | GFespaço',
               html: bookingConfirmationHtml({
                 clientName: booking.client_name ?? 'cliente',
                 spaceName: space?.name ?? 'Espaço',
@@ -228,7 +228,7 @@ Deno.serve(async (req) => {
             booking_id: bookingId,
             host_id: space.host_id,
             type: 'PAYMENT',
-            description: `Pagamento aprovado — ${space.name}`,
+            description: `Pagamento aprovado: ${space.name}`,
             amount,
             platform_fee: fee,
             mp_fee: mpFee,
@@ -246,7 +246,7 @@ Deno.serve(async (req) => {
           if (client?.email) {
             await sendEmail({
               to: client.email,
-              subject: 'Reserva confirmada — GFespaço',
+              subject: 'Reserva confirmada | GFespaço',
               html: bookingConfirmationHtml({
                 clientName: client.name ?? 'cliente',
                 spaceName: space?.name ?? 'Espaço',

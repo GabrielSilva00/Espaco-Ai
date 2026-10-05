@@ -14,7 +14,7 @@ export function AnimatedLogo({ className }: { className?: string }) {
   const t = (delay: number, duration: number) => (reduce ? { duration: 0 } : { delay, duration, ease: EASE_OUT })
 
   return (
-    <div className={cn('flex flex-col items-center gap-4 sm:flex-row sm:gap-5', className)} role="img" aria-label="GFespaço — espaços para eventos">
+    <div className={cn('flex flex-col items-center gap-4 sm:flex-row sm:gap-5', className)} role="img" aria-label="GFespaço, espaços para eventos">
       <svg viewBox="10 12 48 48" className="h-20 w-20 sm:h-24 sm:w-24" aria-hidden>
         <motion.path
           d={ARCH_PATH}

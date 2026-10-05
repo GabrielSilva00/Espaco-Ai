@@ -86,7 +86,7 @@ Deno.serve(async (req) => {
 
     const payload: Record<string, unknown> = {
       transaction_amount: total,
-      description: `Locação — ${space.name}`,
+      description: `Locação: ${space.name}`,
       payment_method_id: paymentMethodId,
       installments: inst,
       external_reference: bookingId,

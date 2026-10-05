@@ -98,7 +98,7 @@ export default function TermsOfUse() {
 
       <LegalSection n="9" title="Contrato de locação">
         A cada reserva confirmada é gerado um <strong>contrato de locação</strong> com as condições do
-        anfitrião, incluindo valor, política de cancelamento, caução e regras de uso —, celebrado
+        anfitrião, incluindo valor, política de cancelamento, caução e regras de uso, celebrado
         diretamente entre anfitrião e cliente. A GFespaço disponibiliza a ferramenta de geração e
         assinatura, mas não é parte do contrato.
       </LegalSection>

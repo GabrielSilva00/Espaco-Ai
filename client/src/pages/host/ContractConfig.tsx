@@ -129,7 +129,7 @@ export default function ContractConfig() {
                     )}
                   </div>
                   <p className="text-sm text-content-muted">
-                    {CANCELLATION_POLICY_LABELS[tpl.cancellationPolicy].split(' — ')[0]}
+                    {CANCELLATION_POLICY_LABELS[tpl.cancellationPolicy].split(': ')[0]}
                     {tpl.bodyMarkdown ? ' · Importado' : ''}
                   </p>
                 </div>
@@ -233,12 +233,12 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
         <div className="lg:sticky lg:top-8 lg:self-start">
           <p className="micro-label mb-2">Pré-visualização</p>
           <article className="space-y-4 rounded-card border border-line bg-white p-6 text-sm leading-relaxed">
-            <h2 className="text-center font-display text-lg">Contrato de Locação de Espaço — GFespaço</h2>
+            <h2 className="text-center font-display text-lg">Contrato de Locação de Espaço | GFespaço</h2>
 
             {/* Blocos preenchidos automaticamente na reserva */}
             <div className="rounded-input bg-surface-alt/60 p-3 text-xs text-content-muted">
               <p className="mb-1 font-semibold uppercase tracking-wide">Preenchido automaticamente na reserva</p>
-              <p>Cláusula 1 — Das Partes · Cláusula 2 — Do Objeto · Cláusula 4 — Do Valor e Pagamento</p>
+              <p>Cláusula 1: Das Partes · Cláusula 2: Do Objeto · Cláusula 4: Do Valor e Pagamento</p>
               <p className="mt-1">Nome, CPF/CNPJ, endereço do espaço, data, período e valores vêm da reserva.</p>
             </div>
 
@@ -280,7 +280,7 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
 function PreviewClause({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="font-semibold text-content">Cláusula {n} — {title}</p>
+      <p className="font-semibold text-content">Cláusula {n}: {title}</p>
       <p className="text-content-muted">{children}</p>
     </div>
   )

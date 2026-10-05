@@ -156,7 +156,7 @@ export function bookingCancellationHtml(d: CancellationEmailData): string {
       <div style="margin-top:20px;border-radius:8px;background:#FAF8F5;padding:16px">
         ${
           d.refund > 0
-            ? `<p style="margin:0;font-size:14px"><strong>Reembolso integral de ${formatBRL(d.refund)}</strong> — o valor volta pelo mesmo meio de pagamento. O prazo depende do seu banco ou da operadora do cartão.</p>`
+            ? `<p style="margin:0;font-size:14px"><strong>Reembolso integral de ${formatBRL(d.refund)}</strong>. O valor volta pelo mesmo meio de pagamento. O prazo depende do seu banco ou da operadora do cartão.</p>`
             : `<p style="margin:0;font-size:14px">Não havia pagamento concluído nesta reserva, então não há valor a devolver. Se você pagou por fora da plataforma, fale com o anfitrião.</p>`
         }
       </div>

@@ -299,7 +299,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
             {space.allowsMultiDay && selectedDays.length > 1 && periods.some((p) => p.period === 'EVENING') && periods.some((p) => p.period === 'FULL_DAY') && (
               <p className="text-xs text-content-muted">
                 Dica: escolha <strong>Noite</strong> no primeiro dia e <strong>Dia inteiro</strong> no
-                dia seguinte para começar na noite anterior — os valores e horários se somam.
+                dia seguinte para começar na noite anterior; os valores e horários se somam.
               </p>
             )}
           </div>

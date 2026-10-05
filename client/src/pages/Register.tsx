@@ -2,7 +2,6 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { AuthLayout } from '@/components/layout/AuthLayout'
 import { Button, Checkbox, Input, Modal, PasswordField, Select, Stepper } from '@/components/ui'
 import { IconGoogle } from '@/components/shared/BrandIcons'
 import { AuthSwitch } from '@/components/shared/AuthSwitch'
@@ -51,7 +50,7 @@ export default function Register() {
   }
 
   return (
-    <AuthLayout quote="“Anuncie seu espaço ou encontre o lugar ideal — tudo em um só lugar.”">
+    <>
       <AuthSwitch active="cadastrar" />
       <Stepper className="mt-7" steps={['Seus dados', 'Seu perfil']} current={step - 1} />
 
@@ -145,7 +144,7 @@ export default function Register() {
           </p>
         </div>
       </Modal>
-    </AuthLayout>
+    </>
   )
 }
 

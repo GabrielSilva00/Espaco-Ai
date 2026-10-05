@@ -251,7 +251,7 @@ export default function CalendarManager() {
         // o dia; períodos (manhã/tarde/noite) só marcam a faixa correspondente.
         datesInRange(b.date, b.endDate).forEach((iso) => {
           const d = ensure(iso)
-          d.blocked = false // blockedDates inclui datas de aluguéis manuais — a reserva prevalece
+          d.blocked = false // blockedDates inclui datas de aluguéis manuais, a reserva prevalece
           if (b.period === 'FULL_DAY') d.full = b
           else d.partials.push({ period: b.period, booking: b })
         })
@@ -544,7 +544,7 @@ export default function CalendarManager() {
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
-              })} — ${dayStatusText}`
+              })}, ${dayStatusText}`
               return (
                 <div key={iso} className="relative">
                   <button
@@ -729,7 +729,7 @@ export default function CalendarManager() {
                       </Button>
                       <p className="text-xs text-content-muted">
                         O cliente paga online (Pix ou cartão) aceitando as regras da casa e o
-                        contrato digital — gerado junto com o link. O valor entra como{' '}
+                        contrato digital, gerado junto com o link. O valor entra como{' '}
                         <strong>a receber</strong> no Financeiro e só é confirmado quando o
                         pagamento cai. Líquido após a taxa de serviço:{' '}
                         <strong>
@@ -948,7 +948,7 @@ export default function CalendarManager() {
               type="number"
               min={0}
               step="0.01"
-              hint="Sugerido pelo preço do espaço — pode editar."
+              hint="Sugerido pelo preço do espaço, pode editar."
               value={manual.value}
               onChange={(e) => setManual((m) => ({ ...m, value: e.target.value }))}
             />
@@ -1023,7 +1023,7 @@ export default function CalendarManager() {
           <p className="text-sm text-content-muted">
             O cliente recebe um <strong>e-mail com o motivo</strong> que você escrever abaixo. Como
             o cancelamento parte de você, o <strong>reembolso é integral</strong>
-            {selectedBooking ? ` (${formatBRL(selectedBooking.booking.totalPrice)})` : ''} — sem
+            {selectedBooking ? ` (${formatBRL(selectedBooking.booking.totalPrice)})` : ''}, sem
             desconto por antecedência. A data volta a ficar livre no calendário e o contrato é
             cancelado.
           </p>

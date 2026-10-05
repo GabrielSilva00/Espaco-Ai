@@ -100,7 +100,7 @@ Deno.serve(async (req) => {
         if (to) {
           await sendEmail({
             to,
-            subject: 'Reserva cancelada — GFespaço',
+            subject: 'Reserva cancelada | GFespaço',
             html: bookingCancellationHtml({
               clientName: name,
               spaceName: space?.name ?? 'Espaço',
@@ -114,7 +114,7 @@ Deno.serve(async (req) => {
           })
           emailed = true
         } else {
-          console.warn('[refund] cliente sem e-mail — aviso não enviado', { bookingId })
+          console.warn('[refund] cliente sem e-mail, aviso não enviado', { bookingId })
         }
       } catch (mailErr) {
         console.error('[refund] falha ao enviar aviso de cancelamento', { bookingId, mailErr })
@@ -131,7 +131,7 @@ Deno.serve(async (req) => {
         .eq('booking_id', bookingId)
         .eq('type', 'REFUND')
         .eq('status', 'COMPLETED')
-      console.warn('[refund] estorno pendente — tratativa manual', { bookingId, why })
+      console.warn('[refund] estorno pendente: tratativa manual', { bookingId, why })
     }
 
     // Nada a estornar.
@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
         refund,
         refunded: false,
         emailed,
-        warning: 'estorno pendente — sem pagamento online',
+        warning: 'estorno pendente: sem pagamento online',
       })
     }
 
@@ -162,7 +162,7 @@ Deno.serve(async (req) => {
         refund,
         refunded: false,
         emailed,
-        warning: 'estorno pendente — sem credencial do anfitrião',
+        warning: 'estorno pendente: sem credencial do anfitrião',
       })
     }
 
