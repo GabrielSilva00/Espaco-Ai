@@ -67,9 +67,7 @@ export function DashboardShell({ roleLabel, items }: DashboardShellProps) {
     <div className="flex h-full flex-col">
       <div className={cn('flex items-center pb-4 pt-5', mini ? 'flex-col gap-3 px-2' : 'justify-between px-5')}>
         {mini ? (
-          <Link to="/" aria-label="GFespaço, página inicial" className="flex h-10 w-10 items-center justify-center">
-            <img src="/logo.png" alt="" className="h-8 w-8 object-cover object-left" />
-          </Link>
+          <Logo markOnly />
         ) : (
           <Logo />
         )}

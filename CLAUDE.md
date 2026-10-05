@@ -69,6 +69,11 @@ completa, que é o principal portão de qualidade aqui.
   pílula, sombra só em hover/camada flutuante, sem animação de entrada por elemento (só em
   interação: hover, press, abrir modal/sheet/menu), `MotionConfig reducedMotion="user"`,
   mobile-first. Títulos em `font-display` (**Bricolage Grotesque**), corpo em `font-sans` (**Figtree**).
+  Exceção pedida pelo usuário: a **abertura da marca** no hero da Home (`components/brand/AnimatedLogo`)
+  e o **vídeo de fundo** (`BackgroundVideo`, também no painel do login, com 50% de opacidade).
+- **Marca**: logo em vetor (`components/brand/BrandMark` = arco + luz; `layout/Logo` = símbolo +
+  "GFespaço" + subtítulo opcional "espaços para eventos"). `public/logo.png` antigo só segue para
+  e-mails; favicons em `public/` foram gerados a partir do `BrandMark`.
 - **Primitivos** (`components/ui`, exporte tudo pelo `index.ts`): `Button`/`LinkButton` (nunca
   `<Link><Button/></Link>`), `Card`, `PageHeader` (título de toda página), `SummaryRow`,
   `StatCard`, `Alert`, `ErrorState`, `ConfirmDialog` (nunca `window.confirm/alert`), `Menu`

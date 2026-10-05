@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { ArrowRight, CalendarCheck, FileSignature, Search as SearchIcon, ShieldCheck, Wallet } from 'lucide-react'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { SearchBar } from '@/components/shared/SearchBar'
+import { AnimatedLogo } from '@/components/brand/AnimatedLogo'
+import { BackgroundVideo } from '@/components/brand/BackgroundVideo'
 import { ErrorState, LinkButton, SpaceCardSkeleton } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -36,33 +38,29 @@ export default function Home() {
 
   return (
     <>
-      {/* HERO — a busca é a protagonista */}
-      <section className="container-page grid items-center gap-10 pb-12 pt-8 sm:pt-12 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:pb-20 lg:pt-16">
-        <div className="flex flex-col gap-5">
-          <p className="text-sm font-semibold text-accent">Espaços para eventos em todo o Brasil</p>
-          <h1 className="text-3xl font-bold sm:text-4xl lg:text-5xl">
-            O lugar certo para a sua festa, reunião ou ensaio.
-          </h1>
-          <p className="max-w-xl text-md text-content-muted">
-            Compare espaços, veja o preço total antes de reservar e assine o contrato online. Sem surpresa na hora de pagar.
-          </p>
-          <SearchBar className="mt-2" />
+      {/* HERO — vídeo de fundo, abertura da marca e a busca logo abaixo */}
+      <section className="relative isolate overflow-hidden bg-primary">
+        <div className="absolute inset-0 -z-10">
+          <BackgroundVideo />
+          {/* Véu para legibilidade: mais escuro embaixo, onde ficam o texto e a busca */}
+          <div className="absolute inset-0 bg-primary/45" />
+          <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-primary/90 to-transparent" />
         </div>
 
-        <div className="hidden h-[520px] grid-cols-2 gap-4 lg:grid" aria-hidden>
-          <img
-            src={EVENT_TYPE_IMAGES.WEDDING}
-            alt=""
-            fetchPriority="high"
-            className="row-span-2 h-full w-full rounded-modal object-cover"
-          />
-          <img src={EVENT_TYPE_IMAGES.PARTY} alt="" className="h-full w-full rounded-modal object-cover" />
-          <img src={EVENT_TYPE_IMAGES.CORPORATE} alt="" className="h-full w-full rounded-modal object-cover" />
+        <div className="container-page flex min-h-[calc(88svh-4rem)] flex-col items-center justify-center gap-8 py-14 text-center sm:py-20">
+          <AnimatedLogo />
+          <div className="flex max-w-2xl flex-col items-center gap-3">
+            <h1 className="text-3xl font-bold text-white sm:text-4xl">O lugar certo para a sua festa, reunião ou ensaio.</h1>
+            <p className="text-md text-white/85">
+              Compare espaços, veja o preço total antes de reservar e assine o contrato online.
+            </p>
+          </div>
+          <SearchBar className="w-full max-w-3xl text-left shadow-modal" />
         </div>
       </section>
 
       {/* CATEGORIAS */}
-      <section className="container-page pb-14" aria-labelledby="home-categorias">
+      <section className="container-page pb-14 pt-12 sm:pt-16" aria-labelledby="home-categorias">
         <h2 id="home-categorias" className="text-xl font-semibold sm:text-2xl">
           Qual é o seu evento?
         </h2>

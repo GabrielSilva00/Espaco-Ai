@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
 import { Logo } from './Logo'
-import { EVENT_TYPE_IMAGES } from '@/utils/constants'
+import { BackgroundVideo } from '@/components/brand/BackgroundVideo'
 
 interface AuthLayoutProps {
   children: React.ReactNode
@@ -29,10 +29,13 @@ export function AuthLayout({ children, quote }: AuthLayoutProps) {
       </div>
 
       <div className="relative hidden w-[44%] flex-shrink-0 p-4 lg:block">
-        <div className="relative h-full overflow-hidden rounded-modal">
-          <img src={EVENT_TYPE_IMAGES.WEDDING} alt="" className="absolute inset-0 h-full w-full object-cover" />
-          {/* Véu escuro só no rodapé para a frase ficar legível */}
-          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-primary/85 to-transparent" />
+        <div className="relative h-full overflow-hidden rounded-modal bg-primary">
+          {/* Mesmo vídeo da Home, mais transparente sobre o marrom da marca */}
+          <BackgroundVideo className="absolute inset-0 opacity-50" />
+          <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-primary/90 to-transparent" />
+          <div className="absolute left-10 top-10">
+            <Logo light tagline />
+          </div>
           <p className="absolute inset-x-0 bottom-0 max-w-md p-10 font-display text-2xl font-semibold leading-snug text-white">
             {quote ?? 'Cada celebração merece o lugar certo.'}
           </p>

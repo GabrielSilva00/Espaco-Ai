@@ -45,7 +45,7 @@ export function Footer({ className }: { className?: string }) {
       <div className="container-page py-12">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
           <div className="col-span-2 md:col-span-1">
-            <Logo light />
+            <Logo light tagline />
             <p className="mt-3 max-w-xs text-sm text-surface/60">
               O cenário ideal para o seu momento.
             </p>
