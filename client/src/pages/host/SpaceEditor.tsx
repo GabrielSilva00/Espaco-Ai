@@ -17,6 +17,7 @@ import { LabelWithInfo } from './space-editor/LabelWithInfo'
 
 const STEPS = ['Dados básicos', 'Fotos', 'Precificação', 'Regras', 'Add-ons']
 const PERIODS: SpacePeriod[] = ['MORNING', 'AFTERNOON', 'EVENING', 'FULL_DAY']
+const PARTIAL_PERIODS: SpacePeriod[] = ['MORNING', 'AFTERNOON', 'EVENING']
 const ALL_INFRA = Object.keys(INFRA_LABELS) as InfraType[]
 const ALL_EVENTS = Object.keys(EVENT_TYPE_LABELS) as EventType[]
 
@@ -47,6 +48,8 @@ interface EditorState {
   depositAmount: number
   allowsMultiDay: boolean
   rentalMode: RentalMode
+  /** Períodos parciais (Manhã/Tarde/Noite) que o anfitrião tirou das opções. */
+  removedPeriods: SpacePeriod[]
   maxRentalDays: number
   infra: InfraType[]
   customInfra: string[]
@@ -71,6 +74,7 @@ const emptyState: EditorState = {
   depositAmount: 500,
   allowsMultiDay: false,
   rentalMode: 'BOTH',
+  removedPeriods: [],
   maxRentalDays: 7,
   infra: [],
   customInfra: [],
@@ -144,6 +148,11 @@ export default function SpaceEditor() {
       depositAmount: existing.depositAmount,
       allowsMultiDay: existing.allowsMultiDay ?? false,
       rentalMode: existing.rentalMode ?? 'BOTH',
+      // Período parcial sem preço salvo = foi removido das opções
+      // (se nenhum parcial tiver preço — ex.: espaço só "Dia inteiro" —, mostra todos ao trocar o modo)
+      removedPeriods: PARTIAL_PERIODS.some((p) => existing.pricing.some((x) => x.period === p))
+        ? PARTIAL_PERIODS.filter((p) => !existing.pricing.some((x) => x.period === p))
+        : [],
       maxRentalDays: existing.maxRentalDays ?? 7,
       infra: existing.infra,
       customInfra: existing.customInfra ?? [],
@@ -157,9 +166,17 @@ export default function SpaceEditor() {
   const last = step === STEPS.length - 1
 
   // Períodos visíveis conforme o modo de aluguel escolhido
-  const visiblePeriods = PERIODS.filter((p) =>
+  const modePeriods = PERIODS.filter((p) =>
     s.rentalMode === 'FULL_DAY' ? p === 'FULL_DAY' : s.rentalMode === 'PERIOD' ? p !== 'FULL_DAY' : true,
   )
+  const visiblePeriods = modePeriods.filter((p) => !s.removedPeriods.includes(p))
+  const removedVisible = modePeriods.filter((p) => s.removedPeriods.includes(p))
+  const visiblePartials = visiblePeriods.filter((p) => p !== 'FULL_DAY')
+  // "Por período" precisa manter ao menos um período parcial
+  const canRemove = (p: SpacePeriod) =>
+    p !== 'FULL_DAY' && (s.rentalMode === 'BOTH' || visiblePartials.length > 1)
+  const removePeriod = (p: SpacePeriod) => update({ removedPeriods: [...s.removedPeriods, p] })
+  const restorePeriod = (p: SpacePeriod) => update({ removedPeriods: s.removedPeriods.filter((x) => x !== p) })
 
   const addCustomInfra = () => {
     const value = newInfra.trim()
@@ -452,7 +469,19 @@ export default function SpaceEditor() {
               <div className="space-y-2">
                 {visiblePeriods.map((p) => (
                   <div key={p} className="rounded-input border border-line p-3">
-                    <p className="mb-2 text-sm font-medium">{PERIOD_LABELS[p]}</p>
+                    <div className="mb-2 flex items-center justify-between gap-2">
+                      <p className="text-sm font-semibold">{PERIOD_LABELS[p]}</p>
+                      {canRemove(p) && (
+                        <button
+                          type="button"
+                          onClick={() => removePeriod(p)}
+                          className="inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-semibold text-content-muted transition-colors duration-fast hover:bg-error-soft hover:text-error"
+                          aria-label={`Remover o período ${PERIOD_LABELS[p]}`}
+                        >
+                          <X className="h-3.5 w-3.5" aria-hidden /> Remover
+                        </button>
+                      )}
+                    </div>
                     <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_110px_110px]">
                       <Input
                         label="Valor (R$)"
@@ -481,7 +510,23 @@ export default function SpaceEditor() {
                   </div>
                 ))}
               </div>
-              {s.rentalMode === 'BOTH' && (
+              {removedVisible.length > 0 && (
+                <div className="flex flex-wrap items-center gap-2 rounded-input border border-dashed border-line px-3 py-2.5">
+                  <span className="text-xs font-semibold text-content-muted">Períodos removidos:</span>
+                  {removedVisible.map((p) => (
+                    <button
+                      key={p}
+                      type="button"
+                      onClick={() => restorePeriod(p)}
+                      className="inline-flex h-8 items-center gap-1 rounded-full bg-surface-alt px-3 text-xs font-semibold text-content transition-colors duration-fast hover:bg-line"
+                      aria-label={`Adicionar de volta o período ${PERIOD_LABELS[p]}`}
+                    >
+                      <Plus className="h-3.5 w-3.5" aria-hidden /> {PERIOD_LABELS[p]}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {s.rentalMode === 'BOTH' && visiblePeriods.includes('EVENING') && (
                 <p className="rounded-input bg-surface-alt px-3 py-2 text-xs text-content-muted">
                   Com o valor da <strong>Noite</strong> preenchido, quem alugar o dia inteiro poderá
                   iniciar na noite anterior: os valores da noite e do dia inteiro são somados, o
