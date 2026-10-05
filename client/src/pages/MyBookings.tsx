@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { CalendarX, CheckCircle2 } from 'lucide-react'
 import type { Booking, BookingStatus, CancellationPolicy, Space } from '@/types'
-import { Button, Modal, Tabs } from '@/components/ui'
+import { Button, Modal, Tabs, LinkButton } from '@/components/ui'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { BookingCard } from '@/components/cards/BookingCard'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
@@ -78,9 +78,7 @@ export default function MyBookings() {
           title="Você ainda não tem reservas"
           description="Encontre o espaço perfeito para o seu próximo evento."
           action={
-            <Link to="/buscar">
-              <Button>Buscar espaços</Button>
-            </Link>
+            <LinkButton to="/buscar">Buscar espaços</LinkButton>
           }
         />
       )
@@ -103,9 +101,7 @@ export default function MyBookings() {
           {list.length === 0 ? (
             <div className="flex flex-col items-center gap-4 rounded-card border border-line bg-white px-4 py-10 text-center">
               <p className="text-sm text-content-muted">{EMPTY_BY_STATUS[tab]}</p>
-              <Link to="/buscar">
-                <Button variant="secondary">Explorar espaços</Button>
-              </Link>
+              <LinkButton to="/buscar" variant="secondary">Explorar espaços</LinkButton>
             </div>
           ) : (
             <div className="space-y-4">

@@ -1,5 +1,4 @@
-import { Link } from 'react-router-dom'
-import { Button } from '@/components/ui'
+import { LinkButton } from '@/components/ui'
 
 export default function NotFound() {
   return (
@@ -9,9 +8,7 @@ export default function NotFound() {
       <p className="mt-2 max-w-md text-content-muted">
         O endereço que você buscou não existe ou foi movido.
       </p>
-      <Link to="/" className="mt-6">
-        <Button>Voltar para o início</Button>
-      </Link>
+      <LinkButton to="/" className="mt-6">Voltar para o início</LinkButton>
     </div>
   )
 }

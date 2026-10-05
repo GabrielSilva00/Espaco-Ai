@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
 import { FileText, Search, Settings2 } from 'lucide-react'
 import type { ContractStatus } from '@/types'
-import { Button, Input, Select, Skeleton } from '@/components/ui'
+import { Input, Select, Skeleton, LinkButton } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -87,11 +86,9 @@ export default function Contracts() {
           <h1 className="text-2xl">Contratos</h1>
           <p className="text-content-muted">Todos os contratos gerados para suas reservas.</p>
         </div>
-        <Link to="/anfitriao/contrato-modelo">
-          <Button variant="secondary">
+        <LinkButton to="/anfitriao/contrato-modelo" variant="secondary">
             <Settings2 className="h-4 w-4" /> Configurar modelo
-          </Button>
-        </Link>
+          </LinkButton>
       </div>
 
       {/* Busca + filtro de status + ordenação */}
@@ -142,9 +139,14 @@ export default function Contracts() {
                   <span className={`hidden rounded-badge px-2 py-0.5 text-xs font-medium sm:inline ${meta.className}`}>
                     {meta.label}
                   </span>
-                  <Link to={`/contrato/${contract.id}`} state={{ from: '/anfitriao/contratos', label: 'Contratos' }}>
-                    <Button variant="secondary" size="sm">Abrir</Button>
-                  </Link>
+                  <LinkButton
+                    to={`/contrato/${contract.id}`}
+                    state={{ from: '/anfitriao/contratos', label: 'Contratos' }}
+                    variant="secondary"
+                    size="sm"
+                  >
+                    Abrir
+                  </LinkButton>
                 </li>
               )
             })}

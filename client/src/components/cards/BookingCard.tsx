@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { CalendarDays, Users } from 'lucide-react'
 import type { Booking, Space } from '@/types'
-import { Button, Img } from '@/components/ui'
+import { Button, Img, LinkButton } from '@/components/ui'
 import { BOOKING_STATUS_LABELS, BOOKING_STATUS_STYLES, EVENT_TYPE_LABELS, PERIOD_LABELS } from '@/utils/constants'
 import { formatBRL, formatLongDate } from '@/utils/format'
 
@@ -68,9 +68,14 @@ export function BookingCard({
               <Button variant="secondary" size="sm" onClick={onDetails}>Detalhes</Button>
             )}
             {booking.contractId && (
-              <Link to={`/contrato/${booking.contractId}`} state={{ from: '/minhas-reservas', label: 'Minhas reservas' }}>
-                <Button variant="secondary" size="sm">Ver contrato</Button>
-              </Link>
+              <LinkButton
+                to={`/contrato/${booking.contractId}`}
+                state={{ from: '/minhas-reservas', label: 'Minhas reservas' }}
+                variant="secondary"
+                size="sm"
+              >
+                Ver contrato
+              </LinkButton>
             )}
             {booking.status === 'COMPLETED' && (
               <Button size="sm">Avaliar</Button>

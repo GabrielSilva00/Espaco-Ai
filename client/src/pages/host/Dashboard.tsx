@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
 import {
   CalendarCheck,
   CalendarDays,
@@ -24,7 +23,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Button, Skeleton } from '@/components/ui'
+import { Button, Skeleton, LinkButton } from '@/components/ui'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
@@ -187,11 +186,9 @@ export default function Dashboard() {
                 Cliente veio por fora? Gere um link e ele paga pelo site com segurança.
               </p>
             </div>
-            <Link to="/anfitriao/link-pagamento">
-              <Button variant="secondary" size="sm">
+            <LinkButton to="/anfitriao/link-pagamento" variant="secondary" size="sm">
                 Gerar <ChevronRight className="h-4 w-4" />
-              </Button>
-            </Link>
+              </LinkButton>
           </div>
 
           <div className="flex items-center gap-4 rounded-card border border-line bg-white p-5">
@@ -204,11 +201,9 @@ export default function Dashboard() {
                 Divulgue o link do seu espaço para clientes reservarem direto pelo site.
               </p>
             </div>
-            <Link to="/anfitriao/espacos">
-              <Button variant="secondary" size="sm">
+            <LinkButton to="/anfitriao/espacos" variant="secondary" size="sm">
                 Ver espaços <ChevronRight className="h-4 w-4" />
-              </Button>
-            </Link>
+              </LinkButton>
           </div>
         </div>
 

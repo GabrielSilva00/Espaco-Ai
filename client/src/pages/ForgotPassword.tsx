@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Mail, MailCheck } from 'lucide-react'
 import { AuthLayout } from '@/components/layout/AuthLayout'
-import { Button, Input } from '@/components/ui'
+import { Button, Input, LinkButton } from '@/components/ui'
 import { forgotSchema, type ForgotValues } from '@/schemas/auth'
 import { api } from '@/services'
 
@@ -34,9 +34,7 @@ export default function ForgotPassword() {
             Enviamos um link de recuperação para <strong>{getValues('email')}</strong>. O link expira
             em 30 minutos.
           </p>
-          <Link to="/entrar" className="mt-6">
-            <Button>Voltar para o login</Button>
-          </Link>
+          <LinkButton to="/entrar" className="mt-6">Voltar para o login</LinkButton>
         </div>
       </AuthLayout>
     )

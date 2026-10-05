@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
-import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { Camera, Heart, KeyRound, LayoutDashboard, LogOut, ShieldCheck, Sparkles, UserRound } from 'lucide-react'
-import { Avatar, Button, Input, Modal, PasswordField, Tabs } from '@/components/ui'
+import { Avatar, Button, Input, Modal, PasswordField, Tabs, LinkButton } from '@/components/ui'
 import { deleteAccount } from '@/lib/account'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { EmailVerificationCard } from '@/components/shared/EmailVerificationCard'
@@ -74,11 +74,9 @@ export default function Profile() {
         </div>
         {isAdmin ? (
           <div className="flex gap-2">
-            <Link to="/admin/contato">
-              <Button variant="secondary">
+            <LinkButton to="/admin/contato" variant="secondary">
                 <ShieldCheck className="h-4 w-4" /> Painel do desenvolvedor
-              </Button>
-            </Link>
+              </LinkButton>
             <Button
               variant="ghost"
               onClick={async () => { await logout(); navigate('/') }}
@@ -88,11 +86,9 @@ export default function Profile() {
           </div>
         ) : isHost ? (
           <div className="flex gap-2">
-            <Link to="/anfitriao/painel">
-              <Button variant="secondary">
+            <LinkButton to="/anfitriao/painel" variant="secondary">
                 <LayoutDashboard className="h-4 w-4" /> Painel do anfitrião
-              </Button>
-            </Link>
+              </LinkButton>
             <Button
               variant="ghost"
               onClick={async () => { await logout(); navigate('/') }}
@@ -102,11 +98,9 @@ export default function Profile() {
           </div>
         ) : (
           <div className="flex gap-2">
-            <Link to="/seja-anfitriao">
-              <Button>
+            <LinkButton to="/seja-anfitriao">
                 <Sparkles className="h-4 w-4" /> Torne-se anfitrião
-              </Button>
-            </Link>
+              </LinkButton>
             <Button
               variant="ghost"
               onClick={async () => { await logout(); navigate('/') }}

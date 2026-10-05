@@ -1,7 +1,6 @@
-import { Link } from 'react-router-dom'
 import { Plus, Pencil, Star } from 'lucide-react'
 import type { SpaceStatus } from '@/types'
-import { Button, Img, Skeleton } from '@/components/ui'
+import { Img, Skeleton, LinkButton } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -25,11 +24,9 @@ export default function SpaceManager() {
           <h1 className="text-2xl">Meus espaços</h1>
           <p className="text-content-muted">Gerencie seus anúncios.</p>
         </div>
-        <Link to="/anfitriao/espacos/novo" className="w-full sm:w-auto">
-          <Button fullWidth className="sm:w-auto">
+        <LinkButton to="/anfitriao/espacos/novo" fullWidth className="w-full sm:w-auto sm:w-auto">
             <Plus className="h-4 w-4" /> Cadastrar espaço
-          </Button>
-        </Link>
+          </LinkButton>
       </div>
 
       {loading ? (
@@ -63,14 +60,12 @@ export default function SpaceManager() {
                     <span className="font-display font-semibold">{formatBRLShort(startingPrice(space))}</span>
                   </div>
                   <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                    <Link to={`/anfitriao/espacos/${space.id}/editar`} className="flex-1">
-                      <Button variant="secondary" size="sm" fullWidth>
-                        <Pencil className="h-4 w-4" /> Editar
-                      </Button>
-                    </Link>
-                    <Link to={`/espaco/${space.slug ?? space.id}`} className="flex-1">
-                      <Button variant="ghost" size="sm" fullWidth>Ver anúncio</Button>
-                    </Link>
+                    <LinkButton to={`/anfitriao/espacos/${space.id}/editar`} variant="secondary" size="sm" className="flex-1">
+                      <Pencil className="h-4 w-4" aria-hidden /> Editar
+                    </LinkButton>
+                    <LinkButton to={`/espaco/${space.slug ?? space.id}`} variant="ghost" size="sm" className="flex-1">
+                      Ver anúncio
+                    </LinkButton>
                   </div>
                 </div>
               </div>

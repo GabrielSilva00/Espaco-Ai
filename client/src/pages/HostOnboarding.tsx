@@ -1,7 +1,7 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { ChevronDown, Check, TrendingUp, ShieldCheck, CalendarClock, Star } from 'lucide-react'
-import { Button, Input, Select } from '@/components/ui'
+import { Button, Input, Select, LinkButton } from '@/components/ui'
 import { Img } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { api } from '@/services'
@@ -56,14 +56,10 @@ function Landing() {
               pela GFespaço.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
-              <Link to="/cadastrar">
-                <Button variant="accent" size="lg">Comece agora</Button>
-              </Link>
-              <Link to="/entrar">
-                <Button variant="secondary" size="lg" className="border-white text-white hover:bg-white hover:text-primary">
+              <LinkButton to="/cadastrar" variant="accent" size="lg">Comece agora</LinkButton>
+              <LinkButton to="/entrar" variant="secondary" size="lg" className="border-white text-white hover:bg-white hover:text-primary">
                   Já tenho conta
-                </Button>
-              </Link>
+                </LinkButton>
             </div>
             <div className="mt-10 flex gap-8">
               <Metric value="R$ 4.2k" label="receita média / evento" />
@@ -122,9 +118,7 @@ function Landing() {
           ))}
         </div>
         <div className="mt-10 text-center">
-          <Link to="/cadastrar">
-            <Button size="lg">Anunciar meu espaço</Button>
-          </Link>
+          <LinkButton to="/cadastrar" size="lg">Anunciar meu espaço</LinkButton>
         </div>
       </section>
     </>

@@ -1,4 +1,3 @@
-import { Link } from 'react-router-dom'
 import {
   ArrowRight,
   CalendarCheck,
@@ -9,7 +8,7 @@ import {
   ShieldCheck,
   Store,
 } from 'lucide-react'
-import { Button } from '@/components/ui'
+import { LinkButton } from '@/components/ui'
 
 const pillars = [
   {
@@ -63,16 +62,12 @@ export default function AboutUs() {
               em um só lugar, com pagamento garantido e contrato digital.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-              <Link to="/buscar">
-                <Button variant="accent" size="lg">
+              <LinkButton to="/buscar" variant="accent" size="lg">
                   Explorar espaços <ArrowRight className="h-4 w-4" />
-                </Button>
-              </Link>
-              <Link to="/seja-anfitriao">
-                <Button variant="secondary" size="lg">
+                </LinkButton>
+              <LinkButton to="/seja-anfitriao" variant="secondary" size="lg">
                   Anunciar meu espaço
-                </Button>
-              </Link>
+                </LinkButton>
             </div>
           </div>
         </div>
@@ -162,16 +157,12 @@ export default function AboutUs() {
             sem complicação.
           </p>
           <div className="mt-6 flex flex-col justify-center gap-3 sm:flex-row">
-            <Link to="/buscar">
-              <Button variant="accent" size="lg">
+            <LinkButton to="/buscar" variant="accent" size="lg">
                 Buscar espaços <ArrowRight className="h-4 w-4" />
-              </Button>
-            </Link>
-            <Link to="/seja-anfitriao">
-              <Button variant="secondary" size="lg">
+              </LinkButton>
+            <LinkButton to="/seja-anfitriao" variant="secondary" size="lg">
                 Quero anunciar
-              </Button>
-            </Link>
+              </LinkButton>
           </div>
         </div>
       </section>
