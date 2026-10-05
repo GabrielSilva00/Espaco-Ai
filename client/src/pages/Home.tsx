@@ -85,7 +85,7 @@ export default function Home() {
           {HOME_CATEGORIES.map((type) => (
             <li key={type} className="w-32 flex-shrink-0 snap-start sm:w-auto">
               <Link to={`/buscar?tipo=${type}`} className="group flex flex-col gap-2">
-                <span className="block aspect-square overflow-hidden rounded-card bg-surface-alt">
+                <span className="block aspect-[3/4] overflow-hidden rounded-card bg-surface-alt">
                   <img
                     src={EVENT_TYPE_IMAGES[type]}
                     alt=""
