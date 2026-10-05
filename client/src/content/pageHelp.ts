@@ -3,6 +3,8 @@
  * com prints. Os prints ficam em `public/help/<id>-<n>.webp` (n = número do passo).
  * Para atualizar um print, recapture a tela no modo demonstração (mock) com o campo destacado.
  */
+import { matchPath } from 'react-router-dom'
+
 export interface HelpStep {
   title: string
   text: string
@@ -308,3 +310,14 @@ export const PAGE_HELP: PageHelpEntry[] = [
     steps: [{ title: 'Ative recursos', text: 'Ative ou desative o login com Google/Apple e o crédito "Desenvolvido por".' }],
   },
 ]
+
+/**
+ * Ajuda da rota atual (nenhuma na Home). Rotas fixas vencem as com parâmetro:
+ * sem isso `/anfitriao/:id` (perfil público) engoliria `/anfitriao/calendario` e cia.
+ */
+export function findHelp(pathname: string): PageHelpEntry | null {
+  if (pathname === '/') return null
+  const find = (dynamic: boolean) =>
+    PAGE_HELP.find((e) => e.paths.some((p) => p.includes(':') === dynamic && matchPath(p, pathname)))
+  return find(false) ?? find(true) ?? null
+}

@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { matchPath, useLocation } from 'react-router-dom'
 import { Info } from 'lucide-react'
 import { Modal } from '@/components/ui'
-import { PAGE_HELP } from '@/content/pageHelp'
+import { findHelp } from '@/content/pageHelp'
 import { cn } from '@/utils/cn'
 
 // Páginas com barra de ação fixa no rodapé do celular: o botão sobe para não cobri-la
@@ -16,10 +16,7 @@ export function PageHelp({ hasTabBar = false }: { hasTabBar?: boolean }) {
   const { pathname } = useLocation()
   const [open, setOpen] = useState(false)
 
-  const entry = useMemo(
-    () => (pathname === '/' ? null : PAGE_HELP.find((e) => e.paths.some((p) => matchPath(p, pathname)))),
-    [pathname],
-  )
+  const entry = useMemo(() => findHelp(pathname), [pathname])
   if (!entry) return null
   const raised = hasTabBar && RAISED.some((p) => matchPath(p, pathname))
 
