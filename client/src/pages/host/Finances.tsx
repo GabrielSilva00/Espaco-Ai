@@ -118,7 +118,7 @@ export default function Finances() {
                 value={from}
                 max={to || undefined}
                 onChange={(e) => setFrom(e.target.value)}
-                className="h-10 rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                className="h-11 rounded-input border-[1.5px] border-line-strong px-2 text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
               />
             </label>
             <label className="text-sm">
@@ -128,7 +128,7 @@ export default function Finances() {
                 value={to}
                 min={from || undefined}
                 onChange={(e) => setTo(e.target.value)}
-                className="h-10 rounded-input border border-line-strong px-2 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                className="h-11 rounded-input border-[1.5px] border-line-strong px-2 text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
               />
             </label>
           </div>
@@ -293,7 +293,7 @@ function DetailRow({ label, value, strong, tone }: { label: string; value: strin
 
 function SummaryCard({ label, value, highlight }: { label: string; value: string; highlight?: boolean }) {
   return (
-    <div className={`rounded-card border p-4 ${highlight ? 'border-primary bg-primary text-white' : 'border-line bg-white'}`}>
+    <div className={`rounded-card border p-4 ${highlight ? 'border-content bg-content text-white' : 'border-line bg-white'}`}>
       <p className={`text-sm ${highlight ? 'text-white/70' : 'text-content-muted'}`}>{label}</p>
       <p className="mt-1 font-display text-2xl font-semibold">{value}</p>
     </div>

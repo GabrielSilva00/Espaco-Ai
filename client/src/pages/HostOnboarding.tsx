@@ -48,7 +48,7 @@ function Landing() {
         />
         <div className="container-page relative py-20 lg:py-28">
           <div className="max-w-2xl">
-            <h1 className="font-display text-4xl font-semibold leading-tight text-white sm:text-[3rem]">
+            <h1 className="font-display text-4xl font-semibold leading-tight text-white sm:text-4xl">
               Tem um espaço? Transforme-o em renda.
             </h1>
             <p className="mt-4 text-lg text-white/85">

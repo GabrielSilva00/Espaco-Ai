@@ -182,8 +182,8 @@ export function Calendar({
                 state === 'blocked' && 'bg-error-soft text-error line-through decoration-1',
                 state === 'confirmed' && 'bg-success/15 text-success underline decoration-dotted underline-offset-2',
                 state === 'pending' && 'bg-accent-soft text-accent-strong underline decoration-dashed underline-offset-2',
-                isInRange && 'bg-primary/15 text-primary',
-                isSelected && 'bg-primary text-white hover:bg-primary no-underline',
+                isInRange && 'bg-accent-soft text-accent-strong',
+                isSelected && 'bg-accent text-white hover:bg-accent no-underline',
               )}
             >
               {day.getDate()}

@@ -53,7 +53,7 @@ export default function AboutUs() {
         <div className="container-page py-16 sm:py-20">
           <div className="max-w-2xl">
             <p className="micro-label text-accent">Quem somos</p>
-            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight sm:text-[2.75rem]">
+            <h1 className="mt-2 font-display text-3xl font-semibold leading-tight sm:text-3xl">
               O jeito simples de encontrar (e alugar) espaços para eventos
             </h1>
             <p className="mt-4 text-base text-white/80 sm:text-lg">

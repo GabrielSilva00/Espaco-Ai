@@ -298,7 +298,7 @@ function MethodTab({ active, onClick, icon, label }: { active: boolean; onClick:
       aria-pressed={active}
       className={cn(
         'flex items-center justify-center gap-2 rounded-input border px-3 py-2.5 text-sm font-medium transition-colors',
-        active ? 'border-primary bg-primary text-white' : 'border-line text-content hover:bg-surface-alt',
+        active ? 'border-content bg-content text-white' : 'border-line text-content hover:bg-surface-alt',
       )}
     >
       {icon}

@@ -234,7 +234,7 @@ function Signature({
       {signed ? (
         <p className="mt-1 text-xs text-success">
           Assinado digitalmente em {formatLongDate(signed)}
-          {hash && <span className="block font-mono text-[10px] text-content-muted">hash: {hash}</span>}
+          {hash && <span className="block font-mono text-xs text-content-muted">hash: {hash}</span>}
         </p>
       ) : (
         <p className="mt-1 text-xs text-accent-hover">Aguardando assinatura</p>

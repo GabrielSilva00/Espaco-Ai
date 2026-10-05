@@ -165,7 +165,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
             type="button"
             onClick={onRequestDate}
             aria-label="Selecionar datas no calendário"
-            className="h-11 rounded-input border border-line-strong px-3 text-left text-base text-content hover:border-primary"
+            className="h-11 rounded-input border-[1.5px] border-line-strong px-3 text-left text-base text-content hover:border-primary"
           >
             {date ? (
               endDate && endDate !== date ? (
@@ -254,7 +254,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
             placeholder={`Informe o nº de convidados (máx. ${space.capacityStanding})`}
             value={guests}
             onChange={(e) => setGuests(e.target.value === '' ? '' : Number(e.target.value))}
-            className="h-11 w-full rounded-input border border-line-strong px-3 text-base focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+            className="h-11 w-full rounded-input border-[1.5px] border-line-strong px-3 text-base focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
           />
           <span id="guests-hint" className="text-xs text-content-muted">
             Capacidade máxima deste espaço: {space.capacityStanding} convidados
@@ -317,7 +317,7 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
       )}
 
       {comboInvalid && (
-        <p className="mt-3 flex items-start gap-2 rounded-input bg-accent-soft px-3 py-2 text-sm text-accent-hover">
+        <p className="mt-3 flex items-start gap-2 rounded-input bg-accent-soft px-3 py-2 text-sm text-accent-strong">
           <AlertTriangle className="h-4 w-4 flex-shrink-0" />
           Combinação de períodos não suportada. Use o mesmo período em todos os dias, ou{' '}
           <strong>Noite</strong> no primeiro dia seguido de <strong>Dia inteiro</strong> nos demais.

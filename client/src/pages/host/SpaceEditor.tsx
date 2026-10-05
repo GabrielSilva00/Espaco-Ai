@@ -268,7 +268,7 @@ export default function SpaceEditor() {
               onClick={() => setStep(i)}
               className={cn(
                 'flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-full text-xs font-medium',
-                i < step ? 'bg-success text-white' : i === step ? 'bg-primary text-white' : 'bg-surface-alt text-content-muted',
+                i < step ? 'bg-success text-white' : i === step ? 'bg-content text-white' : 'bg-surface-alt text-content-muted',
               )}
             >
               {i < step ? <Check className="h-3.5 w-3.5" /> : i + 1}
@@ -307,7 +307,7 @@ export default function SpaceEditor() {
                       key={t}
                       type="button"
                       onClick={() => update({ eventTypes: on ? s.eventTypes.filter((x) => x !== t) : [...s.eventTypes, t] })}
-                      className={cn('rounded-badge border px-3 py-1.5 text-sm', on ? 'border-primary bg-primary text-white' : 'border-line')}
+                      className={cn('rounded-badge border px-3 py-1.5 text-sm', on ? 'border-content bg-content text-white' : 'border-line')}
                     >
                       {EVENT_TYPE_LABELS[t]}
                     </button>
@@ -330,7 +330,7 @@ export default function SpaceEditor() {
                   <div key={i} className="relative aspect-square overflow-hidden rounded-input border border-line">
                     <img src={url} alt={`Foto ${i + 1}`} className="h-full w-full object-cover" />
                     {i === 0 && (
-                      <span className="absolute left-1 top-1 rounded-badge bg-primary px-1.5 py-0.5 text-[10px] font-medium text-white">
+                      <span className="absolute left-1 top-1 rounded-badge bg-primary px-1.5 py-0.5 text-xs font-medium text-white">
                         Capa
                       </span>
                     )}
@@ -433,7 +433,7 @@ export default function SpaceEditor() {
                     className={cn(
                       'flex-1 rounded-input border px-3 py-2 text-sm font-medium transition-colors',
                       s.rentalMode === value
-                        ? 'border-primary bg-primary/10 text-primary'
+                        ? 'border-accent bg-accent-soft text-accent-strong'
                         : 'border-line text-content-muted hover:border-primary/50',
                     )}
                   >
@@ -607,7 +607,7 @@ export default function SpaceEditor() {
                         addCustomInfra()
                       }
                     }}
-                    className="h-9 flex-1 rounded-input border border-line-strong bg-white px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                    className="h-11 flex-1 rounded-input border-[1.5px] border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                   />
                   <Button variant="secondary" size="sm" onClick={addCustomInfra} disabled={!newInfra.trim()}>
                     <Plus className="h-4 w-4" /> Adicionar
@@ -662,7 +662,7 @@ export default function SpaceEditor() {
                         rules[i] = { ...rule, description: e.target.value }
                         update({ rules })
                       }}
-                      className="h-9 w-full flex-1 rounded-input border border-line-strong bg-white px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="h-11 w-full flex-1 rounded-input border-[1.5px] border-line-strong bg-white px-3 text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                     />
                     <div className="flex items-center gap-2">
                       <button
@@ -728,7 +728,7 @@ export default function SpaceEditor() {
                     addons[i] = { ...a, name: e.target.value }
                     update({ addons })
                   }}
-                  className="h-10 w-full flex-1 rounded-input border border-line-strong px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="h-11 w-full flex-1 rounded-input border-[1.5px] border-line-strong px-3 text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15"
                 />
                 <div className="flex items-center gap-2">
                   <input
@@ -740,7 +740,7 @@ export default function SpaceEditor() {
                       addons[i] = { ...a, price: Number(e.target.value) }
                       update({ addons })
                     }}
-                    className="h-10 w-full flex-1 rounded-input border border-line-strong px-3 text-sm focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary sm:w-24 sm:flex-none"
+                    className="h-11 w-full flex-1 rounded-input border-[1.5px] border-line-strong px-3 text-sm focus:border-accent focus:outline-none focus:ring-4 focus:ring-accent/15 sm:w-24 sm:flex-none"
                   />
                   <button onClick={() => update({ addons: s.addons.filter((_, j) => j !== i) })} aria-label="Remover" className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-input text-content-muted hover:text-error">
                     <Trash2 className="h-4 w-4" />

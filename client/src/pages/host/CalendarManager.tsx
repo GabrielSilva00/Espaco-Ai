@@ -585,7 +585,7 @@ export default function CalendarManager() {
                       full && full.status === 'CONFIRMED' && 'border-success/40 bg-success/20 text-success',
                       full && full.status !== 'CONFIRMED' && 'border-accent/40 bg-accent/20 text-accent-hover',
                       !full && partials.length > 0 && 'border-line bg-white',
-                      selecting && 'border-primary bg-primary text-white',
+                      selecting && 'border-content bg-content text-white',
                     )}
                   >
                     {day.getDate()}
@@ -667,7 +667,7 @@ export default function CalendarManager() {
                       className={cn(
                         'rounded-badge border px-2.5 py-1 text-xs font-medium',
                         selectedBooking.booking.id === entry.booking.id
-                          ? 'border-primary bg-primary text-white'
+                          ? 'border-content bg-content text-white'
                           : 'border-line text-content-muted hover:border-primary/50',
                       )}
                     >
