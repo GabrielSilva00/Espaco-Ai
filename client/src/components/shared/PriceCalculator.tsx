@@ -150,7 +150,10 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
     const main = space.pricing.find((p) => p.period === mapped.period)
     const evening = space.pricing.find((p) => p.period === 'EVENING')
     const lastDay = selectedDays[selectedDays.length - 1]
-    const dayLabel = (iso: string) => format(parseISO(iso), "EEE, d 'de' MMM", { locale: ptBR })
+    const dayLabel = (iso: string) => {
+      const t = format(parseISO(iso), "EEE, d 'de' MMM", { locale: ptBR })
+      return t.charAt(0).toUpperCase() + t.slice(1)
+    }
     // Saída "02:00" depois de entrada "08:00" cai no dia seguinte
     const exitDay = (iso: string, inTime?: string | null, outTime?: string | null) =>
       inTime && outTime && outTime <= inTime ? format(addDays(parseISO(iso), 1), 'yyyy-MM-dd') : iso
@@ -178,13 +181,13 @@ export function PriceCalculator({ space, date, endDate, occupancy, onRequestDate
             <p className="flex items-center gap-1 text-xs font-semibold text-content-muted">
               <LogIn className="h-3.5 w-3.5" aria-hidden /> Entrada
             </p>
-            <p className="mt-0.5 font-semibold capitalize text-content">{schedule.entry}</p>
+            <p className="mt-0.5 font-semibold text-content">{schedule.entry}</p>
           </div>
           <div>
             <p className="flex items-center gap-1 text-xs font-semibold text-content-muted">
               <LogOut className="h-3.5 w-3.5" aria-hidden /> Saída
             </p>
-            <p className="mt-0.5 font-semibold capitalize text-content">{schedule.exit}</p>
+            <p className="mt-0.5 font-semibold text-content">{schedule.exit}</p>
           </div>
         </div>
       )}
