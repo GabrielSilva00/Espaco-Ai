@@ -70,9 +70,9 @@ Deno.serve(async (req) => {
     const total = Number(booking.total_price)
     let fee = Number(breakdown.serviceFee ?? 0)
     if (!(fee > 0) || fee >= total) {
-      // Split zerado: o developer NÃO recebe a comissão. Em produção isso indica
-      // breakdown.serviceFee ausente/zero — investigar o trigger de preço.
-      console.warn(`[split] application_fee zerado para booking=${bookingId} (serviceFee=${breakdown.serviceFee}, total=${total})`)
+      // Split zerado: o developer NÃO recebe a comissão. Esperado nas reservas de
+      // boas-vindas (fee_waived); fora delas indica breakdown.serviceFee ausente.
+      if (!booking.fee_waived) console.warn(`[split] application_fee zerado para booking=${bookingId} (serviceFee=${breakdown.serviceFee}, total=${total})`)
       fee = 0
     }
 

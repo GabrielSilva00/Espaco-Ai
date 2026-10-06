@@ -6,6 +6,7 @@ import type {
   Conversation,
   FeatureFlags,
   HostProfile,
+  HostWelcomeStatus,
   Message,
   Paginated,
   EmailSettings,
@@ -278,6 +279,8 @@ export interface HostService {
   transactions(hostId: string): Promise<Transaction[]>
   /** Desconecta a conta Mercado Pago do anfitrião (remove credenciais + status). */
   disconnectMercadoPago(): Promise<void>
+  /** Oferta de boas-vindas: quantas reservas sem taxa o anfitrião ainda tem. */
+  welcomeStatus(hostId: string): Promise<HostWelcomeStatus>
 }
 
 export interface HostMetrics {

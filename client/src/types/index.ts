@@ -278,6 +278,8 @@ export interface Booking {
   paymentLinkToken?: string | null
   /** Justificativa do cancelamento. Obrigatória quando quem cancela é o anfitrião. */
   cancellationReason?: string | null
+  /** Reserva de boas-vindas do anfitrião: sem taxa de serviço (decidido pelo servidor). */
+  feeWaived?: boolean
 }
 
 export interface ContractTemplate {
@@ -422,6 +424,19 @@ export type SocialLinks = Record<SocialNetwork, SocialLink>
 export interface PlatformSettings {
   /** Taxa de serviço da plataforma como fração (ex.: 0.05 = 5%). */
   serviceFeeRate: number
+  /** Boas-vindas: quantas reservas de cada anfitrião saem sem taxa (0 desliga). */
+  welcomeFreeBookings: number
+  /** Boas-vindas: validade da oferta, em meses, contados do primeiro anúncio. */
+  welcomeMonths: number
+}
+
+/** Situação da oferta de boas-vindas de um anfitrião. */
+export interface HostWelcomeStatus {
+  quota: number
+  used: number
+  remaining: number
+  /** ISO: até quando as reservas sem taxa valem. */
+  validUntil: string
 }
 
 /**

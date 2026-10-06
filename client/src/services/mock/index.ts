@@ -48,6 +48,7 @@ import { computeRefund } from '@/utils/cancellation'
 import { getPlatformFeeRate } from '@/utils/platformFee'
 import { slugify } from '@/utils/slug'
 import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
+import { welcomeStatus } from '@/utils/welcome'
 
 /** Latência simulada para exercitar estados de loading. */
 const delay = <T>(value: T, ms = 350): Promise<T> =>
@@ -97,7 +98,7 @@ const db = {
   hosts: numerar(clone(hostProfiles)),
   siteContact: clone(seedSiteContact),
   socialLinks: clone(seedSocialLinks),
-  platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE },
+  platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE, welcomeFreeBookings: 5, welcomeMonths: 12 },
   featureFlags: { googleLoginEnabled: true, appleLoginEnabled: false, developedBy: '' },
   emailSettings: {
     enabled: false,
@@ -108,6 +109,16 @@ const db = {
     fromName: 'GFespaço',
     fromEmail: '',
   },
+}
+
+/** Oferta de boas-vindas do anfitrião no mock (mesma regra da migration 0048). */
+function hostWelcome(hostId: string) {
+  return welcomeStatus({
+    hostSpaces: db.spaces.filter((s) => s.hostId === hostId),
+    bookings: db.bookings,
+    quota: db.platformSettings.welcomeFreeBookings,
+    months: db.platformSettings.welcomeMonths,
+  })
 }
 
 const STORAGE_KEY = 'gfespaco.session'
@@ -604,9 +615,13 @@ export const mockApi: Api = {
         startsPreviousEvening: input.startsPreviousEvening,
         addons,
       })
+      // Boas-vindas: decide a isenção na criação (como o trigger do banco)
+      const feeWaived = breakdown.serviceFee > 0 && hostWelcome(space.hostId).remaining > 0
+      if (feeWaived) breakdown.serviceFee = 0
       const current = loadSession()
       const contractId = `ct-${Date.now()}`
       const booking: Booking = {
+        feeWaived,
         id: `bk-${Date.now()}`,
         spaceId: input.spaceId,
         clientId: current?.id ?? 'user-1',
@@ -750,7 +765,11 @@ export const mockApi: Api = {
         (t) => t.bookingId === booking.id && t.type === 'PAYMENT' && t.status !== 'CANCELLED',
       )
       if (!hasActiveTx) {
-        const fee = Math.round(booking.totalPrice * getPlatformFeeRate())
+        // Boas-vindas: reavalia a cada cobrança nova (link cancelado devolveu a vaga)
+        booking.feeWaived = false
+        const fullFee = Math.round(booking.totalPrice * getPlatformFeeRate())
+        booking.feeWaived = fullFee > 0 && !!space && hostWelcome(space.hostId).remaining > 0
+        const fee = booking.feeWaived ? 0 : fullFee
         db.transactions.push({
           id: `tx-${Date.now()}`,
           numero: nextNumero(db.transactions),
@@ -1096,6 +1115,9 @@ export const mockApi: Api = {
       const idx = db.hosts.findIndex((h) => h.userId === current?.id)
       if (idx >= 0) db.hosts[idx] = { ...db.hosts[idx], mpCollectorId: null, mpEmail: null }
       return delay(undefined, 120)
+    },
+    async welcomeStatus(hostId) {
+      return delay(hostWelcome(hostId))
     },
   },
 

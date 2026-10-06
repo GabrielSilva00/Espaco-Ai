@@ -71,7 +71,8 @@ Deno.serve(async (req) => {
     // (breakdown.total), não o total_price. Hoje coincidem; a base explícita
     // evita divergência se um dos dois mudar.
     const feeBase = Number(booking.breakdown?.total ?? total)
-    let marketplaceFee = Math.round(feeBase * rate)
+    // Reserva de boas-vindas (fee_waived, decidido em generate_payment_link): sem comissão.
+    let marketplaceFee = booking.fee_waived ? 0 : Math.round(feeBase * rate)
     if (!(marketplaceFee > 0) || marketplaceFee >= total) marketplaceFee = 0
 
     // Marca a intenção de pagamento (estado "processando" na UI)

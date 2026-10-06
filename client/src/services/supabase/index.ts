@@ -1224,6 +1224,12 @@ export const supabaseApi: Api = {
       const { error } = await supabase.rpc('disconnect_mercadopago')
       if (error) throw new Error(error.message)
     },
+    async welcomeStatus(hostId) {
+      const { data, error } = await supabase.rpc('host_welcome_status', { p_host: hostId }).single()
+      if (error) throw new Error(error.message)
+      const r = data as { quota: number; used: number; remaining: number; valid_until: string }
+      return { quota: r.quota, used: r.used, remaining: r.remaining, validUntil: r.valid_until }
+    },
   },
 
   settings: {
@@ -1308,22 +1314,39 @@ export const supabaseApi: Api = {
       }
     },
     async getPlatformSettings() {
-      const { data } = await supabase.from('site_settings').select('service_fee_rate').eq('id', 1).maybeSingle()
-      const row = data as Pick<SiteSettingsRow, 'service_fee_rate'> | null
+      const { data } = await supabase
+        .from('site_settings')
+        .select('service_fee_rate, welcome_free_bookings, welcome_months')
+        .eq('id', 1)
+        .maybeSingle()
+      const row = data as Pick<SiteSettingsRow, 'service_fee_rate' | 'welcome_free_bookings' | 'welcome_months'> | null
       // Sem configuração, cai no padrão do produto (12%) — nunca em 5%, que era
       // um resquício e fazia a exibição divergir do que o banco cobra.
-      return { serviceFeeRate: row?.service_fee_rate ?? PLATFORM_FEE_RATE }
+      return {
+        serviceFeeRate: row?.service_fee_rate ?? PLATFORM_FEE_RATE,
+        welcomeFreeBookings: row?.welcome_free_bookings ?? 5,
+        welcomeMonths: row?.welcome_months ?? 12,
+      }
     },
     async savePlatformSettings(settings) {
       const saved = unwrap(
         await supabase
           .from('site_settings')
-          .upsert({ id: 1, service_fee_rate: settings.serviceFeeRate })
-          .select('service_fee_rate')
+          .upsert({
+            id: 1,
+            service_fee_rate: settings.serviceFeeRate,
+            welcome_free_bookings: settings.welcomeFreeBookings,
+            welcome_months: settings.welcomeMonths,
+          })
+          .select('service_fee_rate, welcome_free_bookings, welcome_months')
           .single(),
       )
-      const row = saved as Pick<SiteSettingsRow, 'service_fee_rate'>
-      return { serviceFeeRate: row.service_fee_rate ?? settings.serviceFeeRate }
+      const row = saved as Pick<SiteSettingsRow, 'service_fee_rate' | 'welcome_free_bookings' | 'welcome_months'>
+      return {
+        serviceFeeRate: row.service_fee_rate ?? settings.serviceFeeRate,
+        welcomeFreeBookings: row.welcome_free_bookings ?? settings.welcomeFreeBookings,
+        welcomeMonths: row.welcome_months ?? settings.welcomeMonths,
+      }
     },
     async getEmailSettings() {
       // RPC security definer: exige admin e NUNCA devolve a senha (só has_password).

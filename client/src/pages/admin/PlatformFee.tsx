@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Info, Percent, Save } from 'lucide-react'
+import { Gift, Info, Percent, Save } from 'lucide-react'
 import { Button, Input, Skeleton, ErrorState, toast } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -9,11 +9,16 @@ export default function PlatformFee() {
   const { data, loading, error: loadError, reload } = useAsync(() => api.settings.getPlatformSettings(), [])
   // Guardamos o valor em porcentagem (ex.: "5") para edição amigável.
   const [percent, setPercent] = useState('')
+  const [freeBookings, setFreeBookings] = useState('')
+  const [months, setMonths] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (data) setPercent(String(+(data.serviceFeeRate * 100).toFixed(2)))
+    if (!data) return
+    setPercent(String(+(data.serviceFeeRate * 100).toFixed(2)))
+    setFreeBookings(String(data.welcomeFreeBookings))
+    setMonths(String(data.welcomeMonths))
   }, [data])
 
   const save = async (e: React.FormEvent) => {
@@ -23,13 +28,27 @@ export default function PlatformFee() {
       setError('Informe uma porcentagem válida entre 0 e 100.')
       return
     }
+    const free = Number(freeBookings)
+    const validity = Number(months)
+    if (!Number.isInteger(free) || free < 0) {
+      setError('Reservas sem taxa: informe um número inteiro (0 desliga a oferta).')
+      return
+    }
+    if (!Number.isInteger(validity) || validity < 1) {
+      setError('Validade: informe pelo menos 1 mês.')
+      return
+    }
     setError(null)
     setSaving(true)
     try {
       const rate = value / 100
-      const result = await api.settings.savePlatformSettings({ serviceFeeRate: rate })
+      const result = await api.settings.savePlatformSettings({
+        serviceFeeRate: rate,
+        welcomeFreeBookings: free,
+        welcomeMonths: validity,
+      })
       setPlatformFeeRate(result.serviceFeeRate) // passa a valer imediatamente nos cálculos
-      toast.success('Taxa atualizada')
+      toast.success('Configurações salvas')
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Não foi possível salvar.')
     } finally {
@@ -70,11 +89,40 @@ export default function PlatformFee() {
           onChange={(e) => setPercent(e.target.value)}
         />
 
+        <fieldset className="space-y-4 border-t border-line pt-5">
+          <legend className="flex items-center gap-2 font-semibold">
+            <Gift className="h-4 w-4 text-accent" aria-hidden /> Boas-vindas ao anfitrião
+          </legend>
+          <p className="text-sm text-content-muted">
+            As primeiras reservas de cada anfitrião saem sem taxa de serviço, dentro do prazo
+            contado a partir do primeiro anúncio dele. Reservas canceladas devolvem a vaga.
+            Use 0 para desligar.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input
+              label="Reservas sem taxa"
+              type="number"
+              min={0}
+              step="1"
+              value={freeBookings}
+              onChange={(e) => setFreeBookings(e.target.value)}
+            />
+            <Input
+              label="Validade (meses)"
+              type="number"
+              min={1}
+              step="1"
+              value={months}
+              onChange={(e) => setMonths(e.target.value)}
+            />
+          </div>
+        </fieldset>
+
         {error && <p className="text-sm text-error">{error}</p>}
 
         <div className="flex items-center gap-3">
           <Button type="submit" loading={saving}>
-            <Save className="h-4 w-4" /> Salvar taxa
+            <Save className="h-4 w-4" /> Salvar
           </Button>
         </div>
       </form>

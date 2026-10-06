@@ -130,6 +130,13 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
           repassando o valor restante ao LOCADOR. A reserva é confirmada somente após a aprovação
           do pagamento.
         </p>
+        {booking.feeWaived && (
+          <p className="mt-2">
+            Nesta locação, por integrar a oferta de boas-vindas ao LOCADOR, <strong>não há
+            retenção da taxa de serviço</strong>: o valor é repassado integralmente, descontada
+            apenas a tarifa do processador de pagamento.
+          </p>
+        )}
       </Clause>
 
       <Clause n={next()} title="Da Caução">

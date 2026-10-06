@@ -158,6 +158,7 @@ export interface BookingRow {
   is_paid: boolean | null
   manual_payment_type?: ManualPaymentType | null
   payment_link_token?: string | null
+  fee_waived?: boolean | null
   cancellation_reason?: string | null
   starts_previous_evening?: boolean | null
   addons?: { addonId: string; name: string; quantity: number; price: number }[] | null
@@ -169,6 +170,8 @@ export interface SiteSettingsRow {
   contact_phone: string
   contact_whatsapp: string
   service_fee_rate?: number | null
+  welcome_free_bookings?: number | null
+  welcome_months?: number | null
   social_links?: SocialLinks | null
   google_login_enabled?: boolean | null
   apple_login_enabled?: boolean | null

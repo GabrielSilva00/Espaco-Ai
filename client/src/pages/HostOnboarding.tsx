@@ -1,9 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { ChevronDown, Check, TrendingUp, ShieldCheck, CalendarClock, Star } from 'lucide-react'
+import { ChevronDown, Check, TrendingUp, ShieldCheck, CalendarClock, Gift } from 'lucide-react'
 import { Button, Input, Select, LinkButton } from '@/components/ui'
 import { Img } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
+import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { isValidDocument, maskCNPJ, maskCPF, maskPhone } from '@/utils/format'
 import { cn } from '@/utils/cn'
@@ -23,13 +24,8 @@ const benefits = [
   { icon: CalendarClock, title: 'Você no controle', text: 'Defina disponibilidade, preços e regras da casa.' },
 ]
 
-const testimonials = [
-  { name: 'Roberto Lima', text: 'Em 6 meses tripliquei a ocupação do meu salão. A plataforma cuida de toda a burocracia.', role: 'Villa Jardim Imperial' },
-  { name: 'Cláudia Mendes', text: 'O contrato automático me deu segurança jurídica que eu não tinha antes.', role: 'Chácara Recanto Verde' },
-]
-
 const faqs = [
-  { q: 'Quanto custa para anunciar?', a: 'Anunciar é gratuito. A GFespaço cobra uma taxa de serviço apenas quando você recebe uma reserva.' },
+  { q: 'Quanto custa para anunciar?', a: 'Anunciar é gratuito. A GFespaço cobra uma taxa de serviço apenas quando você recebe uma reserva, e as primeiras reservas de cada anfitrião saem sem taxa.' },
   { q: 'Como recebo os pagamentos?', a: 'Os valores são depositados na sua conta bancária após o evento, descontada a comissão da plataforma.' },
   { q: 'Posso bloquear datas?', a: 'Sim. Pelo calendário do painel você bloqueia datas e gerencia a disponibilidade do seu espaço.' },
   { q: 'E se houver danos ao espaço?', a: 'Cada reserva inclui uma caução pré-autorizada, liberada após o evento descontados eventuais danos.' },
@@ -37,6 +33,8 @@ const faqs = [
 
 function Landing() {
   const [openFaq, setOpenFaq] = useState<number | null>(0)
+  // Oferta de boas-vindas vem das configurações (o admin pode mudar ou desligar)
+  const { data: offer } = useAsync(() => api.settings.getPlatformSettings(), [])
   return (
     <>
       <section className="relative overflow-hidden bg-primary text-white">
@@ -61,11 +59,21 @@ function Landing() {
                   Já tenho conta
                 </LinkButton>
             </div>
-            <div className="mt-10 flex gap-8">
-              <Metric value="R$ 4.2k" label="receita média / evento" />
-              <Metric value="89%" label="ocupação em fins de semana" />
-              <Metric value="4.9★" label="satisfação dos anfitriões" />
-            </div>
+            {offer && offer.welcomeFreeBookings > 0 && (
+              <p className="mt-10 inline-flex items-start gap-3 rounded-card bg-white/10 px-4 py-3 text-white">
+                <Gift className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold" aria-hidden />
+                <span>
+                  <strong>
+                    {offer.welcomeFreeBookings === 1
+                      ? 'Sua primeira reserva sem taxa de serviço.'
+                      : `Suas ${offer.welcomeFreeBookings} primeiras reservas sem taxa de serviço.`}
+                  </strong>{' '}
+                  <span className="text-white/80">
+                    Válido por {offer.welcomeMonths} meses a partir do seu primeiro anúncio.
+                  </span>
+                </span>
+              </p>
+            )}
           </div>
         </div>
       </section>
@@ -81,23 +89,6 @@ function Landing() {
               <p className="mt-1 text-content-muted">{b.text}</p>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section className="bg-surface-alt py-16">
-        <div className="container-page">
-          <h2 className="text-center text-2xl">Quem anuncia, recomenda</h2>
-          <div className="mt-8 grid gap-6 md:grid-cols-2">
-            {testimonials.map((t) => (
-              <figure key={t.name} className="rounded-card border border-line bg-white p-6">
-                <Star className="h-5 w-5 fill-accent text-accent" />
-                <blockquote className="mt-3 font-display text-xl leading-snug">“{t.text}”</blockquote>
-                <figcaption className="mt-3 text-sm text-content-muted">
-                  <span className="font-medium text-content">{t.name}</span> · {t.role}
-                </figcaption>
-              </figure>
-            ))}
-          </div>
         </div>
       </section>
 
@@ -122,15 +113,6 @@ function Landing() {
         </div>
       </section>
     </>
-  )
-}
-
-function Metric({ value, label }: { value: string; label: string }) {
-  return (
-    <div>
-      <p className="font-display text-2xl font-semibold">{value}</p>
-      <p className="text-sm text-white/70">{label}</p>
-    </div>
   )
 }
 

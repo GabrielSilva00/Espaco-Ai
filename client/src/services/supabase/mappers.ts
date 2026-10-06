@@ -152,6 +152,7 @@ export const toBooking = (r: BookingRow): Booking => ({
   isPaid: r.is_paid ?? false,
   manualPaymentType: r.manual_payment_type ?? null,
   paymentLinkToken: r.payment_link_token ?? null,
+  feeWaived: r.fee_waived ?? false,
   cancellationReason: r.cancellation_reason ?? null,
 })
 

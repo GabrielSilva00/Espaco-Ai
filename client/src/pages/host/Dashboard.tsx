@@ -26,6 +26,7 @@ import {
 import { Button, Skeleton, LinkButton, StatCard, ErrorState, PageHeader } from '@/components/ui'
 import { chartColors } from '@/lib/chartColors'
 import { BookingDetailsModal } from '@/components/host/BookingDetailsModal'
+import { WelcomeOfferBanner } from '@/components/host/WelcomeOfferBanner'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
@@ -56,6 +57,7 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader title="Painel" description="Acompanhe reservas e receita dos seus espaços." />
+      {user && <WelcomeOfferBanner hostId={user.id} />}
 
       {/* KPIs — os mais importantes primeiro */}
       {metricsError ? (

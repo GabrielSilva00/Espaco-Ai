@@ -190,7 +190,8 @@ Deno.serve(async (req) => {
           }
           const amount = Number(booking.total_price)
           const feeBase = Number(booking.breakdown?.total ?? amount)
-          const fee = Math.round(feeBase * rate)
+          // Reserva de boas-vindas (0048): sem comissão.
+          const fee = booking.fee_waived ? 0 : Math.round(feeBase * rate)
           await admin.from('transactions').insert({
             booking_id: bookingId,
             host_id: space.host_id,
