@@ -6,6 +6,7 @@ describe('findHelp', () => {
     ['/anfitriao/painel', 'painel'],
     ['/anfitriao/calendario', 'calendario'],
     ['/anfitriao/financeiro', 'financeiro'],
+    ['/anfitriao/clientes', 'clientes'],
     ['/anfitriao/espacos', 'espacos'],
     ['/anfitriao/espacos/novo', 'editor'],
     ['/anfitriao/espacos/abc/editar', 'editor'],

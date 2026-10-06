@@ -216,6 +216,17 @@ export const PAGE_HELP: PageHelpEntry[] = [
     ],
   },
   {
+    id: 'clientes',
+    paths: ['/anfitriao/clientes'],
+    title: 'Clientes',
+    intro: 'Quem já alugou seus espaços, pela GFespaço ou em aluguéis que você registrou.',
+    steps: [
+      { title: 'Acompanhe sua clientela', text: 'Total de clientes, quantos voltaram a alugar e o valor médio por cliente.' },
+      { title: 'Busque e ordene', text: 'Procure por nome, e-mail ou telefone e ordene por evento mais recente, número de reservas ou valor.' },
+      { title: 'Fale com o cliente', text: 'Nos aluguéis manuais, toque no telefone (abre o WhatsApp) ou no e-mail. Clientes da plataforma são atendidos pelo chat da reserva.' },
+    ],
+  },
+  {
     id: 'financeiro',
     paths: ['/anfitriao/financeiro'],
     title: 'Financeiro',

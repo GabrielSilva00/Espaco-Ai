@@ -235,6 +235,11 @@ const has = (page, sel, text) => page.locator(sel, { hasText: text })
   await shot(page, 'financeiro', 1, page.locator('main div.grid').first())
   await shot(page, 'financeiro', 2, page.locator('main table'), { maxH: 640 })
 
+  await go(page, '/anfitriao/clientes')
+  await shot(page, 'clientes', 1, page.locator('main div.grid').first())
+  await shot(page, 'clientes', 2, page.locator('main input').first().locator('xpath=ancestor::div[2]'))
+  await shot(page, 'clientes', 3, page.locator('main ul li').nth(1), { minW: 600 })
+
   await go(page, '/anfitriao/contratos')
   await shot(page, 'contratos', 1, page.locator('main input').first().locator('xpath=ancestor::div[2]'))
   await shot(page, 'contratos', 2, page.locator('main a:has-text("Abrir")').first().locator('xpath=..'))

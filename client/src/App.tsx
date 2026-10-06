@@ -30,6 +30,7 @@ const HostOnboarding = lazy(() => import('@/pages/HostOnboarding'))
 const HostDashboard = lazy(() => import('@/pages/host/Dashboard'))
 const HostCalendar = lazy(() => import('@/pages/host/CalendarManager'))
 const HostFinances = lazy(() => import('@/pages/host/Finances'))
+const HostClients = lazy(() => import('@/pages/host/Clients'))
 const HostSpaces = lazy(() => import('@/pages/host/SpaceManager'))
 const HostSpaceEditor = lazy(() => import('@/pages/host/SpaceEditor'))
 const HostContracts = lazy(() => import('@/pages/host/Contracts'))
@@ -113,6 +114,7 @@ export default function App() {
             <Route path="/anfitriao/painel" element={<HostDashboard />} />
             <Route path="/anfitriao/calendario" element={<HostCalendar />} />
             <Route path="/anfitriao/financeiro" element={<HostFinances />} />
+            <Route path="/anfitriao/clientes" element={<HostClients />} />
             <Route path="/anfitriao/espacos" element={<HostSpaces />} />
             <Route path="/anfitriao/espacos/novo" element={<HostSpaceEditor />} />
             <Route path="/anfitriao/espacos/:id/editar" element={<HostSpaceEditor />} />
