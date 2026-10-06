@@ -13,8 +13,6 @@ interface ContractDocumentProps {
 
 const DEFAULTS = {
   toleranceMinutes: 30,
-  checkInTime: '14:00',
-  checkOutTime: '02:00',
   depositReleaseDays: 2,
   damageClause:
     'O LOCATÁRIO responde por quaisquer danos causados ao imóvel e equipamentos durante a locação.',
@@ -30,14 +28,21 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
   const hostDoc = contract.hostDoc ?? '—'
   const clientName = contract.clientName ?? 'Locatário'
   const clientDoc = contract.clientDoc ?? '—'
-  // Horários do período reservado (fallback: template/horários padrão do período)
+  // Horários vêm do período que o cliente contratou (Precificação do espaço); sem
+  // horário cadastrado, vale a faixa padrão do período (PERIOD_HOURS).
   const periodPricing = space.pricing.find((p) => p.period === booking.period)
   const eveningPricing = space.pricing.find((p) => p.period === 'EVENING')
   const startsPrevEvening = booking.startsPreviousEvening ?? false
   const checkIn = startsPrevEvening
     ? `${eveningPricing?.checkIn ?? '18:00'} do dia anterior (${formatLongDate(previousDay(booking.date))})`
-    : periodPricing?.checkIn ?? t.checkInTime
-  const checkOut = periodPricing?.checkOut ?? t.checkOutTime
+    : periodPricing?.checkIn
+  const checkOut = periodPricing?.checkOut
+  const addons = booking.addons ?? []
+  const allowed = space.rules.filter((r) => r.isAllowed)
+  const forbidden = space.rules.filter((r) => !r.isAllowed)
+  // Numeração sequencial: cláusulas opcionais (regras, adicionais) não deixam buracos
+  let clauseNo = 0
+  const next = () => String(++clauseNo)
   return (
     <article className="contract-doc mx-auto max-w-3xl bg-white p-8 font-sans text-sm leading-relaxed text-content sm:p-12">
       <header className="border-b border-line pb-6 text-center">
@@ -45,7 +50,7 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         <p className="mt-1 text-xs text-content-muted sm:text-sm">Nº {contract.contractNumber} · Intermediado por GFespaço</p>
       </header>
 
-      <Clause n="1" title="Das Partes">
+      <Clause n={next()} title="Das Partes">
         <p>
           <strong>LOCADOR(A):</strong> {hostName}, inscrito(a) sob o CPF/CNPJ {hostDoc}, doravante
           denominado(a) LOCADOR.
@@ -56,7 +61,7 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         </p>
       </Clause>
 
-      <Clause n="2" title="Do Objeto">
+      <Clause n={next()} title="Do Objeto">
         <p>
           A locação do espaço <strong>{space.name}</strong>, situado em {space.address}, {space.city} –{' '}
           {space.state}, destinado à realização de evento do tipo{' '}
@@ -65,7 +70,7 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         </p>
       </Clause>
 
-      <Clause n="3" title="Da Data e do Período">
+      <Clause n={next()} title="Da Data e do Período">
         <p>
           {booking.endDate && booking.endDate !== booking.date ? (
             <>
@@ -86,11 +91,12 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
             ? `${periodPricing.checkIn}–${periodPricing.checkOut}`
             : PERIOD_HOURS[booking.period]}
           ), com {booking.guestsCount} convidados previstos. Tolerância de {t.toleranceMinutes}{' '}
-          minutos. Horário de entrada às {checkIn} e saída até {checkOut}.
+          minutos.
+          {checkIn && checkOut && <> Horário de entrada às {checkIn} e saída até {checkOut}.</>}
         </p>
       </Clause>
 
-      <Clause n="4" title="Dos Valores">
+      <Clause n={next()} title="Dos Valores">
         <table className="mt-2 w-full border-collapse text-sm">
           <tbody>
             <Row label={`Locação (${PERIOD_LABELS[booking.period]})`} value={formatBRL(b.base)} />
@@ -102,13 +108,21 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
             )}
             {b.weekendAdjustment > 0 && <Row label="Acréscimo de fim de semana" value={formatBRL(b.weekendAdjustment)} />}
             <Row label="Taxa de limpeza" value={formatBRL(b.cleaningFee)} />
-            {b.addonsTotal > 0 && <Row label="Serviços adicionais" value={formatBRL(b.addonsTotal)} />}
+            {addons.length > 0
+              ? addons.map((a) => (
+                  <Row
+                    key={a.addonId}
+                    label={`${a.name}${a.quantity > 1 ? ` (${a.quantity}×)` : ''}`}
+                    value={formatBRL(a.price * a.quantity)}
+                  />
+                ))
+              : b.addonsTotal > 0 && <Row label="Serviços adicionais" value={formatBRL(b.addonsTotal)} />}
             <Row label="TOTAL" value={formatBRL(b.total)} bold />
           </tbody>
         </table>
       </Clause>
 
-      <Clause n="5" title="Do Pagamento e do Repasse">
+      <Clause n={next()} title="Do Pagamento e do Repasse">
         <p>
           O pagamento é processado de forma segura pela plataforma GFespaço por meio do Mercado
           Pago. A GFespaço atua como <strong>intermediadora</strong> e retém, a título de taxa de
@@ -118,7 +132,7 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         </p>
       </Clause>
 
-      <Clause n="6" title="Da Caução">
+      <Clause n={next()} title="Da Caução">
         <p>
           Poderá ser exigida caução no valor de <strong>{formatBRL(space.depositAmount)}</strong>,
           pré-autorizada e liberada em até {t.depositReleaseDays} dia(s) úteis após o evento,
@@ -126,7 +140,7 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         </p>
       </Clause>
 
-      <Clause n="7" title="Das Obrigações do LOCADOR">
+      <Clause n={next()} title="Das Obrigações do LOCADOR">
         <p>
           Disponibilizar o espaço nas condições anunciadas e no período contratado, com a
           infraestrutura descrita neste instrumento, e prestar as informações necessárias à
@@ -134,7 +148,7 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         </p>
       </Clause>
 
-      <Clause n="8" title="Das Obrigações do LOCATÁRIO">
+      <Clause n={next()} title="Das Obrigações do LOCATÁRIO">
         <p>
           Utilizar o espaço exclusivamente para a finalidade contratada, respeitando as regras da
           casa, a capacidade máxima e os horários; zelar pela conservação do imóvel e dos
@@ -142,11 +156,25 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         </p>
       </Clause>
 
-      <Clause n="9" title="Da Responsabilidade por Danos">
+      {space.rules.length > 0 && (
+        <Clause n={next()} title="Das Regras do Espaço">
+          <p>O LOCATÁRIO declara conhecer e se compromete a cumprir as regras do espaço:</p>
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {allowed.map((r) => (
+              <li key={r.id}>Permitido: {r.description}</li>
+            ))}
+            {forbidden.map((r) => (
+              <li key={r.id}>Não permitido: {r.description}</li>
+            ))}
+          </ul>
+        </Clause>
+      )}
+
+      <Clause n={next()} title="Da Responsabilidade por Danos">
         <p>{t.damageClause}</p>
       </Clause>
 
-      <Clause n="10" title="Da Multa e da Rescisão">
+      <Clause n={next()} title="Da Multa e da Rescisão">
         <p>
           O descumprimento de qualquer cláusula sujeita a parte infratora à reparação das perdas e
           danos apurados. A rescisão por iniciativa do LOCATÁRIO observará a Política de
@@ -155,11 +183,11 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
         </p>
       </Clause>
 
-      <Clause n="11" title="Da Política de Cancelamento">
+      <Clause n={next()} title="Da Política de Cancelamento">
         <p>{CANCELLATION_POLICY_LABELS[contract.cancellationPolicy]}.</p>
       </Clause>
 
-      <Clause n="12" title="Da Proteção de Dados (LGPD)">
+      <Clause n={next()} title="Da Proteção de Dados (LGPD)">
         <p>
           As partes tratarão os dados pessoais estritamente para a execução deste contrato, em
           conformidade com a Lei nº 13.709/2018 (LGPD), não os utilizando para finalidade diversa
@@ -168,12 +196,12 @@ export function ContractDocument({ contract, booking, space, template }: Contrac
       </Clause>
 
       {t.additionalClauses && (
-        <Clause n="13" title="Das Cláusulas Adicionais">
+        <Clause n={next()} title="Das Cláusulas Adicionais">
           <p className="whitespace-pre-line">{t.additionalClauses}</p>
         </Clause>
       )}
 
-      <Clause n={t.additionalClauses ? '14' : '13'} title="Do Foro e da Assinatura Eletrônica">
+      <Clause n={next()} title="Do Foro e da Assinatura Eletrônica">
         <p>
           As partes declaram a veracidade das informações prestadas e aceitam este instrumento por
           meio de <strong>assinatura eletrônica</strong>, reconhecendo sua plena validade jurídica.

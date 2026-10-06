@@ -1,13 +1,12 @@
-import { useRef, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ChevronLeft, FileText, Plus, Save, Star, Upload } from 'lucide-react'
+import { ChevronLeft, FileText, Plus, Save, Star } from 'lucide-react'
 import type { CancellationPolicy, ContractTemplate } from '@/types'
 import { Button, Input, Select, Textarea, Skeleton, ErrorState, toast } from '@/components/ui'
 import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { api } from '@/services'
 import { CANCELLATION_POLICY_LABELS } from '@/utils/constants'
-import { formatBRL } from '@/utils/format'
 
 const newTemplate = (hostId: string): ContractTemplate => ({
   // uuid: a coluna id no Postgres é do tipo uuid — id "ctpl-<timestamp>" era
@@ -35,9 +34,7 @@ export default function ContractConfig() {
   const hostId = user?.id ?? ''
   const { data, loading, reload, error: loadError } = useAsync(() => api.contracts.listTemplates(hostId), [hostId])
   const [editing, setEditing] = useState<ContractTemplate | null>(null)
-  const [importing, setImporting] = useState(false)
   const [settingDefault, setSettingDefault] = useState<string | null>(null)
-  const fileInputRef = useRef<HTMLInputElement>(null)
 
   const makeDefault = async (templateId: string) => {
     setSettingDefault(templateId)
@@ -46,17 +43,6 @@ export default function ContractConfig() {
       reload()
     } finally {
       setSettingDefault(null)
-    }
-  }
-
-  const handleImport = async (fileName: string) => {
-    setImporting(true)
-    try {
-      const created = await api.contracts.importTemplate(hostId, fileName)
-      reload()
-      setEditing(created) // abre direto para edição
-    } finally {
-      setImporting(false)
     }
   }
 
@@ -82,25 +68,9 @@ export default function ContractConfig() {
             são preenchidos automaticamente a cada contrato.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".pdf,.doc,.docx"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0]
-              if (file) void handleImport(file.name)
-              e.target.value = ''
-            }}
-          />
-          <Button variant="secondary" onClick={() => fileInputRef.current?.click()} loading={importing}>
-            <Upload className="h-4 w-4" /> Importar contrato
-          </Button>
-          <Button onClick={() => setEditing(newTemplate(hostId))}>
-            <Plus className="h-4 w-4" /> Novo modelo
-          </Button>
-        </div>
+        <Button onClick={() => setEditing(newTemplate(hostId))}>
+          <Plus className="h-4 w-4" /> Novo modelo
+        </Button>
       </div>
 
       <div className="mt-6 overflow-hidden rounded-card border border-line bg-white">
@@ -110,7 +80,7 @@ export default function ContractConfig() {
           <Skeleton className="m-4 h-40" />
         ) : !data?.length ? (
           <p className="p-6 text-content-muted">
-            Nenhum modelo cadastrado. Crie um novo ou importe um contrato existente.
+            Nenhum modelo cadastrado. Crie um novo para personalizar as cláusulas.
           </p>
         ) : (
           <ul className="divide-y divide-line">
@@ -130,7 +100,6 @@ export default function ContractConfig() {
                   </div>
                   <p className="text-sm text-content-muted">
                     {CANCELLATION_POLICY_LABELS[tpl.cancellationPolicy].split(': ')[0]}
-                    {tpl.bodyMarkdown ? ' · Importado' : ''}
                   </p>
                 </div>
                 {!tpl.isDefault && (
@@ -200,25 +169,25 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
             value={t.cancellationPolicy}
             onChange={(e) => update({ cancellationPolicy: e.target.value as CancellationPolicy })}
           />
+          {/* Valor da caução e horários vêm do espaço/período reservado; aqui só as regras gerais */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <Input label="Valor da caução" type="number" value={t.depositAmount} onChange={(e) => update({ depositAmount: Number(e.target.value) })} />
-            <Input label="Liberação da caução (dias)" type="number" value={t.depositReleaseDays} onChange={(e) => update({ depositReleaseDays: Number(e.target.value) })} />
-          </div>
-          <div className="grid grid-cols-3 gap-3">
-            <Input label="Entrada" type="time" value={t.checkInTime} onChange={(e) => update({ checkInTime: e.target.value })} />
-            <Input label="Saída" type="time" value={t.checkOutTime} onChange={(e) => update({ checkOutTime: e.target.value })} />
-            <Input label="Tolerância (min)" type="number" value={t.toleranceMinutes} onChange={(e) => update({ toleranceMinutes: Number(e.target.value) })} />
+            <Input
+              label="Liberação da caução (dias)"
+              type="number"
+              min={0}
+              value={t.depositReleaseDays}
+              onChange={(e) => update({ depositReleaseDays: Number(e.target.value) })}
+            />
+            <Input
+              label="Tolerância de horário (min)"
+              type="number"
+              min={0}
+              value={t.toleranceMinutes}
+              onChange={(e) => update({ toleranceMinutes: Number(e.target.value) })}
+            />
           </div>
           <Textarea label="Cláusula de responsabilidade por danos" rows={3} value={t.damageClause} onChange={(e) => update({ damageClause: e.target.value })} />
           <Textarea label="Cláusulas adicionais (livre)" rows={4} value={t.additionalClauses} onChange={(e) => update({ additionalClauses: e.target.value })} />
-          {t.bodyMarkdown !== undefined && (
-            <Textarea
-              label="Conteúdo do modelo importado"
-              rows={6}
-              value={t.bodyMarkdown}
-              onChange={(e) => update({ bodyMarkdown: e.target.value })}
-            />
-          )}
           <div className="flex items-center gap-3">
             <Button onClick={save} loading={saving}>
               <Save className="h-4 w-4" /> Salvar modelo
@@ -238,36 +207,27 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
             {/* Blocos preenchidos automaticamente na reserva */}
             <div className="rounded-input bg-surface-alt/60 p-3 text-xs text-content-muted">
               <p className="mb-1 font-semibold uppercase tracking-wide">Preenchido automaticamente na reserva</p>
-              <p>Cláusula 1: Das Partes · Cláusula 2: Do Objeto · Cláusula 4: Do Valor e Pagamento</p>
-              <p className="mt-1">Nome, CPF/CNPJ, endereço do espaço, data, período e valores vêm da reserva.</p>
+              <p>Partes, objeto, data e horários, valores e serviços adicionais, caução e regras do espaço.</p>
+              <p className="mt-1">Nome, CPF/CNPJ, endereço, período, valores e regras vêm da reserva e do cadastro do espaço.</p>
             </div>
 
-            <PreviewClause n="3" title="Horários">
-              Entrada às {t.checkInTime}, saída até {t.checkOutTime}. Tolerância de {t.toleranceMinutes} minutos.
-              <span className="mt-1 block text-xs italic">
-                No contrato final, a entrada e a saída seguem os horários do período/dia reservado
-                (definidos na Precificação do espaço); estes valores são usados apenas quando o
-                período não tem horário próprio.
-              </span>
+            <PreviewClause title="Da Data e do Período">
+              Entrada e saída conforme o período contratado pelo cliente (horários da Precificação
+              do espaço). Tolerância de {t.toleranceMinutes} minutos.
             </PreviewClause>
-            <PreviewClause n="5" title="Da Caução">
-              Caução de <strong>{formatBRL(t.depositAmount)}</strong>, liberada em até{' '}
+            <PreviewClause title="Da Caução">
+              Caução no valor definido no cadastro do espaço, liberada em até{' '}
               {t.depositReleaseDays} dia(s) úteis após o evento.
             </PreviewClause>
-            <PreviewClause n="6" title="Responsabilidade por Danos">
+            <PreviewClause title="Responsabilidade por Danos">
               {t.damageClause || '—'}
             </PreviewClause>
-            <PreviewClause n="7" title="Política de Cancelamento">
+            <PreviewClause title="Política de Cancelamento">
               {CANCELLATION_POLICY_LABELS[t.cancellationPolicy]}.
             </PreviewClause>
             {t.additionalClauses && (
-              <PreviewClause n="8" title="Cláusulas Adicionais">
+              <PreviewClause title="Cláusulas Adicionais">
                 <span className="whitespace-pre-line">{t.additionalClauses}</span>
-              </PreviewClause>
-            )}
-            {t.bodyMarkdown && (
-              <PreviewClause n="9" title="Modelo Importado">
-                <span className="whitespace-pre-line">{t.bodyMarkdown}</span>
               </PreviewClause>
             )}
           </article>
@@ -277,10 +237,11 @@ function TemplateEditor({ template, onBack }: { template: ContractTemplate; onBa
   )
 }
 
-function PreviewClause({ n, title, children }: { n: string; title: string; children: React.ReactNode }) {
+/** Cláusula editável na prévia; o número final depende das cláusulas opcionais do espaço. */
+function PreviewClause({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="font-semibold text-content">Cláusula {n}: {title}</p>
+      <p className="font-semibold text-content">{title}</p>
       <p className="text-content-muted">{children}</p>
     </div>
   )
