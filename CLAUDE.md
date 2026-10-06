@@ -93,6 +93,8 @@ completa, que é o principal portão de qualidade aqui.
   página inicial e `/assets/*` — troque `VERSION` ao mudar a lógica). Estado/registro em
   `stores/installStore.ts` (`setupInstallApp()` no `main.tsx`; SW só em produção). Botão "Baixar o app"
   no Footer e no menu da conta; sem diálogo nativo (iPhone/Firefox) abre `InstallAppDialog`.
+  Aberto pelo ícone (standalone) entra em "modo app": classe `html.app-standalone` (CSS em
+  `index.css`) + viewport sem zoom e bloqueio de pinça no iOS. No navegador o zoom segue liberado.
 - **Deploy**: Cloudflare Workers Static Assets (`client/wrangler.jsonc` + `public/_headers`);
   passo a passo em `docs/DEPLOY-CLOUDFLARE.md`. Variáveis `VITE_*` são de BUILD.
 - **Imagens**: use `<Img>` (`components/ui/Img.tsx`), que tem fallback para picsum quando a

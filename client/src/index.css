@@ -39,6 +39,22 @@
     opacity: 1; /* Firefox reduz a opacidade por padrão */
   }
 
+  /* App instalado (classe posta por installStore): sem zoom de pinça/toque duplo,
+     sem "elástico" na rolagem e sem flash no toque, como um app nativo. */
+  html.app-standalone {
+    touch-action: pan-x pan-y;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.app-standalone body {
+    overscroll-behavior: none;
+  }
+  /* Campos com menos de 16px fazem o iPhone dar zoom ao focar */
+  html.app-standalone :is(input, select, textarea) {
+    font-size: max(1rem, 1em);
+  }
+
   /* Rede de segurança para controles inativos: cor sólida, não opacidade. */
   *:disabled,
   [aria-disabled='true'] {

@@ -51,9 +51,41 @@ export const useInstallStore = create<InstallState>((set, get) => ({
   closeHelp: () => set({ helpOpen: false }),
 }))
 
+/**
+ * Comportamento de aplicativo quando aberto pelo ícone instalado: sem zoom de pinça
+ * nem de toque duplo, sem "elástico" ao rolar e sem flash cinza no toque. No site
+ * aberto pelo navegador o zoom continua liberado (acessibilidade).
+ */
+function enableAppMode() {
+  const root = document.documentElement
+  if (root.classList.contains('app-standalone')) return
+  root.classList.add('app-standalone')
+
+  const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]')
+  if (viewport) viewport.content = 'width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'
+
+  // O Safari do iPhone ignora o user-scalable=no: barra a pinça pelos eventos de gesto
+  const block = (e: Event) => e.preventDefault()
+  document.addEventListener('gesturestart', block, { passive: false })
+  document.addEventListener('gesturechange', block, { passive: false })
+  document.addEventListener(
+    'touchmove',
+    (e) => {
+      if (e.touches.length > 1) e.preventDefault()
+    },
+    { passive: false },
+  )
+}
+
 /** Registra o service worker e escuta os eventos de instalação. Chamar uma vez no boot. */
 export function setupInstallApp() {
-  useInstallStore.setState({ installed: isStandalone(), platform: detectPlatform() })
+  const standalone = isStandalone()
+  useInstallStore.setState({ installed: standalone, platform: detectPlatform() })
+  if (standalone) enableAppMode()
+  // Alguns navegadores abrem o app na mesma aba logo após instalar
+  window.matchMedia('(display-mode: standalone)').addEventListener('change', (e) => {
+    if (e.matches) enableAppMode()
+  })
 
   window.addEventListener('beforeinstallprompt', (e) => {
     e.preventDefault() // usamos o nosso botão em vez do mini-banner do navegador
