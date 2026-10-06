@@ -204,11 +204,34 @@ async function attachContractIds(bookings: Booking[]): Promise<Booking[]> {
   return bookings.map((b) => ({ ...b, contractId: byBooking.get(b.id) ?? null }))
 }
 
+/**
+ * Mensagens claras para os erros de Auth mais comuns (o Supabase responde em inglês).
+ * `code` vem do AuthError (supabase-js v2).
+ */
+function authErrorMessage(error: { code?: string; message?: string } | null, fallback: string): string {
+  switch (error?.code) {
+    case 'invalid_credentials':
+      return 'E-mail ou senha incorretos. Se você criou a conta com o Google, use "Continuar com Google" ou "Esqueci a senha".'
+    case 'email_not_confirmed':
+      return 'Confirme seu e-mail pelo link que enviamos no cadastro antes de entrar.'
+    case 'user_already_exists':
+    case 'email_exists':
+      return 'Este e-mail já tem cadastro. Entre com sua senha ou com "Continuar com Google".'
+    case 'weak_password':
+      return 'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.'
+    case 'over_email_send_rate_limit':
+    case 'over_request_rate_limit':
+      return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.'
+    default:
+      return fallback
+  }
+}
+
 export const supabaseApi: Api = {
   auth: {
     async login({ email, password }: LoginInput) {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password })
-      if (error) throw new Error('Não foi possível entrar. Verifique suas credenciais.')
+      if (error) throw new Error(authErrorMessage(error, 'Não foi possível entrar. Verifique suas credenciais.'))
       const profile = await fetchProfile(data.user.id)
       if (!profile) throw new Error('Perfil não encontrado.')
       return profile
@@ -235,7 +258,13 @@ export const supabaseApi: Api = {
           },
         },
       })
-      if (error || !data.user) throw new Error(error?.message ?? 'Falha ao criar conta.')
+      if (error || !data.user) throw new Error(authErrorMessage(error, 'Não foi possível criar a conta. Tente novamente.'))
+      // Com confirmação de e-mail ligada, o Supabase não acusa e-mail repetido (para
+      // não revelar quem tem conta): devolve um usuário sem identidades e não envia
+      // e-mail nenhum. Sem esta checagem a tela diria "enviamos o e-mail" à toa.
+      if (data.user.identities?.length === 0) {
+        throw new Error(authErrorMessage({ code: 'user_already_exists' }, ''))
+      }
       if (!data.session) {
         // Confirmação de e-mail ativada: conta criada, mas ainda sem sessão.
         throw new Error(

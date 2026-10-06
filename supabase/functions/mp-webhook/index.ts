@@ -8,7 +8,7 @@
 // Produção: valide a assinatura (header x-signature) do webhook do MP.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { MP_API, json } from '../_shared/cors.ts'
-import { bookingConfirmationHtml, formatLongDate, sendEmail } from '../_shared/email.ts'
+import { bookingConfirmationHtml, formatLongDate, newBookingHostHtml, sendEmail } from '../_shared/email.ts'
 import { hmacHex, safeEqual } from '../_shared/sign.ts'
 
 /**
@@ -45,6 +45,45 @@ const PERIOD_LABELS: Record<string, string> = {
   EVENING: 'Noite',
   FULL_DAY: 'Dia inteiro',
   HOURLY: 'Por hora',
+}
+
+/**
+ * Avisa o ANFITRIÃO de que uma reserva foi paga. Falha de e-mail só é logada:
+ * nunca derruba o webhook (o pagamento já foi gravado).
+ */
+// deno-lint-ignore no-explicit-any
+async function notifyHost(admin: any, args: {
+  hostId: string
+  clientName: string
+  spaceName: string
+  booking: { id: string; date: string; period: string; total_price: number | string }
+  net?: number
+}) {
+  try {
+    const [{ data: host }, { data: contract }] = await Promise.all([
+      admin.from('profiles').select('name, email').eq('id', args.hostId).maybeSingle(),
+      admin.from('contracts').select('contract_number').eq('booking_id', args.booking.id).maybeSingle(),
+    ])
+    if (!host?.email) return
+    const appUrl = Deno.env.get('APP_URL')
+    await sendEmail({
+      to: host.email,
+      subject: 'Nova reserva confirmada | GFespaço',
+      html: newBookingHostHtml({
+        hostName: host.name ?? 'anfitrião',
+        clientName: args.clientName,
+        spaceName: args.spaceName,
+        dateLong: formatLongDate(args.booking.date),
+        period: PERIOD_LABELS[args.booking.period] ?? args.booking.period,
+        total: Number(args.booking.total_price),
+        net: args.net,
+        contractNumber: contract?.contract_number,
+        panelUrl: appUrl ? `${appUrl.replace(/\/$/, '')}/anfitriao/painel` : null,
+      }),
+    })
+  } catch (err) {
+    console.error('[webhook] falha ao avisar o anfitrião', { bookingId: args.booking.id, err })
+  }
 }
 
 Deno.serve(async (req) => {
@@ -190,6 +229,14 @@ Deno.serve(async (req) => {
         } catch (mailErr) {
           console.error('Falha ao enviar e-mail do link de pagamento:', mailErr)
         }
+        if (space) {
+          await notifyHost(admin, {
+            hostId: space.host_id,
+            clientName: booking.client_name ?? 'Seu cliente',
+            spaceName: space.name,
+            booking,
+          })
+        }
 
         return json({ ok: true, status: payment.status })
       }
@@ -259,6 +306,16 @@ Deno.serve(async (req) => {
           }
         } catch (mailErr) {
           console.error('Falha ao enviar e-mail de confirmação:', mailErr)
+        }
+        if (space) {
+          const { data: clientName } = await admin.from('profiles').select('name').eq('id', booking.client_id).maybeSingle()
+          await notifyHost(admin, {
+            hostId: space.host_id,
+            clientName: clientName?.name ?? 'Um cliente',
+            spaceName: space.name,
+            booking,
+            net: amount - fee - mpFee,
+          })
         }
       }
     }

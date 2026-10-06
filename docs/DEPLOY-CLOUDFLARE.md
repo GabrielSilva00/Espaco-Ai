@@ -89,10 +89,33 @@ Como o domínio continua o mesmo (`gfespaco.com.br`), quase nada muda. Revise:
 - **Mercado Pago**: o webhook aponta para a Edge Function do Supabase, então não muda. Mantenha o
   modo Marketplace ativo para o split (ver observações do projeto).
 
+## 4.1 Supabase: correções de login/cadastro e e-mails (antes de abrir ao público)
+
+```bash
+supabase db push                                  # aplica a migration 0047_auth_email_verified
+supabase functions deploy mp-webhook notify       # aviso ao anfitrião + confirmação só de reserva paga
+```
+
+No painel do Supabase → **Authentication**:
+- **Sign In / Providers → Email**: deixe **Confirm email** LIGADO (evita contas com e-mail de outra pessoa).
+- **Providers → Google**: ligado, com o Client ID/Secret do Google Cloud.
+- Vínculo automático de identidades (padrão do Supabase): quem tem conta por e-mail e entra
+  com o Google usando o **mesmo e-mail** cai na **mesma conta**. Não ligue "manual linking".
+- **Emails → SMTP Settings**: configure um SMTP próprio (Resend ou o mesmo Gmail do painel).
+  O SMTP padrão do Supabase envia poucos e-mails por hora e não serve para produção:
+  confirmação de cadastro e "esqueci a senha" deixam de chegar.
+- **URL Configuration**: Site URL `https://gfespaco.com.br` e Redirect URL `https://gfespaco.com.br/**`.
+
+Secrets das Edge Functions: confira `APP_URL=https://gfespaco.com.br` (vai no botão "Abrir o painel"
+do e-mail de nova reserva) e o back-end de e-mail (SMTP no painel do desenvolvedor ou `RESEND_API_KEY`).
+
 ## 5. Checklist pós-migração
 
 - [ ] Home carrega com vídeo; `/espaco/<slug>` aberto direto (F5) não dá 404
 - [ ] Login por e-mail e por Google; cadastro novo recebe e-mail de confirmação
+- [ ] Conta criada por e-mail entra pelo Google (mesmo e-mail) na MESMA conta, sem pedir cadastro de novo
+- [ ] Cadastro com e-mail já usado mostra "Este e-mail já tem cadastro"
+- [ ] Anfitrião recebe o e-mail "Nova reserva confirmada" após um pagamento de teste
 - [ ] Reserva de teste até o pagamento (cartão de teste ou Pix) e e-mail de confirmação
 - [ ] Painel do anfitrião: conectar Mercado Pago, gerar link de pagamento
 - [ ] Contrato abre e baixa o PDF

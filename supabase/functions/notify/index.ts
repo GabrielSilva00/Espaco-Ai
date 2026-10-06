@@ -54,6 +54,11 @@ Deno.serve(async (req) => {
       return json({ error: 'Sem permissão' }, 403)
     }
     if (!client?.email) return json({ error: 'Cliente sem e-mail' }, 422)
+    // Só confirma o que está confirmado: sem isto, uma reserva ainda aguardando
+    // pagamento recebia "Reserva confirmada" (a confirmação real vem do webhook).
+    if (booking.status !== 'CONFIRMED' && booking.status !== 'COMPLETED') {
+      return json({ error: 'Reserva ainda não confirmada' }, 409)
+    }
 
     await sendEmail({
       to: client.email,

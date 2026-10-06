@@ -64,8 +64,8 @@ export default function Login() {
       const u = useAuthStore.getState().user
       const safeDest = !isHostRole(u) && dest.startsWith('/anfitriao') ? '/' : dest
       navigate(safeDest, { replace: true })
-    } catch {
-      setServerError('Não foi possível entrar. Verifique suas credenciais.')
+    } catch (e) {
+      setServerError(e instanceof Error && e.message ? e.message : 'Não foi possível entrar. Verifique suas credenciais.')
     }
   }
 

@@ -109,14 +109,46 @@ export function bookingConfirmationHtml(d: BookingEmailData): string {
     <div style="font-size:22px;font-weight:700;color:#2C1810">GF<span style="color:#C4956A">espaço</span></div>
     <div style="background:#fff;border:1px solid #E5DFD7;border-radius:8px;padding:28px;margin-top:20px">
       <h1 style="margin:0 0 8px;font-size:22px;color:#2C1810">Reserva confirmada!</h1>
-      <p style="margin:0 0 20px;color:#8C8279">Olá, ${d.clientName}. Seu evento está garantido.</p>
+      <p style="margin:0 0 20px;color:#8C8279">Olá, ${escapeHtml(d.clientName)}. Seu evento está garantido.</p>
       <table style="width:100%;border-collapse:collapse;font-size:14px">
-        <tr><td style="padding:6px 0;color:#8C8279">Espaço</td><td style="padding:6px 0;text-align:right;font-weight:600">${d.spaceName}</td></tr>
+        <tr><td style="padding:6px 0;color:#8C8279">Espaço</td><td style="padding:6px 0;text-align:right;font-weight:600">${escapeHtml(d.spaceName)}</td></tr>
         <tr><td style="padding:6px 0;color:#8C8279">Data</td><td style="padding:6px 0;text-align:right">${d.dateLong}</td></tr>
         <tr><td style="padding:6px 0;color:#8C8279">Período</td><td style="padding:6px 0;text-align:right">${d.period}</td></tr>
         <tr><td style="padding:6px 0;color:#8C8279">Total</td><td style="padding:6px 0;text-align:right;font-weight:700">${formatBRL(d.total)}</td></tr>
-        ${d.contractNumber ? `<tr><td style="padding:6px 0;color:#8C8279">Contrato</td><td style="padding:6px 0;text-align:right">${d.contractNumber}</td></tr>` : ''}
+        ${d.contractNumber ? `<tr><td style="padding:6px 0;color:#8C8279">Contrato</td><td style="padding:6px 0;text-align:right">${escapeHtml(d.contractNumber)}</td></tr>` : ''}
       </table>
+    </div>
+    <p style="margin:20px 0 0;font-size:12px;color:#8C8279">GFespaço · intermediação de espaços para eventos</p>
+  </div>
+</body></html>`
+}
+
+interface HostBookingEmailData extends BookingEmailData {
+  hostName: string
+  /** Valor líquido que o anfitrião recebe (total − taxas). */
+  net?: number
+  /** Link para o painel (APP_URL + /anfitriao/painel). */
+  panelUrl?: string | null
+}
+
+/** Aviso ao ANFITRIÃO de que uma reserva foi paga e está confirmada. */
+export function newBookingHostHtml(d: HostBookingEmailData): string {
+  return `<!doctype html>
+<html lang="pt-BR"><body style="margin:0;background:#FAF8F5;font-family:Inter,Arial,sans-serif;color:#1A1814">
+  <div style="max-width:560px;margin:0 auto;padding:32px 24px">
+    <div style="font-size:22px;font-weight:700;color:#2C1810">GF<span style="color:#C4956A">espaço</span></div>
+    <div style="background:#fff;border:1px solid #E5DFD7;border-radius:8px;padding:28px;margin-top:20px">
+      <h1 style="margin:0 0 8px;font-size:22px;color:#2C1810">Nova reserva confirmada!</h1>
+      <p style="margin:0 0 20px;color:#8C8279">Olá, ${escapeHtml(d.hostName)}. ${escapeHtml(d.clientName)} reservou e pagou o seu espaço.</p>
+      <table style="width:100%;border-collapse:collapse;font-size:14px">
+        <tr><td style="padding:6px 0;color:#8C8279">Espaço</td><td style="padding:6px 0;text-align:right;font-weight:600">${escapeHtml(d.spaceName)}</td></tr>
+        <tr><td style="padding:6px 0;color:#8C8279">Data</td><td style="padding:6px 0;text-align:right">${d.dateLong}</td></tr>
+        <tr><td style="padding:6px 0;color:#8C8279">Período</td><td style="padding:6px 0;text-align:right">${d.period}</td></tr>
+        <tr><td style="padding:6px 0;color:#8C8279">Valor pago</td><td style="padding:6px 0;text-align:right">${formatBRL(d.total)}</td></tr>
+        ${d.net !== undefined ? `<tr><td style="padding:6px 0;color:#8C8279">Você recebe</td><td style="padding:6px 0;text-align:right;font-weight:700">${formatBRL(d.net)}</td></tr>` : ''}
+        ${d.contractNumber ? `<tr><td style="padding:6px 0;color:#8C8279">Contrato</td><td style="padding:6px 0;text-align:right">${escapeHtml(d.contractNumber)}</td></tr>` : ''}
+      </table>
+      ${d.panelUrl ? `<p style="margin:24px 0 0"><a href="${escapeHtml(d.panelUrl)}" style="display:inline-block;background:#9E5C26;color:#fff;text-decoration:none;font-weight:600;padding:12px 22px;border-radius:999px">Abrir o painel</a></p>` : ''}
     </div>
     <p style="margin:20px 0 0;font-size:12px;color:#8C8279">GFespaço · intermediação de espaços para eventos</p>
   </div>

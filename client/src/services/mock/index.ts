@@ -235,6 +235,10 @@ export const mockApi: Api = {
       if (documentTaken(input.cpf)) {
         throw new Error('Este CPF/CNPJ já está cadastrado. Faça login ou recupere sua senha.')
       }
+      // Paridade com o Supabase: e-mail repetido não cria outra conta
+      if (db.users.some((u) => u.email.toLowerCase() === input.email.trim().toLowerCase())) {
+        throw new Error('Este e-mail já tem cadastro. Entre com sua senha ou com "Continuar com Google".')
+      }
       const user: User = {
         id: `user-${Date.now()}`,
         name: input.name,
