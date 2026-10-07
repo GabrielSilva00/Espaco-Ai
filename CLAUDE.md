@@ -91,6 +91,10 @@ completa, que é o principal portão de qualidade aqui.
 - **Layouts**: `RootLayout` (Navbar única + Footer + `BottomTabBar` mobile, que muda conforme
   visitante/cliente/anfitrião) e `DashboardShell` (casca de `HostLayout`/`AdminLayout`: só
   passam a lista de itens). Busca: filtros vivem na URL (`utils/searchParams.ts`).
+- **Central de ajuda** (`/ajuda`, `pages/HelpCenter.tsx`): FAQ pública (alugar, anunciar, pagamentos, conta)
+  com busca e contato do site; taxa e oferta de boas-vindas vêm de `getPlatformSettings`. Mudou uma regra
+  (cancelamento, parcelas, taxa)? Atualize as respostas ali. Links de "Anunciar" usam `useAuth().listSpacePath`
+  (anfitrião vai ao painel).
 - **Ajuda (i)**: textos em `src/content/pageHelp.ts` (por rota), prints em `public/help/<id>-<n>.webp`.
   Mudou uma tela? Rode o site em mock na porta 5174 e `node scripts/capture-help.mjs` +
   `python scripts/help-to-webp.py` (pasta `client/`; `ONLY=id1,id2` recaptura só algumas).

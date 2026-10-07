@@ -8,8 +8,10 @@ import { useFeatureFlags } from '@/hooks/useFeatureFlags'
 import { api } from '@/services'
 import { SOCIAL_NETWORKS } from '@/utils/social'
 import { useInstallStore } from '@/stores/installStore'
+import { useAuth } from '@/hooks/useAuth'
 
-const columns = [
+/** Colunas do rodapé. "Anuncie seu espaço" leva o anfitrião direto ao painel. */
+const buildColumns = (listSpacePath: string) => [
   {
     title: 'Clientes',
     links: [
@@ -21,14 +23,14 @@ const columns = [
   {
     title: 'Anfitriões',
     links: [
-      { label: 'Anuncie seu espaço', to: '/seja-anfitriao' },
+      { label: 'Anuncie seu espaço', to: listSpacePath },
       { label: 'Painel do anfitrião', to: '/anfitriao/painel' },
-      { label: 'Central de ajuda', to: '/seja-anfitriao' },
     ],
   },
   {
-    title: 'Sobre',
+    title: 'Ajuda',
     links: [
+      { label: 'Central de ajuda', to: '/ajuda' },
       { label: 'Quem somos', to: '/quem-somos' },
     ],
   },
@@ -42,6 +44,8 @@ export function Footer({ className }: { className?: string }) {
   const { data: social } = useAsync(() => api.settings.getSocialLinks(), [])
   const flags = useFeatureFlags()
   const { installed, install } = useInstallStore()
+  const { listSpacePath } = useAuth()
+  const columns = buildColumns(listSpacePath)
   const activeSocial = SOCIAL_NETWORKS.filter((n) => social?.[n.key]?.enabled && social[n.key].url)
 
   return (

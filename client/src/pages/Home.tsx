@@ -1,11 +1,13 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, ChevronDown, CalendarCheck, FileSignature, Search as SearchIcon, ShieldCheck, Wallet } from 'lucide-react'
+import { ArrowRight, ChevronDown, CalendarCheck, Check, FileSignature, Gift, Search as SearchIcon, ShieldCheck, Wallet } from 'lucide-react'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { SearchBar } from '@/components/shared/SearchBar'
 import { AnimatedLogo } from '@/components/brand/AnimatedLogo'
+import { ARCH_PATH } from '@/components/brand/BrandMark'
 import { BackgroundVideo } from '@/components/brand/BackgroundVideo'
 import { ErrorState, LinkButton, SpaceCardSkeleton } from '@/components/ui'
 import { useAsync } from '@/hooks/useAsync'
+import { useAuth } from '@/hooks/useAuth'
 import { api } from '@/services'
 import { EVENT_TYPE_IMAGES, EVENT_TYPE_LABELS, HOME_CATEGORIES } from '@/utils/constants'
 
@@ -167,35 +169,108 @@ export default function Home() {
       </section>
 
       {/* CTA ANFITRIÃO */}
-      <section className="container-page pb-16 sm:pb-24">
-        <div className="grid items-center gap-8 overflow-hidden rounded-modal bg-primary px-6 py-10 text-white sm:px-10 sm:py-14 lg:grid-cols-[1.3fr_1fr]">
-          <div>
-            <h2 className="text-2xl font-semibold text-white sm:text-3xl">Tem um espaço? Ele pode gerar renda todo fim de semana.</h2>
-            <p className="mt-3 max-w-xl text-white/80">
-              Anuncie grátis, defina sua agenda e receba reservas com contrato e pagamento garantidos pela plataforma.
+      <HostCta />
+    </>
+  )
+}
+
+const HOST_BENEFITS = [
+  { icon: Wallet, title: 'Pagamento garantido', text: 'O cliente paga ao reservar, pelo Mercado Pago.' },
+  { icon: FileSignature, title: 'Contrato automático', text: 'Gerado e assinado digitalmente a cada reserva.' },
+  { icon: CalendarCheck, title: 'Agenda sob controle', text: 'Você define datas, períodos, preços e regras.' },
+]
+
+const FLOW_STEPS = ['Reserva solicitada', 'Contrato assinado', 'Pagamento aprovado']
+
+/** Convite para anunciar: benefícios, oferta de boas-vindas e o fluxo da reserva. */
+function HostCta() {
+  const { isHost, listSpacePath } = useAuth()
+  const { data: settings } = useAsync(() => api.settings.getPlatformSettings(), [])
+  const freeBookings = settings?.welcomeFreeBookings ?? 0
+
+  return (
+    <section className="container-page pb-16 sm:pb-24" aria-labelledby="home-anfitriao">
+      <div className="relative isolate grid overflow-hidden rounded-modal bg-primary text-white lg:grid-cols-[1.1fr_1fr]">
+        {/* Arco da marca ao fundo, bem discreto */}
+        <svg
+          viewBox="10 12 48 48"
+          className="pointer-events-none absolute -bottom-40 -left-28 -z-10 h-[420px] w-[420px] text-white/[0.04]"
+          aria-hidden
+        >
+          <path d={ARCH_PATH} stroke="currentColor" strokeWidth={6} strokeLinecap="round" fill="none" />
+        </svg>
+
+        <div className="px-6 py-10 sm:px-10 sm:py-14 lg:px-14 lg:py-16">
+          <p className="inline-flex items-center gap-2 rounded-badge bg-white/10 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-white/85">
+            Para anfitriões
+          </p>
+          <h2 id="home-anfitriao" className="mt-4 max-w-xl text-2xl font-bold leading-tight text-white sm:text-3xl">
+            Transforme as datas livres do seu espaço em renda.
+          </h2>
+          <p className="mt-4 max-w-lg text-md text-white/80">
+            Anuncie grátis e receba reservas de eventos com tudo resolvido pela plataforma.
+          </p>
+
+          <ul className="mt-8 grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
+            {HOST_BENEFITS.map((b) => (
+              <li key={b.title} className="flex gap-3">
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-gold">
+                  <b.icon className="h-5 w-5" aria-hidden />
+                </span>
+                <div>
+                  <p className="font-semibold text-white">{b.title}</p>
+                  <p className="mt-0.5 text-sm text-white/70">{b.text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {freeBookings > 0 && !isHost && (
+            <p className="mt-8 flex items-start gap-3 border-l-2 border-gold pl-4 text-white/90">
+              <Gift className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold" aria-hidden />
+              <span>
+                <strong className="text-white">
+                  {freeBookings === 1 ? 'Sua primeira reserva sai sem taxa.' : `Suas ${freeBookings} primeiras reservas saem sem taxa.`}
+                </strong>{' '}
+                Oferta de boas-vindas para novos anfitriões.
+              </span>
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <LinkButton to="/seja-anfitriao" size="lg">
-                Anunciar meu espaço <ArrowRight className="h-4 w-4" aria-hidden />
-              </LinkButton>
-              <LinkButton
-                to="/quem-somos"
-                size="lg"
-                variant="ghost"
-                className="text-white hover:bg-white/10"
-              >
-                Saiba mais
-              </LinkButton>
-            </div>
+          )}
+
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <LinkButton to={listSpacePath} size="lg">
+              {isHost ? 'Ir para o painel' : 'Anunciar meu espaço'} <ArrowRight className="h-4 w-4" aria-hidden />
+            </LinkButton>
+            <LinkButton to="/ajuda" size="lg" variant="ghost" className="text-white hover:bg-white/10">
+              Tirar dúvidas
+            </LinkButton>
           </div>
+        </div>
+
+        {/* Imagem ocupando a lateral, com o fluxo da reserva por cima */}
+        <div className="relative min-h-[220px] sm:min-h-[300px] lg:min-h-full">
           <img
-            src={EVENT_TYPE_IMAGES.SHOW}
+            src={EVENT_TYPE_IMAGES.WEDDING}
             alt=""
             loading="lazy"
-            className="hidden h-64 w-full rounded-card object-cover lg:block"
+            className="absolute inset-0 h-full w-full object-cover"
           />
+          <div className="absolute inset-0 bg-gradient-to-t from-primary/70 via-transparent to-transparent lg:bg-gradient-to-r lg:from-primary lg:via-primary/10" />
+          <div className="absolute bottom-6 right-8 hidden w-72 rounded-card bg-white p-4 text-content shadow-modal sm:block">
+            <p className="text-xs font-semibold uppercase tracking-[0.1em] text-content-muted">Como funciona</p>
+            <ol className="mt-3 space-y-2.5">
+              {FLOW_STEPS.map((step) => (
+                <li key={step} className="flex items-center gap-2.5 text-sm font-semibold">
+                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-success-soft text-success">
+                    <Check className="h-3.5 w-3.5" aria-hidden />
+                  </span>
+                  {step}
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
-      </section>
-    </>
+      </div>
+    </section>
   )
 }

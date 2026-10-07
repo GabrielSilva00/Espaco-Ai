@@ -126,14 +126,6 @@ const has = (page, sel, text) => page.locator(sel, { hasText: text })
     await shot(page, 'anfitriao-publico', 2, page.locator('main article').first().locator('xpath=..'))
   }
 
-  await go(page, '/seja-anfitriao')
-  await shot(page, 'seja-anfitriao', 1, null)
-  await shot(page, 'seja-anfitriao', 2, page.locator('main form, main section:nth-of-type(2)'))
-
-  await go(page, '/quem-somos')
-  await shot(page, 'quem-somos', 1, null)
-  await shot(page, 'quem-somos', 2, page.locator('section[aria-labelledby="sobre-como"] > div'))
-
   await go(page, '/termos')
   await shot(page, 'legal', 1, null)
   await ctx.close()
@@ -187,12 +179,6 @@ const has = (page, sel, text) => page.locator(sel, { hasText: text })
     await shot(page, 'pagar-reserva', 1, page.locator('main div.min-w-0.flex-1').first())
     await shot(page, 'pagar-reserva', 2, page.locator('aside[aria-label="Resumo da reserva"]'))
   }
-
-  await go(page, '/mensagens')
-  await shot(page, 'mensagens', 1, page.locator('main aside'), { maxH: 640 })
-  await page.locator('main aside li button').first().click().catch(() => {})
-  await page.waitForTimeout(500)
-  await shot(page, 'mensagens', 2, page.locator('form:has(#chat-composer)'))
 
   await go(page, '/perfil')
   await shot(page, 'perfil', 1, page.locator('main h1').locator('xpath=ancestor::div[2]'))

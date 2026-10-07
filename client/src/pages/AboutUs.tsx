@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowRight, Check, FileText, HeartHandshake, Search as SearchIcon, ShieldCheck, X } from 'lucide-react'
 import { LinkButton, Tabs } from '@/components/ui'
 import { EVENT_TYPE_IMAGES } from '@/utils/constants'
+import { useAuth } from '@/hooks/useAuth'
 
 const pillars = [
   {
@@ -54,6 +55,7 @@ const journeys = {
 
 export default function AboutUs() {
   const [journey, setJourney] = useState<keyof typeof journeys>('cliente')
+  const { listSpacePath } = useAuth()
 
   return (
     <>
@@ -71,7 +73,7 @@ export default function AboutUs() {
             <LinkButton to="/buscar" size="lg">
               Encontrar um espaço <ArrowRight className="h-4 w-4" aria-hidden />
             </LinkButton>
-            <LinkButton to="/seja-anfitriao" size="lg" variant="secondary">
+            <LinkButton to={listSpacePath} size="lg" variant="secondary">
               Anunciar meu espaço
             </LinkButton>
           </div>
@@ -172,7 +174,7 @@ export default function AboutUs() {
                 Começar a busca <ArrowRight className="h-4 w-4" aria-hidden />
               </LinkButton>
             ) : (
-              <LinkButton to="/seja-anfitriao">
+              <LinkButton to={listSpacePath}>
                 Anunciar meu espaço <ArrowRight className="h-4 w-4" aria-hidden />
               </LinkButton>
             )}
@@ -191,7 +193,7 @@ export default function AboutUs() {
             <LinkButton to="/buscar" size="lg">
               Buscar espaços <ArrowRight className="h-4 w-4" aria-hidden />
             </LinkButton>
-            <LinkButton to="/seja-anfitriao" size="lg" variant="soft" className="bg-white text-content hover:bg-surface-alt">
+            <LinkButton to={listSpacePath} size="lg" variant="soft" className="bg-white text-content hover:bg-surface-alt">
               Quero anunciar
             </LinkButton>
           </div>

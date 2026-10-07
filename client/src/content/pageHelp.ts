@@ -100,16 +100,6 @@ export const PAGE_HELP: PageHelpEntry[] = [
     ],
   },
   {
-    id: 'mensagens',
-    paths: ['/mensagens'],
-    title: 'Mensagens',
-    intro: 'Converse com anfitriões e clientes sem sair da plataforma.',
-    steps: [
-      { title: 'Escolha a conversa', text: 'As conversas mais recentes aparecem primeiro; o número indica mensagens não lidas.' },
-      { title: 'Envie sua mensagem', text: 'Escreva no campo de baixo e toque no botão de enviar. As respostas chegam em tempo real.' },
-    ],
-  },
-  {
     id: 'perfil',
     paths: ['/perfil'],
     title: 'Meu perfil',
@@ -118,16 +108,6 @@ export const PAGE_HELP: PageHelpEntry[] = [
       { title: 'Foto e atalhos', text: 'Toque na câmera para trocar a foto. Os botões ao lado levam ao painel ou para virar anfitrião.' },
       { title: 'Navegue pelas abas', text: 'Favoritos guarda os espaços salvos; Meus dados tem nome, CPF e contato; Segurança troca a senha.' },
       { title: 'Salve as alterações', text: 'Depois de editar seus dados, clique em "Salvar alterações". Uma mensagem confirma quando der certo.' },
-    ],
-  },
-  {
-    id: 'seja-anfitriao',
-    paths: ['/seja-anfitriao'],
-    title: 'Seja um anfitrião',
-    intro: 'Como anunciar seu espaço e começar a receber reservas.',
-    steps: [
-      { title: 'Entenda as vantagens', text: 'Anúncio grátis, contrato e cobrança automáticos e controle total da agenda.' },
-      { title: 'Preencha seus dados', text: 'Complete o formulário de anfitrião e envie. Depois você conecta o Mercado Pago no painel.' },
     ],
   },
   {
@@ -148,16 +128,6 @@ export const PAGE_HELP: PageHelpEntry[] = [
     steps: [
       { title: 'Confira os dados do aluguel', text: 'Espaço, data, período e valor vêm preenchidos pelo anfitrião.' },
       { title: 'Aceite e pague', text: 'Aceite as regras e o contrato e conclua o pagamento com cartão ou Pix.' },
-    ],
-  },
-  {
-    id: 'quem-somos',
-    paths: ['/quem-somos'],
-    title: 'Quem somos',
-    intro: 'O que é a GFespaço e como ela funciona para quem aluga e para quem anuncia.',
-    steps: [
-      { title: 'Nossa proposta', text: 'Busca, reserva, contrato e pagamento em um só lugar.' },
-      { title: 'Como funciona', text: 'Use as abas "Quero alugar" e "Tenho um espaço" para ver o passo a passo de cada perfil.' },
     ],
   },
   {

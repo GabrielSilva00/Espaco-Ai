@@ -21,6 +21,8 @@ export function useAuth() {
     needsProfile: status === 'incomplete',
     isHost: isHostRole(user),
     isAdmin: isAdminRole(user),
+    /** Destino de "Anunciar meu espaço": quem já é anfitrião vai direto ao painel. */
+    listSpacePath: isHostRole(user) ? '/anfitriao/painel' : '/seja-anfitriao',
     emailVerified: !!user?.emailVerified,
     login,
     register,

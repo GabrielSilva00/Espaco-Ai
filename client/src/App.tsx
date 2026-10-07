@@ -46,6 +46,7 @@ const AdminDeveloperSettings = lazy(() => import('@/pages/admin/DeveloperSetting
 const PrivacyPolicy = lazy(() => import('@/pages/legal/PrivacyPolicy'))
 const TermsOfUse = lazy(() => import('@/pages/legal/TermsOfUse'))
 const AboutUs = lazy(() => import('@/pages/AboutUs'))
+const HelpCenter = lazy(() => import('@/pages/HelpCenter'))
 const NotFound = lazy(() => import('@/pages/NotFound'))
 
 function PageFallback() {
@@ -92,6 +93,7 @@ export default function App() {
           <Route path="/privacidade" element={<PrivacyPolicy />} />
           <Route path="/termos" element={<TermsOfUse />} />
           <Route path="/quem-somos" element={<AboutUs />} />
+          <Route path="/ajuda" element={<HelpCenter />} />
 
           {/* Protegidas */}
           <Route element={<ProtectedRoute />}>
