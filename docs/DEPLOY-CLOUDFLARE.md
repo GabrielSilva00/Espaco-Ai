@@ -92,7 +92,7 @@ Como o domínio continua o mesmo (`gfespaco.com.br`), quase nada muda. Revise:
 ## 4.1 Supabase: correções de login/cadastro e e-mails (antes de abrir ao público)
 
 ```bash
-supabase db push                                  # aplica a migration 0047_auth_email_verified
+supabase db push                                  # aplica as migrations 0047, 0048 e 0049
 supabase functions deploy mp-webhook notify       # aviso ao anfitrião + confirmação só de reserva paga
 ```
 

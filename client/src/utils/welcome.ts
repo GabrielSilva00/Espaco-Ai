@@ -24,14 +24,18 @@ export function welcomeStatus(args: {
   now?: Date
 }): HostWelcomeStatus {
   const now = args.now ?? new Date()
-  const firstListing = args.hostSpaces.reduce<string | null>(
-    (min, s) => (!min || s.createdAt < min ? s.createdAt : min),
-    null,
-  )
-  const until = new Date(firstListing ?? now.toISOString())
-  until.setMonth(until.getMonth() + args.months)
+  // months = 0: oferta sem prazo. Com prazo, conta a partir do primeiro anúncio.
+  let until: Date | null = null
+  if (args.months > 0) {
+    const firstListing = args.hostSpaces.reduce<string | null>(
+      (min, s) => (!min || s.createdAt < min ? s.createdAt : min),
+      null,
+    )
+    until = new Date(firstListing ?? now.toISOString())
+    until.setMonth(until.getMonth() + args.months)
+  }
   const spaceIds = new Set(args.hostSpaces.map((s) => s.id))
   const used = args.bookings.filter((b) => spaceIds.has(b.spaceId) && holdsWelcomeSlot(b, now.getTime())).length
-  const remaining = now > until ? 0 : Math.max(args.quota - used, 0)
-  return { quota: args.quota, used, remaining, validUntil: until.toISOString() }
+  const remaining = until && now > until ? 0 : Math.max(args.quota - used, 0)
+  return { quota: args.quota, used, remaining, validUntil: until?.toISOString() ?? null }
 }

@@ -34,8 +34,8 @@ export default function PlatformFee() {
       setError('Reservas sem taxa: informe um número inteiro (0 desliga a oferta).')
       return
     }
-    if (!Number.isInteger(validity) || validity < 1) {
-      setError('Validade: informe pelo menos 1 mês.')
+    if (!Number.isInteger(validity) || validity < 0) {
+      setError('Validade: informe os meses (0 = sem prazo).')
       return
     }
     setError(null)
@@ -94,9 +94,9 @@ export default function PlatformFee() {
             <Gift className="h-4 w-4 text-accent" aria-hidden /> Boas-vindas ao anfitrião
           </legend>
           <p className="text-sm text-content-muted">
-            As primeiras reservas de cada anfitrião saem sem taxa de serviço, dentro do prazo
-            contado a partir do primeiro anúncio dele. Reservas canceladas devolvem a vaga.
-            Use 0 para desligar.
+            As primeiras reservas de cada anfitrião saem sem taxa de serviço. Com validade, o prazo
+            conta a partir do primeiro anúncio dele; 0 = sem prazo. Reservas canceladas devolvem
+            a vaga. Reservas sem taxa = 0 desliga a oferta.
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Input
@@ -108,9 +108,9 @@ export default function PlatformFee() {
               onChange={(e) => setFreeBookings(e.target.value)}
             />
             <Input
-              label="Validade (meses)"
+              label="Validade (meses, 0 = sem prazo)"
               type="number"
-              min={1}
+              min={0}
               step="1"
               value={months}
               onChange={(e) => setMonths(e.target.value)}

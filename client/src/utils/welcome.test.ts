@@ -36,7 +36,7 @@ describe('welcomeStatus', () => {
   it('desconta as vagas usadas e calcula a validade pelo primeiro anúncio', () => {
     const s = welcomeStatus({ hostSpaces: spaces, bookings: [bk({}), bk({}), bk({ spaceId: 'outro' })], quota: 5, months: 12, now })
     expect(s).toMatchObject({ quota: 5, used: 2, remaining: 3 })
-    expect(s.validUntil.slice(0, 7)).toBe('2027-06')
+    expect(s.validUntil?.slice(0, 7)).toBe('2027-06')
   })
   it('zera depois do prazo', () => {
     const s = welcomeStatus({ hostSpaces: [{ id: 's1', createdAt: '2025-01-01T00:00:00Z' }], bookings: [], quota: 5, months: 12, now })
@@ -45,6 +45,10 @@ describe('welcomeStatus', () => {
   it('sem anúncio, o prazo começa agora', () => {
     const s = welcomeStatus({ hostSpaces: [], bookings: [], quota: 5, months: 12, now })
     expect(s.remaining).toBe(5)
-    expect(s.validUntil.slice(0, 7)).toBe('2027-10')
+    expect(s.validUntil?.slice(0, 7)).toBe('2027-10')
+  })
+  it('months = 0: sem prazo, mesmo com anúncio antigo', () => {
+    const s = welcomeStatus({ hostSpaces: [{ id: 's1', createdAt: '2020-01-01T00:00:00Z' }], bookings: [bk({})], quota: 5, months: 0, now })
+    expect(s).toMatchObject({ remaining: 4, validUntil: null })
   })
 })

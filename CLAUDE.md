@@ -45,8 +45,8 @@ completa, que é o principal portão de qualidade aqui.
   (rascunho de reserva entre Detalhe → Checkout → Confirmação).
 - **Rotas**: `src/App.tsx` (lazy + grupos `GuestRoute` / `ProtectedRoute`). Guards em
   `src/routes/guards.tsx`. Painel do anfitrião usa `HostLayout`; demais usam `RootLayout`.
-- **Boas-vindas ao anfitrião**: as N primeiras reservas de cada anfitrião (padrão 5, em até 12 meses
-  do primeiro anúncio; config em `site_settings`, tela `/admin/taxa`) saem sem taxa. A decisão é do
+- **Boas-vindas ao anfitrião**: as N primeiras reservas de cada anfitrião (padrão 5, sem prazo —
+  `welcome_months` 0; com prazo, conta do primeiro anúncio; config em `site_settings`, tela `/admin/taxa`) saem sem taxa. A decisão é do
   BANCO (migration 0048: `compute_booking_total` / `generate_payment_link` gravam `bookings.fee_waived`
   e zeram `serviceFee`); Edge Functions de pagamento respeitam `fee_waived`. `utils/welcome.ts` espelha a
   regra para o mock e o painel (`WelcomeOfferBanner`).

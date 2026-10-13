@@ -276,7 +276,7 @@ export const PAGE_HELP: PageHelpEntry[] = [
     intro: 'Comissão da plataforma descontada do repasse ao anfitrião.',
     steps: [
       { title: 'Defina a porcentagem', text: 'Informe a taxa em % e salve. Ela vale imediatamente para novas reservas.' },
-      { title: 'Boas-vindas ao anfitrião', text: 'Defina quantas reservas de cada anfitrião saem sem taxa e por quantos meses (contados do primeiro anúncio). Use 0 para desligar.' },
+      { title: 'Boas-vindas ao anfitrião', text: 'Defina quantas reservas de cada anfitrião saem sem taxa e, se quiser, um prazo em meses (0 = sem prazo). Reservas sem taxa = 0 desliga a oferta.' },
     ],
   },
   {

@@ -69,7 +69,9 @@ function Landing() {
                       : `Suas ${offer.welcomeFreeBookings} primeiras reservas sem taxa de serviço.`}
                   </strong>{' '}
                   <span className="text-white/80">
-                    Válido por {offer.welcomeMonths} meses a partir do seu primeiro anúncio.
+                    {offer.welcomeMonths > 0
+                      ? `Válido por ${offer.welcomeMonths} meses a partir do seu primeiro anúncio.`
+                      : 'Sem prazo: elas valem quando as reservas chegarem.'}
                   </span>
                 </span>
               </p>

@@ -1227,7 +1227,7 @@ export const supabaseApi: Api = {
     async welcomeStatus(hostId) {
       const { data, error } = await supabase.rpc('host_welcome_status', { p_host: hostId }).single()
       if (error) throw new Error(error.message)
-      const r = data as { quota: number; used: number; remaining: number; valid_until: string }
+      const r = data as { quota: number; used: number; remaining: number; valid_until: string | null }
       return { quota: r.quota, used: r.used, remaining: r.remaining, validUntil: r.valid_until }
     },
   },
@@ -1325,7 +1325,7 @@ export const supabaseApi: Api = {
       return {
         serviceFeeRate: row?.service_fee_rate ?? PLATFORM_FEE_RATE,
         welcomeFreeBookings: row?.welcome_free_bookings ?? 5,
-        welcomeMonths: row?.welcome_months ?? 12,
+        welcomeMonths: row?.welcome_months ?? 0,
       }
     },
     async savePlatformSettings(settings) {

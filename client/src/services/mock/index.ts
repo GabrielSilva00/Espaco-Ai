@@ -98,7 +98,7 @@ const db = {
   hosts: numerar(clone(hostProfiles)),
   siteContact: clone(seedSiteContact),
   socialLinks: clone(seedSocialLinks),
-  platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE, welcomeFreeBookings: 5, welcomeMonths: 12 },
+  platformSettings: { serviceFeeRate: PLATFORM_FEE_RATE, welcomeFreeBookings: 5, welcomeMonths: 0 },
   featureFlags: { googleLoginEnabled: true, appleLoginEnabled: false, developedBy: '' },
   emailSettings: {
     enabled: false,

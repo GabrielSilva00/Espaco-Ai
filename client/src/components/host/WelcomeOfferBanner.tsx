@@ -29,7 +29,8 @@ export function WelcomeOfferBanner({ hostId }: { hostId: string }) {
         </p>
         <p className="mt-0.5 text-sm text-content-muted">
           Boas-vindas da GFespaço: você recebe o valor integral (só a tarifa do Mercado Pago é
-          descontada). Válido até {formatLongDate(data.validUntil.slice(0, 10))}.
+          descontada).
+          {data.validUntil && <> Válido até {formatLongDate(data.validUntil.slice(0, 10))}.</>}
         </p>
       </div>
       <div className="flex gap-1.5" aria-label={`${used} de ${data.quota} usadas`}>

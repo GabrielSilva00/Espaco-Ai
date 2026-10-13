@@ -426,7 +426,7 @@ export interface PlatformSettings {
   serviceFeeRate: number
   /** Boas-vindas: quantas reservas de cada anfitrião saem sem taxa (0 desliga). */
   welcomeFreeBookings: number
-  /** Boas-vindas: validade da oferta, em meses, contados do primeiro anúncio. */
+  /** Boas-vindas: validade em meses a partir do primeiro anúncio. 0 = sem prazo. */
   welcomeMonths: number
 }
 
@@ -435,8 +435,8 @@ export interface HostWelcomeStatus {
   quota: number
   used: number
   remaining: number
-  /** ISO: até quando as reservas sem taxa valem. */
-  validUntil: string
+  /** ISO: até quando as reservas sem taxa valem. Nulo = sem prazo. */
+  validUntil: string | null
 }
 
 /**

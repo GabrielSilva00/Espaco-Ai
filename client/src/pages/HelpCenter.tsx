@@ -71,7 +71,9 @@ export default function HelpCenter() {
     const fee = settings ? `${+(settings.serviceFeeRate * 100).toFixed(1)}%`.replace('.', ',') : 'uma porcentagem'
     const welcome =
       settings && settings.welcomeFreeBookings > 0
-        ? `As suas ${settings.welcomeFreeBookings} primeiras reservas saem sem comissão (válido por ${settings.welcomeMonths} meses a partir do primeiro anúncio).`
+        ? `As suas ${settings.welcomeFreeBookings} primeiras reservas saem sem comissão${
+            settings.welcomeMonths > 0 ? ` (válido por ${settings.welcomeMonths} meses a partir do primeiro anúncio)` : ', sem prazo para usar'
+          }.`
         : ''
     return text.replace('{fee}', fee).replace('{welcome}', welcome).trim()
   }
