@@ -21,6 +21,9 @@ beforeEach(async () => {
 
 describe('reserva (mock)', () => {
   it('cria reserva com detalhamento de preço coerente e comissão de 12%', async () => {
+    // Sem a oferta de boas-vindas, para medir a comissão cheia
+    const settings = await mockApi.settings.getPlatformSettings()
+    await mockApi.settings.savePlatformSettings({ ...settings, welcomeFreeBookings: 0 })
     const space = await mockApi.spaces.getById(spaceId)
     expect(space).not.toBeNull()
     const period = space!.pricing.find((p) => p.price > 0 && p.period !== 'HOURLY')!.period
@@ -48,6 +51,19 @@ describe('reserva (mock)', () => {
     )
     // Arredondada para reais inteiros.
     expect(Number.isInteger(booking.breakdown.serviceFee)).toBe(true)
+  })
+
+  it('boas-vindas: as primeiras reservas do anfitrião saem sem taxa, sem prazo', async () => {
+    const settings = await mockApi.settings.getPlatformSettings()
+    await mockApi.settings.savePlatformSettings({ ...settings, welcomeFreeBookings: 5, welcomeMonths: 0 })
+    const space = await mockApi.spaces.getById(spaceId)
+    const period = space!.pricing.find((p) => p.price > 0 && p.period !== 'HOURLY')!.period
+
+    const booking = await mockApi.bookings.create({ spaceId, eventType: 'PARTY', date: day(70), period, guestsCount: 10 })
+
+    expect(booking.feeWaived).toBe(true)
+    expect(booking.breakdown.serviceFee).toBe(0)
+    expect(booking.totalPrice).toBe(booking.breakdown.total) // o cliente paga o mesmo
   })
 
   it('recusa segunda reserva no mesmo dia/período', async () => {
