@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { ChevronDown, Check, TrendingUp, ShieldCheck, CalendarClock, Gift } from 'lucide-react'
 import { Button, Input, Select, LinkButton } from '@/components/ui'
 import { Img } from '@/components/ui'
@@ -124,7 +124,12 @@ function Landing() {
 
 function OnboardingWizard() {
   const navigate = useNavigate()
-  const { user } = useAuth()
+  const { user, isHost, updateProfile } = useAuth()
+  // Anfitrião com cadastro de anfitrião completo não refaz o assistente
+  const { data: hostProfile, loading: loadingProfile } = useAsync(
+    () => (user ? api.host.profile(user.id) : Promise.resolve(null)),
+    [user?.id],
+  )
   const [form, setForm] = useState<{ personType: 'PF' | 'PJ'; cpfCnpj: string; phone: string }>({
     personType: 'PF',
     cpfCnpj: '',
@@ -153,6 +158,9 @@ function OnboardingWizard() {
         phone: form.phone,
         whatsapp: form.phone,
       })
+      // Cliente que vira anfitrião passa a ser "ambos": sem isto o painel (rota só de
+      // anfitrião) mandava de volta para esta página.
+      if (user.role === 'CLIENT') await updateProfile({ role: 'BOTH' })
       setDone(true)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Não foi possível salvar seus dados. Tente novamente.')
@@ -160,6 +168,9 @@ function OnboardingWizard() {
       setSaving(false)
     }
   }
+
+  if (!done && isHost && hostProfile?.cpfCnpj) return <Navigate to="/anfitriao/painel" replace />
+  if (!done && loadingProfile) return null
 
   // Tela de conclusão — cadastrar espaço é opcional.
   if (done) {

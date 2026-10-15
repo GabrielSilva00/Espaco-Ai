@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, LayoutGrid, LayoutList, MapPin, SearchX, SlidersHorizontal, Users } from 'lucide-react'
+import { CalendarDays, LayoutGrid, LayoutList, MapPin, Search as SearchIcon, SearchX, SlidersHorizontal } from 'lucide-react'
 import type { SearchFilters } from '@/types'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { DateInput, SearchSegment, segmentInputClass } from '@/components/shared/SearchFields'
 import { SpaceCard } from '@/components/cards/SpaceCard'
 import { Button, ErrorState, Select, Sheet, SpaceCardSkeleton } from '@/components/ui'
 import { useSpaceSearch } from '@/hooks/useSpaceSearch'
@@ -38,13 +39,12 @@ export default function Search() {
   const results = data?.data ?? []
   const total = data?.meta.total ?? results.length
   const activeCount = countActiveFilters(filters)
-  // Filtros do painel lateral (exclui onde/quando/quantos, que ficam no topo)
+  // Filtros do painel lateral (nome, cidade e data ficam no topo)
   const panelCount =
     (filters.eventTypes?.length ?? 0) +
     (filters.infra?.length ?? 0) +
     (filters.minRating ? 1 : 0) +
-    (filters.minPrice || filters.maxPrice ? 1 : 0) +
-    (filters.query ? 1 : 0)
+    (filters.minPrice || filters.maxPrice ? 1 : 0)
 
   const gridClass = cols === 1 ? 'grid grid-cols-1 gap-6' : 'grid grid-cols-1 gap-x-6 gap-y-8 sm:grid-cols-2 xl:grid-cols-3'
   const countLabel = total === 1 ? '1 espaço' : `${total} espaços`
@@ -66,41 +66,53 @@ export default function Search() {
         </p>
       </div>
 
-      {/* Onde, quando e quantos — sempre visíveis e editáveis ao vivo */}
-      <div className="mt-5 grid grid-cols-2 gap-2 rounded-[20px] border border-line bg-white p-2 sm:grid-cols-[1.4fr_1fr_1fr]">
-        <TopField icon={MapPin} label="Cidade" className="col-span-2 sm:col-span-1">
+      {/* Nome, cidade e data — sempre visíveis e editáveis ao vivo */}
+      <div
+        role="search"
+        className="mt-5 grid grid-cols-1 gap-0.5 rounded-card border border-line bg-white p-1.5 sm:grid-cols-[1.5fr_1fr_1fr] sm:gap-0 sm:divide-x sm:divide-line"
+      >
+        <SearchSegment
+          icon={SearchIcon}
+          label="Buscar"
+          onClear={filters.query ? () => update({ query: undefined }) : undefined}
+        >
+          <input
+            type="search"
+            value={filters.query ?? ''}
+            onChange={(e) => update({ query: e.target.value || undefined })}
+            placeholder="Nome do espaço"
+            aria-label="Buscar pelo nome do espaço"
+            className={segmentInputClass}
+          />
+        </SearchSegment>
+        <SearchSegment
+          icon={MapPin}
+          label="Cidade"
+          className="sm:rounded-none sm:px-4"
+          onClear={filters.city ? () => update({ city: undefined }) : undefined}
+        >
           <input
             type="text"
             value={filters.city ?? ''}
             onChange={(e) => update({ city: e.target.value || undefined })}
             placeholder="Qualquer cidade"
             autoComplete="address-level2"
-            className="w-full bg-transparent text-base font-medium text-content placeholder:font-normal focus:outline-none"
+            className={segmentInputClass}
           />
-        </TopField>
-        <TopField icon={CalendarDays} label="Data">
-          <input
-            type="date"
+        </SearchSegment>
+        <SearchSegment
+          icon={CalendarDays}
+          label="Data"
+          className="sm:rounded-l-none sm:px-4"
+          onClear={filters.date ? () => update({ date: undefined }) : undefined}
+        >
+          <DateInput
             value={filters.date ?? ''}
             min={new Date().toISOString().slice(0, 10)}
-            onChange={(e) => update({ date: e.target.value || undefined })}
-            className="w-full bg-transparent text-base font-medium text-content focus:outline-none"
+            onChange={(v) => update({ date: v || undefined })}
+            ariaLabel="Data do evento"
           />
-        </TopField>
-        <TopField icon={Users} label="Convidados">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={filters.minCapacity ?? ''}
-            onChange={(e) => {
-              const n = Number(e.target.value)
-              update({ minCapacity: n > 0 ? n : undefined, guests: n > 0 ? n : undefined })
-            }}
-            placeholder="Quantas pessoas?"
-            className="w-full bg-transparent text-base font-medium text-content placeholder:font-normal focus:outline-none"
-          />
-        </TopField>
+        </SearchSegment>
       </div>
 
       <div className="mt-6 flex gap-10">
@@ -202,28 +214,6 @@ export default function Search() {
         <FilterPanel filters={filters} onChange={update} />
       </Sheet>
     </div>
-  )
-}
-
-function TopField({
-  icon: Icon,
-  label,
-  children,
-  className,
-}: {
-  icon: React.ComponentType<{ className?: string }>
-  label: string
-  children: React.ReactNode
-  className?: string
-}) {
-  return (
-    <label className={cn('flex min-w-0 cursor-text flex-col gap-0.5 rounded-input bg-surface-alt/70 px-4 py-2.5 transition-shadow duration-fast focus-within:bg-white focus-within:ring-2 focus-within:ring-accent', className)}>
-      <span className="flex items-center gap-1.5 text-xs font-semibold text-content-muted">
-        <Icon className="h-3.5 w-3.5" aria-hidden />
-        {label}
-      </span>
-      {children}
-    </label>
   )
 }
 

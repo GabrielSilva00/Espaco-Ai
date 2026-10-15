@@ -75,6 +75,8 @@ export interface User {
   isVerified: boolean
   /** E-mail confirmado por código? Exigido para o cliente concluir uma reserva. */
   emailVerified: boolean
+  /** Só no modo demonstração: conta criada pelo Google, sem senha própria. */
+  hasPassword?: boolean
   createdAt: string
 }
 

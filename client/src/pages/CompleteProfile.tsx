@@ -42,8 +42,9 @@ export default function CompleteProfile() {
         role: values.role,
       })
       navigate(values.role === 'CLIENT' ? '/' : '/seja-anfitriao', { replace: true })
-    } catch {
-      setServerError('Não foi possível concluir o cadastro. Tente novamente.')
+    } catch (e) {
+      // Mostra o motivo real (ex.: CPF já cadastrado); genérico só sem mensagem
+      setServerError(e instanceof Error && e.message ? e.message : 'Não foi possível concluir o cadastro. Tente novamente.')
     }
   }
 

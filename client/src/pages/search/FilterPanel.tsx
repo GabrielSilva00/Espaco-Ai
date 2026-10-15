@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ChevronDown, Search as SearchIcon, Star } from 'lucide-react'
+import { ChevronDown, Star } from 'lucide-react'
 import type { EventType, InfraType, SearchFilters } from '@/types'
 import { LucideIcon } from '@/components/shared/LucideIcon'
 import { Checkbox } from '@/components/ui'
@@ -117,20 +117,6 @@ export function FilterPanel({ filters, onChange }: FilterPanelProps) {
               }
             />
           ))}
-        </div>
-      </FilterGroup>
-
-      <FilterGroup title="Nome do espaço" count={filters.query ? 1 : 0} defaultOpen={!!filters.query}>
-        <div className="relative">
-          <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted" aria-hidden />
-          <input
-            type="search"
-            placeholder="Ex.: Villa Aurora"
-            value={filters.query ?? ''}
-            onChange={(e) => onChange({ query: e.target.value || undefined })}
-            aria-label="Buscar pelo nome do espaço"
-            className={cn(smallInput, 'pl-9')}
-          />
         </div>
       </FilterGroup>
     </div>

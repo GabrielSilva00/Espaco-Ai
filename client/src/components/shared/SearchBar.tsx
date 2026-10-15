@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { CalendarDays, MapPin, Search, Users } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { filtersToParams } from '@/utils/searchParams'
+import { DateInput } from '@/components/shared/SearchFields'
 import { cn } from '@/utils/cn'
 
 interface SearchBarProps {
@@ -47,12 +48,12 @@ export function SearchBar({ className }: SearchBarProps) {
           />
         </Field>
         <Field icon={CalendarDays} label="Data do evento">
-          <input
-            type="date"
+          <DateInput
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={setDate}
+            placeholder="Escolha a data"
             min={new Date().toISOString().slice(0, 10)}
-            className="w-full bg-transparent text-base font-medium text-content focus:outline-none"
+            ariaLabel="Data do evento"
           />
         </Field>
         <Field icon={Users} label="Convidados">

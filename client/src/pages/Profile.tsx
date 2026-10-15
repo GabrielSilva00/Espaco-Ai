@@ -10,6 +10,7 @@ import { useAuth } from '@/hooks/useAuth'
 import { useAsync } from '@/hooks/useAsync'
 import { useFavoritesStore } from '@/stores/favoritesStore'
 import { api } from '@/services'
+import { IconGoogle } from '@/components/shared/BrandIcons'
 import { isValidCPF, maskCPF, maskPhone } from '@/utils/format'
 
 const TABS = [
@@ -255,6 +256,8 @@ function SegurancaTab() {
   const [confirm, setConfirm] = useState('')
   const [savingPwd, setSavingPwd] = useState(false)
   const [pwdMsg, setPwdMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null)
+  // Conta criada pelo Google não tem senha própria: no lugar do formulário, um aviso
+  const { data: hasPassword } = useAsync(() => api.auth.hasPassword(), [])
 
   const handleDelete = async () => {
     setDeleting(true)
@@ -296,6 +299,16 @@ function SegurancaTab() {
 
   return (
     <div className="max-w-2xl space-y-6">
+      {hasPassword === false ? (
+        <Card
+          title={
+            <span className="flex items-center gap-2">
+              <IconGoogle className="h-5 w-5" /> Acesso pelo Google
+            </span>
+          }
+          description="Sua conta entra com o Google, então não há senha da GFespaço para trocar. Para mudar a senha, altere a da sua conta Google."
+        />
+      ) : hasPassword && (
       <form onSubmit={changePassword}>
         <Card
           title={
@@ -318,6 +331,7 @@ function SegurancaTab() {
           </div>
         </Card>
       </form>
+      )}
 
       {/* Zona de perigo — exclusão de conta (LGPD) */}
       <section className="rounded-card border border-error/30 bg-error-soft p-5 sm:p-6">

@@ -26,9 +26,9 @@ export const PAGE_HELP: PageHelpEntry[] = [
     id: 'buscar',
     paths: ['/buscar'],
     title: 'Buscar espaços',
-    intro: 'Encontre o espaço certo para o seu evento filtrando por local, data, convidados e estrutura.',
+    intro: 'Encontre o espaço certo para o seu evento pelo nome, pela cidade, pela data e pela estrutura.',
     steps: [
-      { title: 'Diga onde, quando e quantos', text: 'Preencha a cidade, a data do evento e o número de convidados. A lista atualiza sozinha enquanto você digita.' },
+      { title: 'Busque pelo nome, cidade e data', text: 'Digite o nome do espaço, a cidade e escolha a data do evento. A lista atualiza sozinha enquanto você digita; o "x" limpa cada campo.' },
       { title: 'Refine com os filtros', text: 'Escolha o tipo de evento, a faixa de preço, a avaliação mínima e a infraestrutura que você precisa (no celular, toque em "Filtros").' },
       { title: 'Ordene e confira os resultados', text: 'Mude a ordem (preço, avaliação) e veja quantos espaços atendem à sua busca. Toque no coração para salvar nos favoritos.' },
       { title: 'Abra um espaço', text: 'Clique no card para ver fotos, regras, disponibilidade e o preço total da sua data.' },

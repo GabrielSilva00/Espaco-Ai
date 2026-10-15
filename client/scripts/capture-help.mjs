@@ -102,7 +102,7 @@ const has = (page, sel, text) => page.locator(sel, { hasText: text })
   const { ctx, page } = await newContext(null)
 
   await go(page, '/buscar')
-  await shot(page, 'buscar', 1, page.locator('div.mt-5.grid'))
+  await shot(page, 'buscar', 1, page.locator('main div[role=search]'))
   await shot(page, 'buscar', 2, page.locator('aside[aria-label="Filtros"]'), { maxH: 720 })
   await shot(page, 'buscar', 3, page.locator('div.mb-4:has(select[aria-label="Ordenar por"])'))
   await shot(page, 'buscar', 4, page.locator('main article'))

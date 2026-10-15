@@ -219,6 +219,13 @@ function authErrorMessage(error: { code?: string; message?: string } | null, fal
       return 'Este e-mail já tem cadastro. Entre com sua senha ou com "Continuar com Google".'
     case 'weak_password':
       return 'Senha fraca. Use pelo menos 8 caracteres, misturando letras e números.'
+    case 'unexpected_failure':
+      // O trigger de perfil recusa CPF/CNPJ repetido (índice único da 0042) e o Auth
+      // devolve só "Database error saving new user".
+      if (error.message?.includes('Database error saving new user')) {
+        return 'Não foi possível criar a conta: este CPF/CNPJ ou e-mail já está cadastrado. Faça login ou recupere sua senha.'
+      }
+      return fallback
     case 'over_email_send_rate_limit':
     case 'over_request_rate_limit':
       return 'Muitas tentativas seguidas. Aguarde alguns minutos e tente de novo.'
@@ -329,6 +336,8 @@ export const supabaseApi: Api = {
       if (patch.city !== undefined) dbPatch.city = patch.city
       if (patch.state !== undefined) dbPatch.state = patch.state
       if (patch.avatar !== undefined) dbPatch.avatar = patch.avatar
+      // CLIENT ↔ HOST/BOTH (virar anfitrião). A guarda do banco nunca deixa virar ADMIN.
+      if (patch.role !== undefined && patch.role !== 'ADMIN') dbPatch.role = patch.role
       const updated = unwrap(
         await supabase.from('profiles').update(dbPatch).eq('id', id).select('*').single(),
       )
@@ -338,6 +347,14 @@ export const supabaseApi: Api = {
       void currentPassword // o Supabase valida a sessão; não requer a senha atual aqui
       const { error } = await supabase.auth.updateUser({ password: newPassword })
       if (error) throw new Error(error.message)
+    },
+    async hasPassword() {
+      // Conta criada pelo Google não tem senha (identidade "email" ausente).
+      const { data } = await supabase.auth.getSession()
+      const user = data.session?.user
+      if (!user) return false
+      const providers = (user.app_metadata?.providers as string[] | undefined) ?? []
+      return providers.includes('email') || (user.identities ?? []).some((i) => i.provider === 'email')
     },
     async loginWithGoogle() {
       const { error } = await supabase.auth.signInWithOAuth({
@@ -377,9 +394,10 @@ export const supabaseApi: Api = {
         terms_accepted_at: new Date().toISOString(),
         terms_version: '1.0',
       }
-      const saved = unwrap(
-        await supabase.from('profiles').upsert(profileRow).select('*').single(),
-      )
+      const res = await supabase.from('profiles').upsert(profileRow).select('*').single()
+      // Corrida com outro cadastro (ou CPF com outra formatação): o índice único barra.
+      if (res.error?.code === '23505') throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
+      const saved = unwrap(res)
       return toUser(saved as ProfileRow)
     },
     async sendEmailCode() {
@@ -446,7 +464,11 @@ export const supabaseApi: Api = {
   spaces: {
     async search(filters: SearchFilters) {
       let query = supabase.from('spaces').select(SPACE_SELECT).eq('status', 'ACTIVE')
-      if (filters.query) query = query.or(`name.ilike.%${filters.query}%,city.ilike.%${filters.query}%`)
+      if (filters.query) {
+        // Vírgula, parênteses e curingas quebram (ou alteram) a sintaxe do .or()
+        const term = filters.query.replace(/[,()%*\\]/g, ' ').trim()
+        if (term) query = query.or(`name.ilike.%${term}%,city.ilike.%${term}%`)
+      }
       if (filters.city) query = query.ilike('city', `%${filters.city}%`)
       // Espaço com 'ANY' aceita qualquer tipo de evento
       if (filters.eventTypes?.length) query = query.overlaps('event_types', [...filters.eventTypes, 'ANY'])

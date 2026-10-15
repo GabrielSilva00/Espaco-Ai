@@ -310,6 +310,9 @@ export const mockApi: Api = {
       emitAuth()
       return delay(undefined)
     },
+    async hasPassword() {
+      return delay(loadSession()?.hasPassword !== false, 60)
+    },
     async completeProfile(input: ProfileCompletionInput) {
       if (documentTaken(input.cpf)) {
         throw new Error('Este CPF/CNPJ já está cadastrado em outra conta.')
@@ -327,6 +330,7 @@ export const mockApi: Api = {
         isVerified: false,
         // Login social: e-mail já verificado pelo provedor.
         emailVerified: true,
+        hasPassword: false,
         createdAt: new Date().toISOString(),
       }
       db.users.push(user)

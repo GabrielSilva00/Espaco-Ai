@@ -64,6 +64,8 @@ export interface AuthService {
   requestPasswordReset(email: string): Promise<void>
   updateProfile(patch: Partial<User>): Promise<User>
   /** Altera a senha do usuário logado. Lança se a senha atual estiver incorreta. */
+  /** A conta tem senha própria? Quem entrou só pelo Google não tem o que trocar. */
+  hasPassword(): Promise<boolean>
   changePassword(currentPassword: string, newPassword: string): Promise<void>
   /** Inicia o fluxo OAuth com o Google (redireciona a página para fora do app). */
   loginWithGoogle(): Promise<void>
