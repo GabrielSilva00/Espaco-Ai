@@ -47,7 +47,7 @@ import type {
   SpaceRow,
   TransactionRow,
 } from './rows'
-import { loadCities, normalizePlace, parseCityInput, withinRadius } from '@/utils/geo'
+import { findCity, loadCities, normalizePlace, parseCityInput, withinRadius } from '@/utils/geo'
 
 /** Lança em caso de erro do Postgrest; senão devolve os dados. */
 function unwrap<T>(res: { data: T; error: PostgrestError | null }): T {
@@ -468,7 +468,13 @@ export const supabaseApi: Api = {
       if (filters.query) {
         // Vírgula, parênteses e curingas quebram (ou alteram) a sintaxe do .or()
         const term = filters.query.replace(/[,()%*\\]/g, ' ').trim()
-        if (term) query = query.or(`name.ilike.%${term}%,city.ilike.%${term}%`)
+        if (term) {
+          // "sao paulo" também acha "São Paulo": soma o nome oficial do município, se houver
+          const { name, uf } = parseCityInput(term)
+          const official = findCity(await loadCities(), name, uf)?.name.replace(/[,()%*\\]/g, ' ')
+          const extra = official && official !== term ? `,city.ilike.%${official}%` : ''
+          query = query.or(`name.ilike.%${term}%,city.ilike.%${term}%,description.ilike.%${term}%${extra}`)
+        }
       }
       // Com raio, a cidade é filtrada depois, pela distância entre municípios
       const cityTerm = filters.city ? parseCityInput(filters.city).name.replace(/[%*\\]/g, '') : ''

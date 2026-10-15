@@ -379,12 +379,13 @@ export const mockApi: Api = {
       let list = db.spaces.filter((s) => s.status === 'ACTIVE')
 
       if (filters.query) {
-        const q = filters.query.toLowerCase()
+        // Busca livre (nome, cidade, descrição), sem diferenciar acentos/maiúsculas
+        const q = normalizePlace(filters.query)
         list = list.filter(
           (s) =>
-            s.name.toLowerCase().includes(q) ||
-            s.city.toLowerCase().includes(q) ||
-            s.description.toLowerCase().includes(q),
+            normalizePlace(s.name).includes(q) ||
+            normalizePlace(s.city).includes(q) ||
+            normalizePlace(s.description).includes(q),
         )
       }
       if (filters.city) {

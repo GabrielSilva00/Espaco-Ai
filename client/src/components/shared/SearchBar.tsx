@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { CalendarDays, MapPin, Search, Users } from 'lucide-react'
+import { CalendarDays, Search } from 'lucide-react'
 import { Button } from '@/components/ui'
 import { filtersToParams } from '@/utils/searchParams'
 import { DateInput } from '@/components/shared/SearchFields'
@@ -11,22 +11,18 @@ interface SearchBarProps {
 }
 
 /**
- * Busca principal da Home: onde, quando e quantos. Ao enviar, abre /buscar com os
- * filtros na URL (lá eles viram filtros editáveis ao vivo).
+ * Busca principal da Home: um campo livre (cidade, nome do espaço…) e a data. Ao
+ * enviar, abre /buscar com os filtros na URL (lá eles viram filtros editáveis ao vivo).
  */
 export function SearchBar({ className }: SearchBarProps) {
   const navigate = useNavigate()
-  const [city, setCity] = useState('')
+  const [term, setTerm] = useState('')
   const [date, setDate] = useState('')
-  const [guests, setGuests] = useState('')
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
-    const params = filtersToParams({
-      city: city.trim() || undefined,
-      date: date || undefined,
-      minCapacity: Number(guests) > 0 ? Number(guests) : undefined,
-    })
+    // Busca livre: nome do espaço, cidade ou descrição (filtro `q` da página de busca)
+    const params = filtersToParams({ query: term.trim() || undefined, date: date || undefined })
     navigate(`/buscar${params.size ? `?${params}` : ''}`)
   }
 
@@ -36,14 +32,14 @@ export function SearchBar({ className }: SearchBarProps) {
       onSubmit={submit}
       className={cn('flex flex-col gap-2 rounded-[20px] border border-line bg-white p-2 sm:p-3', className)}
     >
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        <Field icon={MapPin} label="Cidade" className="col-span-2 sm:col-span-1">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.6fr_1fr]">
+        <Field icon={Search} label="Buscar">
           <input
-            type="text"
-            value={city}
-            onChange={(e) => setCity(e.target.value)}
-            placeholder="Ex.: São Paulo"
-            autoComplete="address-level2"
+            type="search"
+            value={term}
+            onChange={(e) => setTerm(e.target.value)}
+            placeholder="Cidade, nome do espaço…"
+            aria-label="Buscar por cidade ou nome do espaço"
             className="w-full bg-transparent text-base font-medium text-content placeholder:font-normal focus:outline-none"
           />
         </Field>
@@ -54,17 +50,6 @@ export function SearchBar({ className }: SearchBarProps) {
             placeholder="Escolha a data"
             min={new Date().toISOString().slice(0, 10)}
             ariaLabel="Data do evento"
-          />
-        </Field>
-        <Field icon={Users} label="Convidados">
-          <input
-            type="number"
-            inputMode="numeric"
-            min={1}
-            value={guests}
-            onChange={(e) => setGuests(e.target.value)}
-            placeholder="Quantas pessoas?"
-            className="w-full bg-transparent text-base font-medium text-content placeholder:font-normal focus:outline-none"
           />
         </Field>
       </div>

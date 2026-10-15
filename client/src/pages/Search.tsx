@@ -85,7 +85,7 @@ export default function Search() {
             type="search"
             value={filters.query ?? ''}
             onChange={(e) => update({ query: e.target.value || undefined })}
-            placeholder="Nome do espaço"
+            placeholder="Nome do espaço, cidade…"
             aria-label="Buscar pelo nome do espaço"
             className={segmentInputClass}
           />
