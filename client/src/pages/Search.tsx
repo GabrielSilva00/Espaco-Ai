@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { CalendarDays, LayoutGrid, LayoutList, MapPin, Search as SearchIcon, SearchX, SlidersHorizontal } from 'lucide-react'
+import { CalendarDays, LayoutGrid, LayoutList, MapPin, Navigation, Search as SearchIcon, SearchX, SlidersHorizontal } from 'lucide-react'
 import type { SearchFilters } from '@/types'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { DateInput, SearchSegment, segmentInputClass } from '@/components/shared/SearchFields'
@@ -9,6 +9,7 @@ import { Button, ErrorState, Select, Sheet, SpaceCardSkeleton } from '@/componen
 import { useSpaceSearch } from '@/hooks/useSpaceSearch'
 import { useDebouncedValue } from '@/hooks/useDebouncedValue'
 import { countActiveFilters, filtersFromParams, filtersToParams } from '@/utils/searchParams'
+import { RADIUS_OPTIONS } from '@/utils/geo'
 import { cn } from '@/utils/cn'
 import { FilterPanel } from './search/FilterPanel'
 import { ActiveFilterChips } from './search/ActiveFilterChips'
@@ -53,7 +54,11 @@ export default function Search() {
     <div className="container-page py-6 sm:py-8">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-semibold sm:text-3xl">
-          {filters.city ? `Espaços em ${filters.city}` : 'Espaços para eventos'}
+          {filters.city
+            ? filters.radiusKm
+              ? `Espaços até ${filters.radiusKm} km de ${filters.city}`
+              : `Espaços em ${filters.city}`
+            : 'Espaços para eventos'}
         </h1>
         <p role="status" aria-live="polite" className="text-content-muted">
           {loading
@@ -69,7 +74,7 @@ export default function Search() {
       {/* Nome, cidade e data — sempre visíveis e editáveis ao vivo */}
       <div
         role="search"
-        className="mt-5 grid grid-cols-1 gap-0.5 rounded-card border border-line bg-white p-1.5 sm:grid-cols-[1.5fr_1fr_1fr] sm:gap-0 sm:divide-x sm:divide-line"
+        className="mt-5 grid grid-cols-1 gap-0.5 rounded-card border border-line bg-white p-1.5 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_0.9fr_1fr] lg:gap-0 lg:divide-x lg:divide-line"
       >
         <SearchSegment
           icon={SearchIcon}
@@ -88,8 +93,8 @@ export default function Search() {
         <SearchSegment
           icon={MapPin}
           label="Cidade"
-          className="sm:rounded-none sm:px-4"
-          onClear={filters.city ? () => update({ city: undefined }) : undefined}
+          className="lg:rounded-none lg:px-4"
+          onClear={filters.city ? () => update({ city: undefined, radiusKm: undefined }) : undefined}
         >
           <input
             type="text"
@@ -100,10 +105,27 @@ export default function Search() {
             className={segmentInputClass}
           />
         </SearchSegment>
+        <SearchSegment icon={Navigation} label="Distância" className="lg:rounded-none lg:px-4">
+          <select
+            value={filters.city ? (filters.radiusKm ?? '') : ''}
+            disabled={!filters.city}
+            onChange={(e) => update({ radiusKm: e.target.value ? Number(e.target.value) : undefined })}
+            aria-label="Distância a partir da cidade"
+            title={filters.city ? undefined : 'Escolha uma cidade primeiro'}
+            className={cn(segmentInputClass, 'cursor-pointer appearance-none disabled:cursor-not-allowed disabled:text-content-muted')}
+          >
+            <option value="">{filters.city ? 'Só a cidade' : 'Escolha a cidade'}</option>
+            {RADIUS_OPTIONS.map((km) => (
+              <option key={km} value={km}>
+                Até {km} km
+              </option>
+            ))}
+          </select>
+        </SearchSegment>
         <SearchSegment
           icon={CalendarDays}
           label="Data"
-          className="sm:rounded-l-none sm:px-4"
+          className="lg:rounded-l-none lg:px-4"
           onClear={filters.date ? () => update({ date: undefined }) : undefined}
         >
           <DateInput

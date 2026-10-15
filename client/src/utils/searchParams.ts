@@ -5,7 +5,7 @@ import type { EventType, InfraType, SearchFilters } from '@/types'
  * resultados podem ser compartilhados e o botão Voltar preserva os filtros.
  *
  * Chaves (pt-BR, estáveis — links antigos como `?tipo=` e `?cidade=` continuam válidos):
- * q, cidade, tipo (lista), data, convidados, min, max, infra (lista), nota, ordem.
+ * q, cidade, raio, tipo (lista), data, convidados, min, max, infra (lista), nota, ordem.
  */
 const list = (v: string | null) => (v ? v.split(',').filter(Boolean) : [])
 const num = (v: string | null) => {
@@ -22,6 +22,7 @@ export function filtersFromParams(params: URLSearchParams): SearchFilters {
   return {
     query: params.get('q') || undefined,
     city: params.get('cidade') || undefined,
+    radiusKm: num(params.get('raio')),
     eventTypes: list(params.get('tipo')) as EventType[],
     date: params.get('data') || undefined,
     guests,
@@ -43,6 +44,7 @@ export function filtersToParams(f: SearchFilters): URLSearchParams {
   }
   set('q', f.query)
   set('cidade', f.city)
+  if (f.city) set('raio', f.radiusKm)
   if (f.eventTypes?.length) p.set('tipo', f.eventTypes.join(','))
   set('data', f.date)
   set('convidados', f.minCapacity ?? f.guests)

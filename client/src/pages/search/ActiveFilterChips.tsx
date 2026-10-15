@@ -11,7 +11,12 @@ interface Chip {
 
 function buildChips(f: SearchFilters): Chip[] {
   const chips: Chip[] = []
-  if (f.city) chips.push({ key: 'city', label: f.city, remove: { city: undefined } })
+  if (f.city)
+    chips.push({
+      key: 'city',
+      label: f.radiusKm ? `${f.city} + ${f.radiusKm} km` : f.city,
+      remove: { city: undefined, radiusKm: undefined },
+    })
   if (f.date) chips.push({ key: 'date', label: formatShortDate(f.date), remove: { date: undefined } })
   if (f.minCapacity)
     chips.push({ key: 'cap', label: `${f.minCapacity}+ pessoas`, remove: { minCapacity: undefined, guests: undefined } })

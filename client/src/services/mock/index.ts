@@ -49,6 +49,7 @@ import { getPlatformFeeRate } from '@/utils/platformFee'
 import { slugify } from '@/utils/slug'
 import { PERIOD_LABELS, PLATFORM_FEE_RATE } from '@/utils/constants'
 import { welcomeStatus } from '@/utils/welcome'
+import { loadCities, normalizePlace, parseCityInput, withinRadius } from '@/utils/geo'
 
 /** Latência simulada para exercitar estados de loading. */
 const delay = <T>(value: T, ms = 350): Promise<T> =>
@@ -387,8 +388,16 @@ export const mockApi: Api = {
         )
       }
       if (filters.city) {
-        const c = filters.city.toLowerCase().trim()
-        list = list.filter((s) => s.city.toLowerCase().includes(c))
+        // Com raio: cidades vizinhas (distância entre municípios); sem raio, ou com
+        // cidade fora da base, o filtro por nome (sem acento/maiúsculas).
+        const near = filters.radiusKm
+          ? withinRadius(await loadCities(), list, filters.city, filters.radiusKm)
+          : null
+        if (near) list = near
+        else {
+          const c = normalizePlace(parseCityInput(filters.city).name)
+          list = list.filter((s) => normalizePlace(s.city).includes(c))
+        }
       }
       if (filters.eventTypes?.length) {
         // Espaço com 'ANY' aceita qualquer tipo de evento

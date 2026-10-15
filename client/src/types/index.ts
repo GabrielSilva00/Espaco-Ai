@@ -473,6 +473,8 @@ export interface SearchFilters {
   query?: string
   /** Filtro por cidade (campo dedicado na busca). */
   city?: string
+  /** Inclui as cidades a até N km da cidade buscada (sem `city`, é ignorado). */
+  radiusKm?: number
   eventTypes?: EventType[]
   date?: string
   guests?: number

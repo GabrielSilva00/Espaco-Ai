@@ -47,6 +47,7 @@ import type {
   SpaceRow,
   TransactionRow,
 } from './rows'
+import { loadCities, normalizePlace, parseCityInput, withinRadius } from '@/utils/geo'
 
 /** Lança em caso de erro do Postgrest; senão devolve os dados. */
 function unwrap<T>(res: { data: T; error: PostgrestError | null }): T {
@@ -469,7 +470,9 @@ export const supabaseApi: Api = {
         const term = filters.query.replace(/[,()%*\\]/g, ' ').trim()
         if (term) query = query.or(`name.ilike.%${term}%,city.ilike.%${term}%`)
       }
-      if (filters.city) query = query.ilike('city', `%${filters.city}%`)
+      // Com raio, a cidade é filtrada depois, pela distância entre municípios
+      const cityTerm = filters.city ? parseCityInput(filters.city).name.replace(/[%*\\]/g, '') : ''
+      if (cityTerm && !filters.radiusKm) query = query.ilike('city', `%${cityTerm}%`)
       // Espaço com 'ANY' aceita qualquer tipo de evento
       if (filters.eventTypes?.length) query = query.overlaps('event_types', [...filters.eventTypes, 'ANY'])
       if (filters.infra?.length) query = query.contains('infra', filters.infra)
@@ -478,6 +481,11 @@ export const supabaseApi: Api = {
 
       const rows = unwrap(await query)
       let list = (rows as SpaceRow[]).map(toSpace)
+      if (cityTerm && filters.radiusKm) {
+        const near = withinRadius(await loadCities(), list, filters.city!, filters.radiusKm)
+        // Cidade fora da base de municípios: volta ao filtro por nome
+        list = near ?? list.filter((s) => normalizePlace(s.city).includes(normalizePlace(cityTerm)))
+      }
 
       // Filtros/ordenção derivados do preço (calculado a partir das tabelas-filhas)
       if (filters.minPrice != null) list = list.filter((s) => startingPrice(s) >= filters.minPrice!)

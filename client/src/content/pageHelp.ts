@@ -28,7 +28,7 @@ export const PAGE_HELP: PageHelpEntry[] = [
     title: 'Buscar espaços',
     intro: 'Encontre o espaço certo para o seu evento pelo nome, pela cidade, pela data e pela estrutura.',
     steps: [
-      { title: 'Busque pelo nome, cidade e data', text: 'Digite o nome do espaço, a cidade e escolha a data do evento. A lista atualiza sozinha enquanto você digita; o "x" limpa cada campo.' },
+      { title: 'Busque pelo nome, cidade e data', text: 'Digite o nome do espaço, a cidade e escolha a data do evento. Em "Distância", inclua as cidades vizinhas (até 10, 25, 50, 100 ou 200 km). A lista atualiza sozinha; o "x" limpa cada campo.' },
       { title: 'Refine com os filtros', text: 'Escolha o tipo de evento, a faixa de preço, a avaliação mínima e a infraestrutura que você precisa (no celular, toque em "Filtros").' },
       { title: 'Ordene e confira os resultados', text: 'Mude a ordem (preço, avaliação) e veja quantos espaços atendem à sua busca. Toque no coração para salvar nos favoritos.' },
       { title: 'Abra um espaço', text: 'Clique no card para ver fotos, regras, disponibilidade e o preço total da sua data.' },

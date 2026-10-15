@@ -91,6 +91,8 @@ completa, que é o principal portão de qualidade aqui.
 - **Layouts**: `RootLayout` (Navbar única + Footer + `BottomTabBar` mobile, que muda conforme
   visitante/cliente/anfitrião) e `DashboardShell` (casca de `HostLayout`/`AdminLayout`: só
   passam a lista de itens). Busca: filtros vivem na URL (`utils/searchParams.ts`).
+  Raio (`raio` na URL): distância entre MUNICÍPIOS (`utils/geo.ts` + `data/municipios.json`, base IBGE
+  kelvins/municipios-brasileiros, MIT, carregada sob demanda) — não usa lat/lng do espaço, que o cadastro não preenche.
 - **Central de ajuda** (`/ajuda`, `pages/HelpCenter.tsx`): FAQ pública (alugar, anunciar, pagamentos, conta)
   com busca e contato do site; taxa e oferta de boas-vindas vêm de `getPlatformSettings`. Mudou uma regra
   (cancelamento, parcelas, taxa)? Atualize as respostas ali. Links de "Anunciar" usam `useAuth().listSpacePath`
