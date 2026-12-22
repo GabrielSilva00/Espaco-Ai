@@ -11,7 +11,7 @@ export const HERO_POSTER = EVENT_TYPE_IMAGES.WEDDING
  * fica parado no pôster se o usuário pediu "reduzir movimento" ou se o vídeo falhar.
  * Retoma a reprodução quando a aba volta a ficar visível.
  */
-export function BackgroundVideo({ className }: { className?: string }) {
+export function BackgroundVideo({ className, src = HERO_VIDEO }: { className?: string; src?: string }) {
   const ref = useRef<HTMLVideoElement>(null)
   const reduce = useReducedMotion()
   const [failed, setFailed] = useState(false)
@@ -35,7 +35,7 @@ export function BackgroundVideo({ className }: { className?: string }) {
     <video
       ref={ref}
       className={cn('h-full w-full object-cover', className)}
-      src={HERO_VIDEO}
+      src={src}
       poster={HERO_POSTER}
       autoPlay
       muted

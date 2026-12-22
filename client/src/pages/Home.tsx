@@ -43,9 +43,9 @@ export default function Home() {
       {/* HERO — vídeo de fundo, abertura da marca e a busca logo abaixo */}
       <section className="relative isolate overflow-hidden bg-primary">
         <div className="absolute inset-0 -z-10">
-          <BackgroundVideo />
+          <BackgroundVideo src="/videos/hero-eventos.mp4" />
           {/* Véu para legibilidade: mais escuro embaixo, onde ficam o texto e a busca */}
-          <div className="absolute inset-0 bg-primary/45" />
+          <div className="absolute inset-0 bg-primary/60" />
           {/* Topo mais escuro para o menu transparente ficar legível */}
           <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-primary/70 to-transparent" />
           <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-primary/90 to-transparent" />
