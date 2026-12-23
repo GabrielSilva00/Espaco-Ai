@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 import { useReducedMotion } from 'framer-motion'
 import { EVENT_TYPE_IMAGES } from '@/utils/constants'
 import { cn } from '@/utils/cn'
-import { shuffleVideoGrid } from './shuffleVideoGrid'
 
 export const HERO_VIDEO = '/videos/hero-gfespaco.mp4'
 export const HERO_POSTER = EVENT_TYPE_IMAGES.WEDDING
@@ -16,15 +15,12 @@ export function BackgroundVideo({
   className,
   src = HERO_VIDEO,
   introDurationMs = 0,
-  randomizeGrid = false,
 }: {
   className?: string
   src?: string
   introDurationMs?: number
-  randomizeGrid?: boolean
 }) {
   const ref = useRef<HTMLVideoElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
   const reduce = useReducedMotion()
   const [failed, setFailed] = useState(false)
   const [posterReady, setPosterReady] = useState(false)
@@ -54,12 +50,6 @@ export function BackgroundVideo({
     }
   }, [failed, hasIntro, introDurationMs, posterReady, reduce])
 
-  useEffect(() => {
-    const video = ref.current
-    const canvas = canvasRef.current
-    if (playing && video && canvas) return shuffleVideoGrid(video, canvas)
-  }, [failed, playing, randomizeGrid, reduce])
-
   if (failed || reduce) {
     return <img src={HERO_POSTER} alt="" aria-hidden className={cn('h-full w-full object-cover', className)} />
   }
@@ -75,17 +65,10 @@ export function BackgroundVideo({
         loop
         playsInline
         preload={hasIntro ? 'auto' : 'metadata'}
-        onPlaying={hasIntro || randomizeGrid ? () => setPlaying(true) : undefined}
+        onPlaying={hasIntro ? () => setPlaying(true) : undefined}
         onError={() => setFailed(true)}
         aria-hidden
       />
-      {randomizeGrid && (
-        <canvas
-          ref={canvasRef}
-          aria-hidden
-          className={cn('pointer-events-none absolute inset-0 h-full w-full', className)}
-        />
-      )}
       {hasIntro && (
         <img
           alt=""

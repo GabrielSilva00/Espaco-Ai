@@ -43,7 +43,7 @@ export default function Home() {
       {/* HERO — vídeo de fundo, abertura da marca e a busca logo abaixo */}
       <section data-navbar-dark data-navbar-hero className="relative isolate bg-primary">
         <div className="absolute inset-0 -z-10 overflow-hidden">
-          <BackgroundVideo src="/videos/hero-eventos-grade.mp4" introDurationMs={900} randomizeGrid />
+          <BackgroundVideo introDurationMs={900} />
           {/* Véu para legibilidade: mais escuro embaixo, onde ficam o texto e a busca */}
           <div className="absolute inset-0 bg-primary/80" />
           {/* Topo mais escuro para o menu transparente ficar legível */}
