@@ -41,9 +41,9 @@ export default function Home() {
   return (
     <>
       {/* HERO — vídeo de fundo, abertura da marca e a busca logo abaixo */}
-      <section data-navbar-dark className="relative isolate overflow-hidden bg-primary">
-        <div className="absolute inset-0 -z-10">
-          <BackgroundVideo src="/videos/hero-eventos-grade.mp4" introDurationMs={900} randomizeGrid />
+      <section data-navbar-dark data-navbar-hero className="relative isolate bg-primary">
+        <div className="absolute inset-0 -z-10 overflow-hidden">
+          <BackgroundVideo src="/videos/hero-eventos-3x3.mp4" introDurationMs={900} randomizeGrid />
           {/* Véu para legibilidade: mais escuro embaixo, onde ficam o texto e a busca */}
           <div className="absolute inset-0 bg-primary/70" />
           {/* Topo mais escuro para o menu transparente ficar legível */}
@@ -55,7 +55,9 @@ export default function Home() {
         <div className="container-page flex min-h-[100svh] flex-col items-center justify-center gap-8 pb-36 pt-24 text-center md:pb-20 md:pt-28 md:[@media(min-height:720px)]:pt-40">
           {/* Título da página para leitores de tela/SEO; visualmente a marca é o destaque */}
           <h1 className="sr-only">GFespaço: espaços para eventos</h1>
-          <AnimatedLogo />
+          <div data-hero-logo className="pointer-events-none relative z-10">
+            <AnimatedLogo />
+          </div>
           {/* Busca um pouco abaixo da marca, com a frase de apoio logo embaixo dela */}
           <div className="flex w-full flex-col items-center gap-5 md:mt-8 md:[@media(min-height:720px)]:mt-28">
             <SearchBar className="w-full max-w-[21rem] text-left shadow-modal sm:max-w-xl" />
@@ -214,7 +216,7 @@ function HostCta() {
           <ul className="mt-8 grid gap-5 sm:grid-cols-3 lg:grid-cols-1">
             {HOST_BENEFITS.map((b) => (
               <li key={b.title} className="flex gap-3">
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-gold">
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-accent-light">
                   <b.icon className="h-5 w-5" aria-hidden />
                 </span>
                 <div>
@@ -226,8 +228,8 @@ function HostCta() {
           </ul>
 
           {freeBookings > 0 && !isHost && (
-            <p className="mt-8 flex items-start gap-3 border-l-2 border-gold pl-4 text-white/90">
-              <Gift className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold" aria-hidden />
+            <p className="mt-8 flex items-start gap-3 border-l-2 border-accent-light pl-4 text-white/90">
+              <Gift className="mt-0.5 h-5 w-5 flex-shrink-0 text-accent-light" aria-hidden />
               <span>
                 <strong className="text-white">
                   {freeBookings === 1 ? 'Sua primeira reserva sai sem taxa.' : `Suas ${freeBookings} primeiras reservas saem sem taxa.`}

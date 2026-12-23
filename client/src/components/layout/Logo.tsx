@@ -45,7 +45,7 @@ export function Logo({ light, variant, tagline, markOnly, onClick, buttonLabel, 
             <span
               className={cn(
                 'mt-1 text-[0.6rem] font-semibold uppercase tracking-[0.16em]',
-                isLight ? 'text-[#E2B486]' : 'text-accent',
+                isLight ? 'text-accent-light' : 'text-accent',
               )}
             >
               espaços para eventos

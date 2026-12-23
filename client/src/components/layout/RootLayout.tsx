@@ -9,7 +9,7 @@ import { InstallAppDialog } from '@/components/shared/InstallAppDialog'
 /** Layout público padrão: barra superior fixa + footer + tab bar no mobile. */
 export function RootLayout({ hideFooter = false }: { hideFooter?: boolean }) {
   const { pathname } = useLocation()
-  // Na Home o vídeo começa atrás da barra translúcida.
+  // Na Home o vídeo começa atrás do menu transparente.
   const isHome = pathname === '/'
 
   // Volta ao topo a cada navegação

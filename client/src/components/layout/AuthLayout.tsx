@@ -17,7 +17,7 @@ const BENEFITS = [
 
 /**
  * Telas de conta (entrar, cadastro, recuperar senha): vídeo da marca ocupando a
- * tela, com véu marrom, e o formulário num cartão sólido — legível e em foco.
+ * tela, com véu azul-marinho, e o formulário num cartão sólido — legível e em foco.
  */
 export function AuthLayout({ children, quote }: AuthLayoutProps) {
   return (
@@ -50,7 +50,7 @@ export function AuthLayout({ children, quote }: AuthLayoutProps) {
           <ul className="mt-10 space-y-4">
             {BENEFITS.map((b) => (
               <li key={b.text} className="flex items-center gap-3 text-md text-white/90">
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-[#E2B486]">
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-accent-light">
                   <b.icon className="h-5 w-5" aria-hidden />
                 </span>
                 {b.text}

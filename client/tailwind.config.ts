@@ -1,14 +1,8 @@
 import type { Config } from 'tailwindcss'
 
 /**
- * Design system "GFespaço" — direção "Caramelo" (calorosa, acolhedora).
- * ESTE ARQUIVO É A FONTE DA VERDADE DAS CORES: não duplique em CSS vars.
- *
- * Papéis:
- * - `accent`  → cor de AÇÃO (CTA, links, seleção). Texto branco sobre ela (5.2:1).
- * - `primary` → marrom da marca: superfícies escuras, texto forte, botão secundário sólido.
- * - `gold`    → dourado do logo, só decorativo (estrelas, ícones grandes) — nunca texto pequeno.
- * Contrastes conferidos (WCAG AA) contra branco, `surface` e `surface-alt`.
+ * Paleta do GFespaço: azul-marinho nas superfícies escuras, azul nas ações
+ * e neutros frios nos fundos. O dourado fica nas estrelas de avaliação.
  */
 const config: Config = {
   content: ['./index.html', './src/**/*.{ts,tsx}'],
@@ -23,39 +17,38 @@ const config: Config = {
     extend: {
       colors: {
         primary: {
-          DEFAULT: '#3A2417',
-          light: '#5C3D2E',
+          DEFAULT: '#102844',
+          light: '#1C4165',
         },
         accent: {
-          // Caramelo: 5.2:1 com branco, 4.9:1 sobre surface — serve como texto/link também.
-          DEFAULT: '#9E5C26',
-          hover: '#8A4E1E',
+          DEFAULT: '#185DB7',
+          hover: '#134D98',
           // Para texto de destaque em fundos claros tingidos (badges, alertas).
-          strong: '#7A4519',
-          soft: '#F6EADB',
+          strong: '#163F79',
+          soft: '#E7F0FF',
+          light: '#8BC5FF',
         },
         gold: '#C4956A',
         surface: {
-          DEFAULT: '#FBF8F3',
-          alt: '#F3ECE2',
+          DEFAULT: '#F5F8FC',
+          alt: '#EAF1F9',
         },
         content: {
-          DEFAULT: '#22160F',
-          muted: '#6B5D52',
+          DEFAULT: '#13253A',
+          muted: '#4B6177',
         },
         success: { DEFAULT: '#2B6E47', soft: '#E6F1EA' },
         warning: { DEFAULT: '#94600F', soft: '#FBF0DC' },
         error: { DEFAULT: '#B3423A', soft: '#FBE9E7' },
         line: {
-          DEFAULT: '#E8DFD3',
-          // Borda de controles de formulário (3.9:1 em branco — WCAG 1.4.11).
-          strong: '#8F7E6B',
+          DEFAULT: '#D9E4F0',
+          strong: '#71869B',
         },
-        placeholder: '#6B5D52',
-        focus: '#9E5C26',
+        placeholder: '#4B6177',
+        focus: '#185DB7',
         disabled: {
-          bg: '#E4DCD1',
-          fg: '#7E7064',
+          bg: '#DDE6EF',
+          fg: '#5C7187',
         },
       },
       fontFamily: {
@@ -85,9 +78,9 @@ const config: Config = {
       },
       boxShadow: {
         // Reservado para hover e camadas flutuantes (modal, menu) — não usar em tudo
-        lift: '0 8px 24px -8px rgba(34,22,15,0.16)',
-        modal: '0 24px 64px -12px rgba(34,22,15,0.28)',
-        bar: '0 -1px 0 rgba(34,22,15,0.06), 0 -8px 24px -12px rgba(34,22,15,0.12)',
+        lift: '0 8px 24px -8px rgba(19,37,58,0.16)',
+        modal: '0 24px 64px -12px rgba(19,37,58,0.28)',
+        bar: '0 -1px 0 rgba(19,37,58,0.06), 0 -8px 24px -12px rgba(19,37,58,0.12)',
       },
       maxWidth: {
         content: '1240px',

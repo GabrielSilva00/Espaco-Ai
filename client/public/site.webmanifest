@@ -8,8 +8,8 @@
   "lang": "pt-BR",
   "categories": ["lifestyle", "business"],
   "display": "standalone",
-  "background_color": "#FAF6F1",
-  "theme_color": "#2C1810",
+  "background_color": "#F5F8FC",
+  "theme_color": "#102844",
   "icons": [
     { "src": "/icon-192.png", "type": "image/png", "sizes": "192x192" },
     { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" },

@@ -61,7 +61,7 @@ function Landing() {
             </div>
             {offer && offer.welcomeFreeBookings > 0 && (
               <p className="mt-10 inline-flex items-start gap-3 rounded-card bg-white/10 px-4 py-3 text-white">
-                <Gift className="mt-0.5 h-5 w-5 flex-shrink-0 text-gold" aria-hidden />
+                <Gift className="mt-0.5 h-5 w-5 flex-shrink-0 text-accent-light" aria-hidden />
                 <span>
                   <strong>
                     {offer.welcomeFreeBookings === 1

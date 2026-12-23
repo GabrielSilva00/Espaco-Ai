@@ -8,10 +8,10 @@ type Size = 'sm' | 'md' | 'lg'
 
 const variants: Record<Variant, string> = {
   // Cores sólidas — sem gradiente, sem sombra. Disabled com cor sólida (não opacidade).
-  // primary = ação principal (caramelo). `accent` é alias mantido por compatibilidade.
+  // primary = ação principal. `accent` é alias mantido por compatibilidade.
   primary: 'bg-accent text-white hover:bg-accent-hover',
   accent: 'bg-accent text-white hover:bg-accent-hover',
-  // Marrom da marca — ações fortes em contexto escuro/painel.
+  // Azul-marinho da marca — ações fortes em contexto escuro/painel.
   dark: 'bg-primary text-white hover:bg-primary-light',
   secondary: 'border-[1.5px] border-content bg-transparent text-content hover:bg-content/5',
   soft: 'bg-surface-alt text-content hover:bg-line',

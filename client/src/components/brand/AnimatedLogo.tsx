@@ -32,7 +32,7 @@ export function AnimatedLogo({ className }: { className?: string }) {
             cx={LIGHT.cx}
             cy={LIGHT.cy}
             r={LIGHT.r}
-            fill="#E2B486"
+            className="fill-accent-light"
             style={{ transformOrigin: `${LIGHT.cx}px ${LIGHT.cy}px` }}
             initial={{ scale: 1, opacity: 0 }}
             animate={{ scale: [1, 3.2], opacity: [0.55, 0] }}
@@ -43,7 +43,7 @@ export function AnimatedLogo({ className }: { className?: string }) {
           cx={LIGHT.cx}
           cy={LIGHT.cy}
           r={LIGHT.r}
-          fill="#E2B486"
+          className="fill-accent-light"
           style={{ transformOrigin: `${LIGHT.cx}px ${LIGHT.cy}px` }}
           initial={reduce ? false : { scale: 0.4, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
@@ -61,7 +61,7 @@ export function AnimatedLogo({ className }: { className?: string }) {
           GFespaço
         </motion.span>
         <motion.span
-          className="mt-2 text-xs font-semibold uppercase tracking-[0.22em] text-[#E2B486] sm:text-sm"
+          className="mt-2 text-xs font-semibold uppercase tracking-[0.22em] text-accent-light sm:text-sm"
           initial={reduce ? false : { opacity: 0, transform: 'translateY(6px)' }}
           animate={{ opacity: 1, transform: 'translateY(0px)' }}
           transition={t(1.25, 0.6)}

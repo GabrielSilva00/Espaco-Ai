@@ -1,10 +1,12 @@
 const columns = 3
-const rows = 2
+const rows = 3
+const sourceRows = 2
 const cells = Array.from({ length: columns * rows }, (_, index) => index)
+const clips = cells.slice(0, columns * sourceRows)
 const holdMs = 4200
 const fadeMs = 1800
 const staggerMs = 350
-const transitionMs = fadeMs + (cells.length / 2 - 1) * staggerMs
+const transitionMs = fadeMs + (rows - 1) * staggerMs
 
 function shuffle(indices: number[]): number[] {
   const shuffled = [...indices]
@@ -17,20 +19,29 @@ function shuffle(indices: number[]): number[] {
   return shuffled
 }
 
-function createTransition(order: number[], start: number) {
-  const pairs = shuffle(cells)
-  const next = [...order]
-  const delay = cells.map(() => 0)
-  for (let index = 0; index < pairs.length; index += 2) {
-    const first = pairs[index]
-    const second = pairs[index + 1]
-    next[first] = order[second]
-    next[second] = order[first]
-    const pairDelay = (index / 2) * staggerMs
-    delay[first] = pairDelay
-    delay[second] = pairDelay
+function randomOrder(): number[] {
+  const repeats = shuffle(clips).slice(0, cells.length - clips.length)
+  const pool = [...clips, ...repeats]
+  let order = shuffle(pool)
+  // Evita colocar o mesmo evento lado a lado ou em cima do outro.
+  for (let attempt = 0; attempt < 16; attempt += 1) {
+    const hasNeighbors = order.some((clip, index) =>
+      (index % columns > 0 && clip === order[index - 1]) ||
+      (index >= columns && clip === order[index - columns]),
+    )
+    if (!hasNeighbors) break
+    order = shuffle(pool)
   }
-  return { start, next, delay }
+  return order
+}
+
+function createTransition(start: number) {
+  const queue = shuffle(cells)
+  const delay = cells.map(() => 0)
+  queue.forEach((cell, index) => {
+    delay[cell] = Math.floor(index / columns) * staggerMs
+  })
+  return { start, next: randomOrder(), delay }
 }
 
 /** Cada quadro do MP4 contém os seis clipes em posições fixas; o canvas os reorganiza na tela. */
@@ -38,13 +49,13 @@ export function shuffleVideoGrid(video: HTMLVideoElement, canvas: HTMLCanvasElem
   const context = canvas.getContext('2d')
   if (!context || !video.videoWidth || !video.videoHeight) return
 
-  canvas.width = video.videoWidth
-  canvas.height = video.videoHeight
-  const tileWidth = canvas.width / columns
-  const tileHeight = canvas.height / rows
+  const tileWidth = video.videoWidth / columns
+  const tileHeight = video.videoHeight / sourceRows
+  canvas.width = tileWidth * columns
+  canvas.height = tileHeight * rows
   const x = cells.map((index) => (index % columns) * tileWidth)
   const y = cells.map((index) => Math.floor(index / columns) * tileHeight)
-  let order = shuffle(cells)
+  let order = randomOrder()
   let nextChange = performance.now() + holdMs
   let transition: ReturnType<typeof createTransition> | undefined
   let frame = 0
@@ -68,7 +79,7 @@ export function shuffleVideoGrid(video: HTMLVideoElement, canvas: HTMLCanvasElem
       transition = undefined
       nextChange = now + holdMs
     }
-    if (!transition && now >= nextChange) transition = createTransition(order, now)
+    if (!transition && now >= nextChange) transition = createTransition(now)
 
     for (const cell of cells) {
       const progress = transition ? (now - transition.start - transition.delay[cell]) / fadeMs : 0

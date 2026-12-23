@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
+import { useReducedMotion } from 'framer-motion'
 import {
   CalendarDays,
   Heart,
@@ -17,6 +18,34 @@ import { useUnreadMessages } from '@/hooks/useUnreadMessages'
 import { useInstallStore } from '@/stores/installStore'
 import { cn } from '@/utils/cn'
 
+function moveHeroLogo(
+  anchor: HTMLElement,
+  artwork: HTMLElement,
+  destination: HTMLElement,
+  sectionBottom: number,
+  dockAt: number,
+) {
+  const from = anchor.getBoundingClientRect()
+  const to = destination.getBoundingClientRect()
+  if (!from.width || !from.height) return
+
+  const fromX = from.left + from.width / 2
+  const fromY = from.top + from.height / 2
+  const toX = to.left + to.width / 2
+  const toY = to.top + to.height / 2
+  const startY = Math.min(toY + 150, fromY + window.scrollY)
+  const distance = Math.max(1, sectionBottom - fromY + startY - dockAt)
+  const progress = Math.max(0, Math.min(1, (startY - fromY) / distance))
+  const eased = progress * progress * (3 - 2 * progress)
+  const x = (toX - fromX) * eased
+  const y = progress === 0 ? 0 : startY + (toY - startY) * eased - fromY
+  const finalScale = Math.min(to.width / from.width, to.height / from.height)
+  const scale = 1 + (finalScale - 1) * eased
+
+  artwork.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`
+  artwork.style.opacity = String(Math.min(1, (1 - progress) / 0.2))
+}
+
 /**
  * Barra superior fixa com contraste adaptado à seção que passa por trás:
  * no mobile mostra só logo + entrar/avatar (a navegação principal fica na tab bar).
@@ -29,21 +58,34 @@ export function Navbar() {
   const { installed, install } = useInstallStore()
 
   const headerRef = useRef<HTMLElement>(null)
+  const logoRef = useRef<HTMLDivElement>(null)
+  const reduceMotion = useReducedMotion()
   const [overDark, setOverDark] = useState(pathname === '/')
+  const [homeHeroVisible, setHomeHeroVisible] = useState(pathname === '/')
+  const overHero = pathname === '/' && homeHeroVisible
 
   useEffect(() => {
     const header = headerRef.current
     if (!header) return
     const sections = Array.from(document.querySelectorAll('[data-navbar-dark]'))
+    const hero = pathname === '/' ? document.querySelector<HTMLElement>('[data-navbar-hero]') : null
+    const anchor = hero?.querySelector<HTMLElement>('[data-hero-logo]')
+    const artwork = anchor?.querySelector<HTMLElement>(':scope > div')
+    const destination = logoRef.current
     let frame: number | undefined
 
     const updateTone = () => {
       frame = undefined
       const middle = header.clientHeight / 2
+      const heroBottom = hero?.getBoundingClientRect().bottom ?? 0
+      setHomeHeroVisible(heroBottom > middle)
       setOverDark(sections.some((section) => {
         const { top, bottom } = section.getBoundingClientRect()
         return top <= middle && bottom > middle
       }))
+      if (!reduceMotion && anchor && artwork && destination) {
+        moveHeroLogo(anchor, artwork, destination, heroBottom, middle)
+      }
     }
     const scheduleUpdate = () => {
       if (frame === undefined) frame = requestAnimationFrame(updateTone)
@@ -59,8 +101,12 @@ export function Navbar() {
       layout.disconnect()
       window.removeEventListener('scroll', scheduleUpdate)
       window.removeEventListener('resize', scheduleUpdate)
+      if (artwork) {
+        artwork.style.removeProperty('transform')
+        artwork.style.removeProperty('opacity')
+      }
     }
-  }, [pathname])
+  }, [pathname, reduceMotion])
 
   const links = [
     { to: '/buscar', label: 'Buscar espaços' },
@@ -71,16 +117,21 @@ export function Navbar() {
 
   return (
     <header ref={headerRef} className="fixed inset-x-0 top-0 z-40">
-      <div
-        aria-hidden
-        className={cn(
-          'pointer-events-none absolute inset-0 backdrop-blur-xl transition-[background-color,backdrop-filter] duration-base ease-soft',
-          overDark ? 'bg-primary/50 backdrop-brightness-75' : 'bg-surface/65',
-        )}
-      />
-      <div className="container-page relative flex h-16 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
-        <div className="flex shrink-0 items-center lg:col-start-2 lg:row-start-1">
-          <Logo light={overDark} />
+      {!overHero && (
+        <div
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-0 backdrop-blur-xl transition-[background-color,backdrop-filter] duration-base ease-soft motion-safe:animate-fade-in',
+            overDark ? 'bg-primary/50 backdrop-brightness-75' : 'bg-surface/65',
+          )}
+        />
+      )}
+      <div className={cn(
+        'container-page relative flex h-16 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4',
+        overHero && '[text-shadow:0_1px_4px_#08172A]',
+      )}>
+        <div ref={logoRef} className="flex shrink-0 items-center lg:col-start-2 lg:row-start-1">
+          <Logo light={overDark} className={overHero ? 'invisible' : 'motion-safe:animate-fade-in'} />
         </div>
 
         <nav aria-label="Principal" className="hidden items-center gap-1 md:flex lg:col-start-1 lg:row-start-1">
@@ -189,7 +240,7 @@ export function Navbar() {
                 to="/cadastrar"
                 size="sm"
                 variant={overDark ? 'soft' : 'primary'}
-                className={cn('hidden sm:inline-flex', overDark && 'bg-white text-content hover:bg-surface-alt')}
+                className={cn('hidden sm:inline-flex', overDark && 'bg-white text-content hover:bg-surface-alt', overHero && '[text-shadow:none]')}
               >
                 Criar conta
               </LinkButton>
