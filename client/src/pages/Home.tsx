@@ -59,7 +59,7 @@ export default function Home() {
           {/* Busca um pouco abaixo da marca, com a frase de apoio logo embaixo dela */}
           <div className="flex w-full flex-col items-center gap-5 md:mt-8 md:[@media(min-height:720px)]:mt-28">
             <SearchBar className="w-full max-w-3xl text-left shadow-modal" />
-            <p className="max-w-xl text-md text-white/90 lg:max-w-none lg:whitespace-nowrap">
+            <p className="hidden max-w-xl text-md text-white/90 md:block lg:max-w-none lg:whitespace-nowrap">
               Compare espaços, veja o preço total antes de reservar e assine o contrato online.
             </p>
           </div>
