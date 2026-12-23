@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import {
   CalendarDays,
@@ -18,7 +18,7 @@ import { useInstallStore } from '@/stores/installStore'
 import { cn } from '@/utils/cn'
 
 /**
- * Barra superior única (mobile e desktop). Sólida, fixa e discreta:
+ * Barra superior fixa com contraste adaptado à seção que passa por trás:
  * no mobile mostra só logo + entrar/avatar (a navegação principal fica na tab bar).
  */
 export function Navbar() {
@@ -28,15 +28,39 @@ export function Navbar() {
   const { pathname } = useLocation()
   const { installed, install } = useInstallStore()
 
-  // Na Home a barra fica transparente sobre o vídeo e ganha fundo ao rolar
-  const [scrolled, setScrolled] = useState(false)
+  const headerRef = useRef<HTMLElement>(null)
+  const [overDark, setOverDark] = useState(pathname === '/')
+
   useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 24)
-    onScroll()
-    window.addEventListener('scroll', onScroll, { passive: true })
-    return () => window.removeEventListener('scroll', onScroll)
-  }, [])
-  const overHero = pathname === '/' && !scrolled
+    const header = headerRef.current
+    if (!header) return
+    const sections = Array.from(document.querySelectorAll('[data-navbar-dark]'))
+    let frame: number | undefined
+
+    const updateTone = () => {
+      frame = undefined
+      const middle = header.clientHeight / 2
+      setOverDark(sections.some((section) => {
+        const { top, bottom } = section.getBoundingClientRect()
+        return top <= middle && bottom > middle
+      }))
+    }
+    const scheduleUpdate = () => {
+      if (frame === undefined) frame = requestAnimationFrame(updateTone)
+    }
+
+    const layout = new ResizeObserver(scheduleUpdate)
+    layout.observe(document.body)
+    updateTone()
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate)
+    return () => {
+      if (frame !== undefined) cancelAnimationFrame(frame)
+      layout.disconnect()
+      window.removeEventListener('scroll', scheduleUpdate)
+      window.removeEventListener('resize', scheduleUpdate)
+    }
+  }, [pathname])
 
   const links = [
     { to: '/buscar', label: 'Buscar espaços' },
@@ -46,28 +70,20 @@ export function Navbar() {
   ]
 
   return (
-    <header className="fixed inset-x-0 top-0 z-40">
-      {/* Fundo em camada própria: aparece/some com fade suave (opacidade, sem "pulo") */}
+    <header ref={headerRef} className="fixed inset-x-0 top-0 z-40">
       <div
         aria-hidden
         className={cn(
-          'absolute inset-0 border-b border-line bg-surface/90 backdrop-blur-md transition-opacity duration-500 ease-soft',
-          overHero ? 'opacity-0' : 'opacity-100',
+          'pointer-events-none absolute inset-0 border-b backdrop-blur-xl transition-colors duration-base ease-soft',
+          overDark ? 'border-white/10 bg-primary/70' : 'border-line/75 bg-surface/85',
         )}
       />
-      <div className="container-page relative flex h-16 items-center justify-between gap-4">
-        <div className="flex items-center">
-          {/* Sobre o vídeo da Home a marca já aparece grande no centro: a logo do menu some */}
-          <div
-            className={cn('transition-opacity duration-500 ease-soft', overHero && 'pointer-events-none opacity-0')}
-            aria-hidden={overHero || undefined}
-          >
-            <Logo />
-          </div>
+      <div className="container-page relative flex h-16 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
+        <div className="flex shrink-0 items-center lg:col-start-2 lg:row-start-1">
+          <Logo light={overDark} />
         </div>
 
-        {/* Links principais centralizados na barra (desktop) */}
-        <nav aria-label="Principal" className="hidden items-center gap-1 md:flex lg:absolute lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2">
+        <nav aria-label="Principal" className="hidden items-center gap-1 md:flex lg:col-start-1 lg:row-start-1">
           {links.map((l) => (
             <NavLink
               key={l.to}
@@ -75,8 +91,8 @@ export function Navbar() {
               className={({ isActive }) =>
                 cn(
                   'whitespace-nowrap rounded-full px-3 py-2 lg:px-4 text-sm font-semibold transition-colors duration-fast',
-                  overHero
-                    ? 'text-white/90 hover:bg-white/10 hover:text-white'
+                  overDark
+                    ? 'text-white hover:bg-white/10'
                     : isActive
                       ? 'bg-surface-alt text-content'
                       : 'text-content-muted hover:bg-surface-alt hover:text-content',
@@ -88,7 +104,7 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2 lg:col-start-3 lg:row-start-1 lg:justify-self-end">
           {isAuthenticated ? (
             <>
               <Link
@@ -96,7 +112,7 @@ export function Navbar() {
                 aria-label={unread > 0 ? `Mensagens (${unread} não lidas)` : 'Mensagens'}
                 className={cn(
                   'relative hidden h-10 w-10 items-center justify-center rounded-full transition-colors duration-fast md:flex',
-                  overHero ? 'text-white hover:bg-white/10' : 'text-content-muted hover:bg-surface-alt hover:text-content',
+                  overDark ? 'text-white hover:bg-white/10' : 'text-content-muted hover:bg-surface-alt hover:text-content',
                 )}
               >
                 <MessageCircle className="h-5 w-5" aria-hidden />
@@ -113,7 +129,7 @@ export function Navbar() {
                     aria-label="Menu da conta"
                     className={cn(
                       'flex items-center gap-2 rounded-full border p-1 transition-colors duration-fast md:pl-3',
-                      overHero
+                      overDark
                         ? 'border-white/40 bg-white/10 text-white hover:bg-white/20'
                         : 'border-line bg-white hover:border-content-muted',
                     )}
@@ -166,14 +182,14 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <LinkButton to="/entrar" variant="ghost" size="sm" className={overHero ? 'text-white hover:bg-white/10' : undefined}>
+              <LinkButton to="/entrar" variant="ghost" size="sm" className={overDark ? 'text-white hover:bg-white/10' : undefined}>
                 Entrar
               </LinkButton>
               <LinkButton
                 to="/cadastrar"
                 size="sm"
-                variant={overHero ? 'soft' : 'primary'}
-                className={cn('hidden sm:inline-flex', overHero && 'bg-white text-content hover:bg-surface-alt')}
+                variant={overDark ? 'soft' : 'primary'}
+                className={cn('hidden sm:inline-flex', overDark && 'bg-white text-content hover:bg-surface-alt')}
               >
                 Criar conta
               </LinkButton>

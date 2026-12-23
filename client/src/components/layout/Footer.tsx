@@ -49,7 +49,7 @@ export function Footer({ className }: { className?: string }) {
   const activeSocial = SOCIAL_NETWORKS.filter((n) => social?.[n.key]?.enabled && social[n.key].url)
 
   return (
-    <footer className={`mt-auto bg-primary text-surface/80 ${className ?? ''}`}>
+    <footer data-navbar-dark className={`mt-auto bg-primary text-surface/80 ${className ?? ''}`}>
       <div className="container-page py-12">
         <div className="grid grid-cols-2 gap-8 md:grid-cols-5">
           <div className="col-span-2 md:col-span-1">

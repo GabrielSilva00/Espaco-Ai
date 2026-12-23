@@ -41,7 +41,7 @@ export default function Home() {
   return (
     <>
       {/* HERO — vídeo de fundo, abertura da marca e a busca logo abaixo */}
-      <section className="relative isolate overflow-hidden bg-primary">
+      <section data-navbar-dark className="relative isolate overflow-hidden bg-primary">
         <div className="absolute inset-0 -z-10">
           <BackgroundVideo src="/videos/hero-eventos-grade.mp4" introDurationMs={900} randomizeGrid />
           {/* Véu para legibilidade: mais escuro embaixo, onde ficam o texto e a busca */}
@@ -190,7 +190,7 @@ function HostCta() {
 
   return (
     <section className="container-page pb-16 sm:pb-24" aria-labelledby="home-anfitriao">
-      <div className="relative isolate grid overflow-hidden rounded-modal bg-primary text-white lg:grid-cols-[1.1fr_1fr]">
+      <div data-navbar-dark className="relative isolate grid overflow-hidden rounded-modal bg-primary text-white lg:grid-cols-[1.1fr_1fr]">
         {/* Arco da marca ao fundo, bem discreto */}
         <svg
           viewBox="10 12 48 48"

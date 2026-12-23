@@ -37,7 +37,7 @@ function Landing() {
   const { data: offer } = useAsync(() => api.settings.getPlatformSettings(), [])
   return (
     <>
-      <section className="relative overflow-hidden bg-primary text-white">
+      <section data-navbar-dark className="relative overflow-hidden bg-primary text-white">
         <Img
           src="https://images.unsplash.com/photo-1464366400600-7168b8af9bc3?auto=format&fit=crop&w=1600&q=80"
           alt=""

@@ -184,7 +184,7 @@ export default function AboutUs() {
 
       {/* CTA final */}
       <section className="container-page pb-16 sm:pb-24">
-        <div className="rounded-modal bg-primary px-6 py-12 text-center text-white sm:px-14 sm:py-16">
+        <div data-navbar-dark className="rounded-modal bg-primary px-6 py-12 text-center text-white sm:px-14 sm:py-16">
           <h2 className="text-2xl font-semibold text-white sm:text-3xl">Pronto para o seu próximo evento?</h2>
           <p className="mx-auto mt-3 max-w-xl text-white/80">
             Encontre o espaço certo ou comece a receber reservas hoje mesmo.
