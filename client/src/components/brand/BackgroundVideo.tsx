@@ -83,7 +83,7 @@ export function BackgroundVideo({
         <canvas
           ref={canvasRef}
           aria-hidden
-          className={cn('pointer-events-none absolute inset-0 h-full w-full object-cover', className)}
+          className={cn('pointer-events-none absolute inset-0 h-full w-full', className)}
         />
       )}
       {hasIntro && (

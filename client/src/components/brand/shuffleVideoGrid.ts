@@ -49,12 +49,31 @@ export function shuffleVideoGrid(video: HTMLVideoElement, canvas: HTMLCanvasElem
   const context = canvas.getContext('2d')
   if (!context || !video.videoWidth || !video.videoHeight) return
 
-  const tileWidth = video.videoWidth / columns
-  const tileHeight = video.videoHeight / sourceRows
-  canvas.width = tileWidth * columns
-  canvas.height = tileHeight * rows
-  const x = cells.map((index) => (index % columns) * tileWidth)
-  const y = cells.map((index) => Math.floor(index / columns) * tileHeight)
+  const sourceWidth = video.videoWidth / columns
+  const sourceHeight = video.videoHeight / sourceRows
+  let tileWidth = sourceWidth
+  let tileHeight = sourceHeight
+  let cropWidth = sourceWidth
+  let cropHeight = sourceHeight
+
+  const resize = () => {
+    const { clientWidth, clientHeight } = canvas
+    if (!clientWidth || !clientHeight) return
+    const scale = Math.min(1, video.videoWidth / clientWidth, sourceHeight * rows / clientHeight)
+    tileWidth = Math.max(1, Math.round(clientWidth * scale / columns))
+    tileHeight = Math.max(1, Math.round(clientHeight * scale / rows))
+    const cover = Math.max(tileWidth / sourceWidth, tileHeight / sourceHeight)
+    cropWidth = tileWidth / cover
+    cropHeight = tileHeight / cover
+    if (canvas.width !== tileWidth * columns || canvas.height !== tileHeight * rows) {
+      canvas.width = tileWidth * columns
+      canvas.height = tileHeight * rows
+    }
+  }
+  const size = new ResizeObserver(resize)
+  resize()
+  size.observe(canvas)
+
   let order = randomOrder()
   let nextChange = performance.now() + holdMs
   let transition: ReturnType<typeof createTransition> | undefined
@@ -64,8 +83,15 @@ export function shuffleVideoGrid(video: HTMLVideoElement, canvas: HTMLCanvasElem
   const drawTile = (source: number, destination: number, opacity: number) => {
     context.globalAlpha = opacity
     context.drawImage(
-      video, x[source], y[source], tileWidth, tileHeight,
-      x[destination], y[destination], tileWidth, tileHeight,
+      video,
+      (source % columns) * sourceWidth + (sourceWidth - cropWidth) / 2,
+      Math.floor(source / columns) * sourceHeight + (sourceHeight - cropHeight) / 2,
+      cropWidth,
+      cropHeight,
+      (destination % columns) * tileWidth,
+      Math.floor(destination / columns) * tileHeight,
+      tileWidth,
+      tileHeight,
     )
   }
 
@@ -96,5 +122,8 @@ export function shuffleVideoGrid(video: HTMLVideoElement, canvas: HTMLCanvasElem
   }
 
   draw(performance.now())
-  return () => cancelAnimationFrame(frame)
+  return () => {
+    cancelAnimationFrame(frame)
+    size.disconnect()
+  }
 }
