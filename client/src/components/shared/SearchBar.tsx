@@ -30,31 +30,32 @@ export function SearchBar({ className }: SearchBarProps) {
     <form
       role="search"
       onSubmit={submit}
-      className={cn('flex flex-col gap-2 rounded-[20px] border border-line bg-white p-2 sm:p-3', className)}
+      className={cn(
+        'grid gap-1.5 rounded-2xl border border-line bg-white p-2 sm:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)_auto]',
+        className,
+      )}
     >
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1.6fr_1fr]">
-        <Field icon={Search} label="Buscar">
-          <input
-            type="search"
-            value={term}
-            onChange={(e) => setTerm(e.target.value)}
-            placeholder="Cidade, nome do espaço…"
-            aria-label="Buscar por cidade ou nome do espaço"
-            className="w-full bg-transparent text-base font-medium text-content placeholder:font-normal focus:outline-none"
-          />
-        </Field>
-        <Field icon={CalendarDays} label="Data do evento">
-          <DateInput
-            value={date}
-            onChange={setDate}
-            placeholder="Escolha a data"
-            min={new Date().toISOString().slice(0, 10)}
-            ariaLabel="Data do evento"
-          />
-        </Field>
-      </div>
-      <Button type="submit" size="lg" fullWidth>
-        <Search className="h-5 w-5" aria-hidden />
+      <Field icon={Search} label="Buscar">
+        <input
+          type="search"
+          value={term}
+          onChange={(e) => setTerm(e.target.value)}
+          placeholder="Cidade, nome do espaço…"
+          aria-label="Buscar por cidade ou nome do espaço"
+          className="w-full bg-transparent text-base font-medium text-content placeholder:font-normal focus:outline-none"
+        />
+      </Field>
+      <Field icon={CalendarDays} label="Data do evento">
+        <DateInput
+          value={date}
+          onChange={setDate}
+          placeholder="Escolha a data"
+          min={new Date().toISOString().slice(0, 10)}
+          ariaLabel="Data do evento"
+        />
+      </Field>
+      <Button type="submit" className="px-4 sm:self-center">
+        <Search className="h-4 w-4" aria-hidden />
         Buscar espaços
       </Button>
     </form>
@@ -75,7 +76,7 @@ function Field({
   return (
     <label
       className={cn(
-        'flex min-w-0 cursor-text flex-col gap-0.5 rounded-input bg-surface-alt/70 px-4 py-2.5 transition-shadow duration-fast focus-within:bg-white focus-within:ring-2 focus-within:ring-accent',
+        'flex min-w-0 cursor-text flex-col rounded-input bg-surface-alt/70 px-3 py-1.5 transition-shadow duration-fast focus-within:bg-white focus-within:ring-2 focus-within:ring-accent',
         className,
       )}
     >

@@ -74,8 +74,8 @@ export function Navbar() {
       <div
         aria-hidden
         className={cn(
-          'pointer-events-none absolute inset-0 border-b backdrop-blur-xl transition-colors duration-base ease-soft',
-          overDark ? 'border-white/10 bg-primary/70' : 'border-line/75 bg-surface/85',
+          'pointer-events-none absolute inset-0 backdrop-blur-xl transition-[background-color,backdrop-filter] duration-base ease-soft',
+          overDark ? 'bg-primary/50 backdrop-brightness-75' : 'bg-surface/65',
         )}
       />
       <div className="container-page relative flex h-16 items-center justify-between gap-3 lg:grid lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-4">
@@ -95,7 +95,7 @@ export function Navbar() {
                     ? 'text-white hover:bg-white/10'
                     : isActive
                       ? 'bg-surface-alt text-content'
-                      : 'text-content-muted hover:bg-surface-alt hover:text-content',
+                      : 'text-content hover:bg-surface-alt',
                 )
               }
             >
@@ -112,7 +112,7 @@ export function Navbar() {
                 aria-label={unread > 0 ? `Mensagens (${unread} não lidas)` : 'Mensagens'}
                 className={cn(
                   'relative hidden h-10 w-10 items-center justify-center rounded-full transition-colors duration-fast md:flex',
-                  overDark ? 'text-white hover:bg-white/10' : 'text-content-muted hover:bg-surface-alt hover:text-content',
+                  overDark ? 'text-white hover:bg-white/10' : 'text-content hover:bg-surface-alt',
                 )}
               >
                 <MessageCircle className="h-5 w-5" aria-hidden />
